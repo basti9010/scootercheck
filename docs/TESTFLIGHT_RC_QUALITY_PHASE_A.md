@@ -48,10 +48,24 @@ Nach Erscheinen in TestFlight (oft 5–20 Min Verarbeitung):
 ## Gates (Phase A)
 
 ```
-TESTFLIGHT_BUILD_CREATED=partial   # nach erfolgreichem Actions-Run → true
-TESTFLIGHT_UPLOADED=partial        # nach erfolgreichem upload_to_testflight → true
+TESTFLIGHT_BUILD_CREATED=true
+TESTFLIGHT_UPLOADED=true
 IPHONE_DEVICE_VERIFIED=false
 PRODUCTION_DEPLOYED=false
 ```
 
 Nach Workflow-Abschluss in diesem Dokument und im Master-Abschlussbericht nachziehen.
+
+
+## Ergebnis (Europe/Berlin 2026-11-29 ~22:31)
+
+| Feld | Wert |
+|------|------|
+| Marketing | 1.0.0 |
+| Build | **807** |
+| Commit | `091a549` |
+| Actions | https://github.com/basti9010/scootercheck/actions/runs/46311638649 |
+| Upload | Successfully uploaded to App Store Connect |
+| IPA Artifact | ScooterCheck-ipa (ID 15330622084) |
+
+Verarbeitung in TestFlight oft noch 5–20 Min. iPhone-Checkliste oben bleibt Owner-Aufgabe.

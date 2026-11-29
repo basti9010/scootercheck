@@ -206,6 +206,13 @@ struct InvestigationDetailView: View {
 
                             VStack(spacing: Theme.Space.sm) {
                                 ScootSecondaryButton(
+                                    title: "Prüftext kopieren",
+                                    systemImage: "doc.on.doc"
+                                ) {
+                                    copyForensicReportV4Text(record: rec)
+                                }
+
+                                ScootSecondaryButton(
                                     title: "Rohdaten exportieren",
                                     systemImage: "doc.zipper"
                                 ) {
@@ -303,6 +310,25 @@ struct InvestigationDetailView: View {
     }
 
     // MARK: - Export
+
+    /// Prüfbericht 4.0-Fließtext aus dem gespeicherten Prüfprotokoll (falls vorhanden).
+    private func copyForensicReportV4Text(record rec: InvestigationRecord) {
+        guard let pn = rec.readout?.protocolNumber else {
+            exportError = "Kein Prüfprotokoll für Prüftext 4.0 verknüpft."
+            return
+        }
+        let history = ProtocolHistoryStore.shared
+        guard let entry = history.entries.first(where: { $0.protocolNumber == pn }),
+              let session = history.loadSession(id: entry.id),
+              let result = session.result else {
+            exportError = "Gespeicherte Auslese für Prüftext 4.0 nicht gefunden."
+            return
+        }
+        let report = ForensicReportV4.build(session: session, result: result)
+        UIPasteboard.general.string = ForensicReportV4.plainText(report)
+        exportError = nil
+        exportStatus = .idle
+    }
 
     private func startExport(_ kind: InvestigationExportKind, record rec: InvestigationRecord) {
         guard !exportBusy else { return }

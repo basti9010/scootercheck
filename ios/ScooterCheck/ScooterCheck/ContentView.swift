@@ -1186,6 +1186,11 @@ struct ContentView: View {
 
                     Menu {
                         Button {
+                            copyForensicReportV4Text()
+                        } label: {
+                            Label("Prüftext kopieren", systemImage: "doc.on.doc")
+                        }
+                        Button {
                             persistCurrentSession()
                             showShare = true
                         } label: {
@@ -1295,6 +1300,13 @@ struct ContentView: View {
             session = newSession
             persistSession(newSession)
         }
+    }
+
+    /// Prüfbericht 4.0 — verständlicher Fließtext ohne Markdown in die Zwischenablage.
+    private func copyForensicReportV4Text() {
+        guard let result else { return }
+        let report = ForensicReportV4.build(session: session, result: result)
+        UIPasteboard.general.string = ForensicReportV4.plainText(report)
     }
 
     private func goToOverview() {
