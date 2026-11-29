@@ -77,6 +77,29 @@ final class InvestigationStore: ObservableObject {
         }
         var copy = record
         copy.updatedAt = Date()
+        // Phase C: Qualitätsprüfung nur wenn noch keine vorliegt (Originalartefakte bleiben).
+        if copy.isValid, copy.qualityReport == nil {
+            copy.qualityReport = InvestigationQualityEngine.evaluate(record: copy)
+        }
+        persist(copy)
+    }
+
+    /// Erneute Qualitätsprüfung mit optionalem IntegrityResult (z. B. aus Historie).
+    @discardableResult
+    func refreshQuality(
+        for id: String,
+        reading: IntegrityReading? = nil,
+        result: IntegrityResult? = nil
+    ) -> InvestigationQualityReport? {
+        guard var rec = record(id: id) else { return nil }
+        let report = InvestigationQualityEngine.evaluate(record: rec, reading: reading, result: result)
+        rec.qualityReport = report
+        rec.updatedAt = Date()
+        persist(rec)
+        return report
+    }
+
+    private func persist(_ copy: InvestigationRecord) {
         if let idx = records.firstIndex(where: { $0.id == copy.id }) {
             records[idx] = copy
         } else {
