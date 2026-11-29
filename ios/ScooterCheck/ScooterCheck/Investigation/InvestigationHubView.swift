@@ -29,14 +29,14 @@ struct InvestigationHubView: View {
                     )
 
                     ScootFunctionCard(
-                        title: "Firmwaredatei untersuchen",
+                        title: "Firmwaredatei analysieren",
                         subtitle: "Eine ZIP-, BIN- oder ENC-Datei unabhängig von einem E-Scooter analysieren.",
                         systemImage: "doc.text.magnifyingglass",
                         action: onFirmwareOnly
                     )
 
                     ScootFunctionCard(
-                        title: "E-Scooter und Firmware kombinieren",
+                        title: "Kombinierte Untersuchung",
                         subtitle: "Einen E-Scooter auslesen und die Ergebnisse anschließend mit einer Firmwaredatei gemeinsam untersuchen.",
                         systemImage: "link",
                         action: onCombined
