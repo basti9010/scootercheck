@@ -77,6 +77,24 @@
 		A1000000000000000000C41B /* InvestigationQualityEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */; };
 		A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C42B /* ForensicReportV4Tests.swift */; };
 		A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */; };
+		A1000000000000000000C50A /* NavigationRescueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C50A /* NavigationRescueTests.swift */; };
+		A100000000000000000000F6 /* AdminUserEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000F6 /* AdminUserEditView.swift */; };
+		A10000000000000000000A32 /* AdminViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B32 /* AdminViews.swift */; };
+		A10000000000000000000A2F /* AuthAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2F /* AuthAPIClient.swift */; };
+		A10000000000000000000A33 /* AuthCredentialsNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */; };
+		A10000000000000000000A31 /* AuthGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B31 /* AuthGateView.swift */; };
+		A10000000000000000000A2E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2E /* AuthModels.swift */; };
+		A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B39 /* AuthSessionPolicy.swift */; };
+		A10000000000000000000A30 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B30 /* AuthSessionStore.swift */; };
+		A10000000000000000000A35 /* AuthTokenKeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B35 /* AuthTokenKeychainStore.swift */; };
+		A10000000000000000000A36 /* AuthUserCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B36 /* AuthUserCache.swift */; };
+		A100000000000000000000F5 /* ChangePasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000F5 /* ChangePasswordView.swift */; };
+		A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */; };
+		A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B38 /* AuthErrorMapperTests.swift */; };
+		A10000000000000000000A3B /* AuthModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B3B /* AuthModelsTests.swift */; };
+		A10000000000000000000A3C /* AuthSecurityRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */; };
+		A10000000000000000000A3A /* AuthSessionPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B3A /* AuthSessionPolicyTests.swift */; };
+		A10000000000000000000A37 /* AuthSessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B37 /* AuthSessionStoreTests.swift */; };
 		A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC2 /* ProtocolReportDocument.swift */; };
 		A10000000000000000000034 /* CheckPhotosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CheckPhotosUI.swift */; };
 		A10000000000000000000035 /* CheckPhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* CheckPhotosTests.swift */; };
@@ -273,6 +291,24 @@
 		B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationQualityEngineTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C42B /* ForensicReportV4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForensicReportV4Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationReviewPackageTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C50A /* NavigationRescueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationRescueTests.swift; sourceTree = "<group>"; };
+		B100000000000000000000F6 /* AdminUserEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminUserEditView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B32 /* AdminViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminViews.swift; sourceTree = "<group>"; };
+		B10000000000000000000B2F /* AuthAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAPIClient.swift; sourceTree = "<group>"; };
+		B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCredentialsNormalizer.swift; sourceTree = "<group>"; };
+		B10000000000000000000B31 /* AuthGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthGateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B2E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000B39 /* AuthSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPolicy.swift; sourceTree = "<group>"; };
+		B10000000000000000000B30 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
+		B10000000000000000000B35 /* AuthTokenKeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthTokenKeychainStore.swift; sourceTree = "<group>"; };
+		B10000000000000000000B36 /* AuthUserCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthUserCache.swift; sourceTree = "<group>"; };
+		B100000000000000000000F5 /* ChangePasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCredentialsNormalizerTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B38 /* AuthErrorMapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthErrorMapperTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B3B /* AuthModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModelsTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSecurityRegressionTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B3A /* AuthSessionPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPolicyTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B37 /* AuthSessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStoreTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000034 /* CheckPhotosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosUI.swift; sourceTree = "<group>"; };
 		B10000000000000000000035 /* CheckPhotosTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000032 /* ScooterVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerificationTests.swift; sourceTree = "<group>"; };
@@ -515,6 +551,7 @@
 				E10000000000000000000FC0 /* Correlation */,
 				E10000000000000000000005 /* Integrity */,
 				E1000000000000000000000F /* FirmwareForensics */,
+				E10000000000000000000AUTH /* Auth */,
 				E10000000000000000000FA0 /* Investigation */,
 				E1000000000000000000000A /* Auslesen */,
 				E1000000000000000000000B /* History */,
@@ -552,6 +589,24 @@
 				B10000000000000000000FAB /* FirmwareExportSharePresenter.swift */,
 			);
 			path = FirmwareForensics;
+			sourceTree = "<group>";
+		};
+		E10000000000000000000AUTH /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000B2E /* AuthModels.swift */,
+				B10000000000000000000B2F /* AuthAPIClient.swift */,
+				B10000000000000000000B30 /* AuthSessionStore.swift */,
+				B10000000000000000000B35 /* AuthTokenKeychainStore.swift */,
+				B10000000000000000000B36 /* AuthUserCache.swift */,
+				B10000000000000000000B39 /* AuthSessionPolicy.swift */,
+				B10000000000000000000B31 /* AuthGateView.swift */,
+				B10000000000000000000B32 /* AdminViews.swift */,
+				B100000000000000000000F6 /* AdminUserEditView.swift */,
+				B100000000000000000000F5 /* ChangePasswordView.swift */,
+				B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */,
+			);
+			path = Auth;
 			sourceTree = "<group>";
 		};
 		E10000000000000000000FA0 /* Investigation */ = {
@@ -679,6 +734,13 @@
 				B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */,
 				B1000000000000000000C42B /* ForensicReportV4Tests.swift */,
 				B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */,
+				B1000000000000000000C50A /* NavigationRescueTests.swift */,
+				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
+				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
+				B10000000000000000000B3B /* AuthModelsTests.swift */,
+				B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */,
+				B10000000000000000000B3A /* AuthSessionPolicyTests.swift */,
+				B10000000000000000000B37 /* AuthSessionStoreTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
 				B10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift */,
 				B10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift */,
@@ -932,6 +994,17 @@
 				A1000000000000000000C42A /* ForensicReportV4.swift in Sources */,
 				A1000000000000000000C43A /* InvestigationReviewPackage.swift in Sources */,
 				A1000000000000000000C43B /* HistoricalReanalysis.swift in Sources */,
+				A10000000000000000000A2E /* AuthModels.swift in Sources */,
+				A10000000000000000000A2F /* AuthAPIClient.swift in Sources */,
+				A10000000000000000000A30 /* AuthSessionStore.swift in Sources */,
+				A10000000000000000000A35 /* AuthTokenKeychainStore.swift in Sources */,
+				A10000000000000000000A36 /* AuthUserCache.swift in Sources */,
+				A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */,
+				A10000000000000000000A31 /* AuthGateView.swift in Sources */,
+				A10000000000000000000A32 /* AdminViews.swift in Sources */,
+				A100000000000000000000F6 /* AdminUserEditView.swift in Sources */,
+				A100000000000000000000F5 /* ChangePasswordView.swift in Sources */,
+				A10000000000000000000A33 /* AuthCredentialsNormalizer.swift in Sources */,
 				A10000000000000000000034 /* CheckPhotosUI.swift in Sources */,
 				A100000000000000000000E1 /* AuslesenDeviceViews.swift in Sources */,
 				A100000000000000000000E3 /* ProtocolHistoryOverviewView.swift in Sources */,
@@ -1007,6 +1080,13 @@
 				A1000000000000000000C41B /* InvestigationQualityEngineTests.swift in Sources */,
 				A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */,
 				A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */,
+				A1000000000000000000C50A /* NavigationRescueTests.swift in Sources */,
+				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
+				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
+				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
+				A10000000000000000000A3C /* AuthSecurityRegressionTests.swift in Sources */,
+				A10000000000000000000A3A /* AuthSessionPolicyTests.swift in Sources */,
+				A10000000000000000000A37 /* AuthSessionStoreTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,
 				A10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift in Sources */,
 				A10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift in Sources */,

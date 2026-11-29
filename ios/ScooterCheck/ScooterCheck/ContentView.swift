@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    @EnvironmentObject private var auth: AuthSessionStore
     @StateObject private var ble = BleClient()
     @ObservedObject private var history = ProtocolHistoryStore.shared
     @ObservedObject private var softUnlock = SoftUnlockSettings.shared
@@ -16,6 +17,7 @@ struct ContentView: View {
     @State private var showFAQ = false
     @State private var showPrivacy = false
     @State private var showSettings = false
+    @State private var showAdmin = false
     @State private var showFirmwareForensicsHub = false
     /// Investigation Hub detail sheet (P1-1 Hub/UI slice).
     @State private var showInvestigationDetail = false
@@ -248,6 +250,11 @@ struct ContentView: View {
             .sheet(isPresented: $showFAQ) { FAQView() }
             .sheet(isPresented: $showPrivacy) { PrivacyView() }
             .sheet(isPresented: $showSettings) { settingsSheetContent }
+            .sheet(isPresented: $showAdmin) {
+                NavigationStack {
+                    AdminHubView(auth: auth)
+                }
+            }
             .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
             .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
             .fullScreenCover(isPresented: $showInvestigationDetail) { investigationDetailCover }
@@ -556,14 +563,6 @@ struct ContentView: View {
                 hideNameless: $auslesenHideNameless,
                 showsHideNameless: !ble.showOnlyLikelyScooters
             )
-
-            ScootSecondaryButton(
-                title: "Firmware-Forensik",
-                systemImage: "doc.text.magnifyingglass"
-            ) {
-                openFirmwareForensicsHub(mode: .fileOnly)
-            }
-            .accessibilityHint("Firmwaredatei lokal und optional am Server auswerten — ohne zu flashen")
         }
     }
 
@@ -2014,35 +2013,11 @@ struct ContentView: View {
 
             VStack(spacing: 4) {
                 sideNavRow(
-                    title: "E-Scooter untersuchen",
+                    title: "Untersuchen",
                     systemImage: "magnifyingglass.circle",
                     selected: screen == .investigate
                 ) {
                     navigateFromMenu(to: .investigate)
-                }
-                sideNavRow(
-                    title: "E-Scooter auslesen",
-                    systemImage: "antenna.radiowaves.left.and.right",
-                    selected: screen == .home
-                ) {
-                    navigateFromMenu(to: .home)
-                }
-                sideNavRow(
-                    title: "Firmware-Forensik",
-                    systemImage: "doc.text.magnifyingglass",
-                    selected: false
-                ) {
-                    setMenuOpen(false)
-                    openFirmwareForensicsHub(mode: nil)
-                }
-                if AppFeatureFlags.pedelecAuslesenVisible {
-                    sideNavRow(
-                        title: "Pedelec auslesen",
-                        systemImage: "bicycle",
-                        selected: screen == .pedelec
-                    ) {
-                        navigateFromMenu(to: .pedelec)
-                    }
                 }
                 sideNavRow(
                     title: history.activeCount == 0
@@ -2069,6 +2044,15 @@ struct ContentView: View {
                 ) {
                     navigateFromMenu(to: .find)
                 }
+                if AppFeatureFlags.pedelecAuslesenVisible {
+                    sideNavRow(
+                        title: "Pedelec auslesen",
+                        systemImage: "bicycle",
+                        selected: screen == .pedelec
+                    ) {
+                        navigateFromMenu(to: .pedelec)
+                    }
+                }
                 sideNavRow(
                     title: "FAQ & Wissensbasis",
                     systemImage: "questionmark.circle",
@@ -2089,6 +2073,24 @@ struct ContentView: View {
                     selected: false
                 ) {
                     openSettingsFromMenu()
+                }
+                if auth.isAdmin {
+                    sideNavRow(
+                        title: "Admin",
+                        systemImage: "lock.shield",
+                        selected: false
+                    ) {
+                        setMenuOpen(false)
+                        showAdmin = true
+                    }
+                }
+                sideNavRow(
+                    title: "Abmelden",
+                    systemImage: "rectangle.portrait.and.arrow.right",
+                    selected: false
+                ) {
+                    setMenuOpen(false)
+                    auth.logout()
                 }
             }
             .padding(.horizontal, 12)
@@ -2316,4 +2318,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environmentObject(AuthSessionStore.shared)
 }

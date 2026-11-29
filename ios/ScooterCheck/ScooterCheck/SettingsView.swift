@@ -139,7 +139,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             sectionLabel("Firmwareanalyse")
 
-            Text("Server-URL und Tokens für optionale Fernanalyse. Selftest/Serverdiagnose brauchen den dedizierten Admin-Token.")
+            Text("Server-URL und Tokens für optionale Fernanalyse. Diagnose/Selftest: Admin-Login (JWT) oder dedizierter ADMIN_API_Token — nicht der gemeinsame API-Token.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

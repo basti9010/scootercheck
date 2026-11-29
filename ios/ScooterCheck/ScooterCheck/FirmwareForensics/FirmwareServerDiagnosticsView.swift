@@ -2,10 +2,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings → Firmwareanalyse → Serverdiagnose.
-/// Shows Server / TEA / Ghidra / Worker grades; refresh; admin selftest; export stub.
+/// Shows Server / TEA / Ghidra / Worker grades; refresh; admin selftest; local report export.
 struct FirmwareServerDiagnosticsView: View {
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
+    @EnvironmentObject private var auth: AuthSessionStore
 
     @State private var status: FirmwareDiagnosticsStatus?
     @State private var lastSelftest: FirmwareDiagnosticsSelftest?
@@ -13,10 +13,18 @@ struct FirmwareServerDiagnosticsView: View {
     @State private var isStartingSelftest = false
     @State private var banner: String?
     @State private var bannerIsError = false
+    @State private var authHint: String?
     @State private var exportDocument = DiagnosticsJSONDocument(data: Data())
     @State private var showExporter = false
 
-    private var isAdmin: Bool { settings.isFirmwareDiagnosticsAdmin }
+    private var clientSnapshot: FirmwareServerAnalysisClient {
+        FirmwareServerAnalysisClient.fromAppSettings()
+    }
+
+    /// Admin UI: Settings-ADMIN_API_TOKEN oder JWT-Rolle admin (Server prüft erneut).
+    private var isAdmin: Bool {
+        settings.isFirmwareDiagnosticsAdmin || (auth.isAdmin && auth.hasBearerToken)
+    }
 
     var body: some View {
         ZStack {
@@ -24,7 +32,7 @@ struct FirmwareServerDiagnosticsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                    header
+                    intro
                     componentSection
                     actionsSection
                     lastSelftestSection
@@ -36,22 +44,10 @@ struct FirmwareServerDiagnosticsView: View {
                 .padding(.bottom, Theme.Space.xxl)
             }
         }
-        // Settings root hides the nav bar; restore chrome so push-back works.
+        // Settings root hides the nav bar; restore system back only (kein zweiter Chevron).
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("Serverdiagnose")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: Theme.Icon.compact, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                }
-                .accessibilityLabel("Zurück")
-            }
-        }
         .preferredColorScheme(.dark)
         .task { await refreshStatus(showBanner: false) }
         .fileExporter(
@@ -62,7 +58,7 @@ struct FirmwareServerDiagnosticsView: View {
         ) { result in
             switch result {
             case .success:
-                banner = "Diagnosebericht exportiert."
+                banner = "Lokaler Diagnosebericht exportiert."
                 bannerIsError = false
             case .failure(let err):
                 banner = err.localizedDescription
@@ -73,12 +69,8 @@ struct FirmwareServerDiagnosticsView: View {
 
     // MARK: - Sections
 
-    private var header: some View {
+    private var intro: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Serverdiagnose")
-                .font(Theme.pageTitle)
-                .foregroundStyle(Theme.textTitle)
-
             Text("Status von Server, TEA, Ghidra und Worker. Flags allein sind nie VERIFIED — nur Selftest kann verifizieren.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
@@ -86,6 +78,13 @@ struct FirmwareServerDiagnosticsView: View {
 
             if let overall = status?.overallGrade {
                 gradeBadge(overall, label: "Gesamt")
+            }
+
+            if let authHint {
+                Text(authHint)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.warn)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let banner {
@@ -127,16 +126,16 @@ struct FirmwareServerDiagnosticsView: View {
                 Task { await refreshStatus(showBanner: true) }
             }
 
-            ScootSecondaryButton(
-                title: isStartingSelftest ? "Selftest läuft…" : "Selftest starten",
-                systemImage: "stethoscope"
-            ) {
-                Task { await startSelftest() }
-            }
-            .disabled(!isAdmin || isRefreshing || isStartingSelftest)
-
-            if !isAdmin {
-                Text("Selftest ist Admin-only. Trage unter Firmwareanalyse den dedizierten ADMIN_API_Token ein (nicht den gemeinsamen API-Token).")
+            if isAdmin {
+                ScootSecondaryButton(
+                    title: isStartingSelftest ? "Selftest läuft…" : "Selftest starten",
+                    systemImage: "stethoscope"
+                ) {
+                    Task { await startSelftest() }
+                }
+                .disabled(isRefreshing || isStartingSelftest)
+            } else {
+                Text("Selftest nicht verfügbar — Admin-Anmeldung oder ADMIN_API_Token in den Einstellungen erforderlich. Keine Client-Umgehung.")
                     .font(Theme.meta)
                     .foregroundStyle(Theme.warn)
                     .fixedSize(horizontal: false, vertical: true)
@@ -184,8 +183,13 @@ struct FirmwareServerDiagnosticsView: View {
                     RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                         .stroke(Theme.border, lineWidth: Theme.Control.hairline)
                 )
+            } else if isAdmin {
+                Text("Noch kein Selftest geladen. Status aktualisieren oder Selftest starten.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Noch kein Selftest geladen. Admin: starten — oder Status aktualisieren, sobald die Route live ist.")
+                Text("Selftest-Historie nur mit Admin-Berechtigung.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -199,8 +203,13 @@ struct FirmwareServerDiagnosticsView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
+            Text("Lokaler JSON-Export der angezeigten Statusdaten. Kein serverseitiger Diagnosebericht.")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+
             ScootSecondaryButton(
-                title: "Bericht exportieren (Stub)",
+                title: "Lokalen Status exportieren",
                 systemImage: "square.and.arrow.up"
             ) {
                 Task { await exportReport() }
@@ -210,7 +219,7 @@ struct FirmwareServerDiagnosticsView: View {
     }
 
     private var footnote: some View {
-        Text("Kein Shell-API, kein Env-Dump, keine Keys. Diagnose-Routen `/v1/diagnostics/*` können bis zur PM-Verdrahtung 404 liefern — dann greift der /health-Fallback.")
+        Text("Kein Shell-API, kein Env-Dump, keine Keys. Diagnose-Routen `/v1/diagnostics/*` sind Admin-only. HTTP 401/403 bedeuten Authentifizierung — nicht zwingend Serverausfall.")
             .font(Theme.meta)
             .foregroundStyle(Theme.textMuted)
             .fixedSize(horizontal: false, vertical: true)
@@ -286,28 +295,37 @@ struct FirmwareServerDiagnosticsView: View {
     private func refreshStatus(showBanner: Bool) async {
         isRefreshing = true
         defer { isRefreshing = false }
-        let client = FirmwareServerAnalysisClient.fromAppSettings()
+        let client = clientSnapshot
+        authHint = nil
         do {
             let next = try await client.diagnosticsStatus()
             status = next
+            if let msg = next.message,
+               msg.localizedCaseInsensitiveContains("401")
+                || msg.localizedCaseInsensitiveContains("403")
+                || msg.localizedCaseInsensitiveContains("Authentifizierung")
+                || msg.localizedCaseInsensitiveContains("Admin") {
+                authHint = msg
+            }
             if showBanner {
                 banner = next.message ?? "Status aktualisiert."
-                bannerIsError = false
+                bannerIsError = authHint != nil
             }
         } catch {
             banner = error.localizedDescription
             bannerIsError = true
+            if error.localizedDescription.contains("401") || error.localizedDescription.contains("403") {
+                authHint = error.localizedDescription
+            }
         }
 
+        guard isAdmin else { return }
         do {
             lastSelftest = try await client.diagnosticsLastSelftest()
         } catch FirmwareServerAnalysisError.routeNotAvailable {
-            // Expected until PM wires routes — keep prior value.
-            if lastSelftest == nil && showBanner == false {
-                // silent
-            }
+            // Expected until routes wired.
         } catch FirmwareServerAnalysisError.adminRequired {
-            // Non-admin: status via /health still works; last selftest stays empty.
+            authHint = "Selftest-Historie erfordert Admin-Rechte."
         } catch {
             if banner == nil {
                 banner = error.localizedDescription
@@ -319,13 +337,13 @@ struct FirmwareServerDiagnosticsView: View {
     @MainActor
     private func startSelftest() async {
         guard isAdmin else {
-            banner = "Selftest nur mit Admin-Token."
+            banner = "Selftest nur mit Admin-Berechtigung."
             bannerIsError = true
             return
         }
         isStartingSelftest = true
         defer { isStartingSelftest = false }
-        let client = FirmwareServerAnalysisClient.fromAppSettings()
+        let client = clientSnapshot
         do {
             let started = try await client.diagnosticsStartSelftest()
             lastSelftest = started
@@ -339,17 +357,16 @@ struct FirmwareServerDiagnosticsView: View {
 
     @MainActor
     private func exportReport() async {
-        let client = FirmwareServerAnalysisClient.fromAppSettings()
+        let client = clientSnapshot
         let stub = await client.diagnosticsReportStub(status: status, lastSelftest: lastSelftest)
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        enc.dateEncodingStrategy = .iso8601
         do {
-            let enc = JSONEncoder()
-            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            enc.dateEncodingStrategy = .iso8601
-            let data = try enc.encode(stub)
-            exportDocument = DiagnosticsJSONDocument(data: data)
+            exportDocument = DiagnosticsJSONDocument(data: try enc.encode(stub))
             showExporter = true
         } catch {
-            banner = "Export fehlgeschlagen: \(error.localizedDescription)"
+            banner = error.localizedDescription
             bannerIsError = true
         }
     }
@@ -357,28 +374,8 @@ struct FirmwareServerDiagnosticsView: View {
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "de_DE")
-        f.dateStyle = .medium
-        f.timeStyle = .medium
+        f.timeZone = TimeZone(identifier: "Europe/Berlin")
+        f.dateFormat = "dd.MM.yyyy HH:mm:ss"
         return f
     }()
-}
-
-// MARK: - File export helper
-
-private struct DiagnosticsJSONDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-
-    var data: Data
-
-    init(data: Data) {
-        self.data = data
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
 }
