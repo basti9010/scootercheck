@@ -562,7 +562,8 @@ struct ContentView: View {
                 isScanning: scanning,
                 deviceCount: max(count, scanning ? 4 : 0),
                 discoveryFlash: sonarDiscoveryFlash,
-                size: count == 0 ? 220 : 168
+                // UX 3.0: bei Treffern Grafik weiter zurücknehmen → Liste dominant
+                size: count == 0 ? 220 : 132
             )
             if scanning {
                 Text(count == 0
@@ -1226,21 +1227,14 @@ struct ContentView: View {
         return 28
     }
 
-    /// Feste, deckende Bottom Action Bar für den Prüfbericht — kein schwebendes Modal.
+    /// Kompakte Ergebnis-Aktionsleiste (UX Redesign 3.0 / M2).
+    /// Idle: eine Primäraktion + Overflow-Menü (~72 pt Inhalt + Safe Area).
+    /// „Zur Übersicht“ entfällt — Header-X / goToOverview bleibt.
     private var resultActionPanel: some View {
-        VStack(spacing: 8) {
-            ScootActionPrimaryButton(
-                title: "Bericht speichern",
-                systemImage: "square.and.arrow.down",
-                enabled: primaryEnabled,
-                busy: busy && !isComparisonFlowActive
-            ) {
-                persistCurrentSession()
-            }
-
+        VStack(spacing: Theme.Space.sm) {
             if unlockRescanPhase == .awaitUnlock || unlockRescanPhase == .scanningB {
                 ScootActionPrimaryButton(
-                    title: "Kombination eingegeben — erneut auslesen",
+                    title: "Erneut auslesen",
                     systemImage: "arrow.triangle.2.circlepath",
                     enabled: !busy,
                     busy: busy || unlockRescanPhase == .scanningB
@@ -1255,7 +1249,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
             } else if powerCyclePhase == .awaitReboot || powerCyclePhase == .scanningB {
                 ScootActionPrimaryButton(
-                    title: "Scooter ist wieder an — weiter",
+                    title: "Weiter nach Neustart",
                     systemImage: "bolt.horizontal.circle",
                     enabled: !busy,
                     busy: busy || powerCyclePhase == .scanningB
@@ -1269,52 +1263,62 @@ struct ContentView: View {
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
             } else {
-                ScootActionFeatureCard(
-                    title: "Vergleichstest starten",
-                    subtitle: "Ohne und mit Geheimkombination",
-                    systemImage: "testtube.2",
-                    enabled: !busy
-                ) {
-                    startComparisonTest()
-                }
-            }
+                HStack(spacing: Theme.Space.sm) {
+                    ScootActionPrimaryButton(
+                        title: "Speichern",
+                        systemImage: "square.and.arrow.down",
+                        enabled: primaryEnabled,
+                        busy: busy && !isComparisonFlowActive
+                    ) {
+                        persistCurrentSession()
+                    }
 
-            HStack(spacing: 8) {
-                ScootActionChipButton(
-                    title: "Teilen",
-                    systemImage: "square.and.arrow.up"
-                ) {
-                    persistCurrentSession()
-                    showShare = true
-                }
-                ScootActionChipButton(
-                    title: "Zur Übersicht",
-                    systemImage: "list.bullet.rectangle"
-                ) {
-                    persistCurrentSession()
-                    goToOverview()
+                    Menu {
+                        Button {
+                            persistCurrentSession()
+                            showShare = true
+                        } label: {
+                            Label("Teilen", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            startComparisonTest()
+                        } label: {
+                            Label("Vergleichstest starten", systemImage: "testtube.2")
+                        }
+                        .disabled(busy)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: Theme.Icon.function, weight: .medium))
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: Theme.Control.buttonMinHeight, height: Theme.Control.buttonMinHeight)
+                            .background(Theme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                            )
+                    }
+                    .accessibilityLabel("Weitere Aktionen")
+                    .disabled(busy && isComparisonFlowActive)
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.top, Theme.Space.md)
+        .padding(.bottom, Theme.Space.sm)
         .frame(maxWidth: .infinity)
         .background {
-            // Voll deckend inkl. Home-Indicator-Zone — kein Modal-/Blur-Look.
             Theme.bg
                 .ignoresSafeArea(edges: .bottom)
         }
         .overlay(alignment: .top) {
-            // Leichte Abrundung der oberen Kante ohne Inhalt dahinter sichtbar zu machen.
-            UnevenRoundedRectangle(
-                cornerRadii: .init(topLeading: 14, bottomLeading: 0, bottomTrailing: 0, topTrailing: 14),
-                style: .continuous
-            )
-            .stroke(Theme.border.opacity(0.65), lineWidth: 1)
-            .frame(height: 20)
-            .allowsHitTesting(false)
+            Rectangle()
+                .fill(Theme.border.opacity(0.65))
+                .frame(height: Theme.Control.hairline)
+                .allowsHitTesting(false)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Übersicht über Schließen im Kopfbereich")
     }
 
     private var primaryEnabled: Bool {

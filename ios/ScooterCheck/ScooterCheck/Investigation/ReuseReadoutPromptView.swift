@@ -58,14 +58,12 @@ struct ReuseReadoutPromptView: View {
                         .buttonStyle(.plain)
                     }
 
-                    Button {
+                    ScootPrimaryButton(
+                        title: "Neuen Scooter auswählen",
+                        systemImage: "antenna.radiowaves.left.and.right"
+                    ) {
                         onPickNew()
-                    } label: {
-                        Label("Neuen Scooter auswählen", systemImage: "antenna.radiowaves.left.and.right")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
                 }
                 .scootPagePadding()
                 .padding(.top, Theme.Space.sm)
@@ -76,8 +74,7 @@ struct ReuseReadoutPromptView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { onCancel() }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton(title: "Abbrechen", action: onCancel)
                 }
             }
             .preferredColorScheme(.dark)
