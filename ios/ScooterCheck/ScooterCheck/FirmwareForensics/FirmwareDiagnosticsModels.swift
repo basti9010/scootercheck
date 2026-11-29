@@ -72,6 +72,34 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
     }
 }
 
+/// Auth/reachability outcome for Serverdiagnose — getrennt von Komponenten-Grades.
+/// `/health` allein darf nie DIAGNOSTICS_AUTHORIZED bedeuten.
+enum DiagnosticsAuthOutcome: String, Equatable, Sendable, CaseIterable {
+    case serverReachable = "SERVER_REACHABLE"
+    case diagnosticsAuthorized = "DIAGNOSTICS_AUTHORIZED"
+    case diagnosticsForbidden = "DIAGNOSTICS_FORBIDDEN"
+    case diagnosticsUnavailable = "DIAGNOSTICS_UNAVAILABLE"
+    case serverUnreachable = "SERVER_UNREACHABLE"
+    case notConfigured = "NOT_CONFIGURED"
+
+    var labelDE: String {
+        switch self {
+        case .serverReachable:
+            return "Server erreichbar (Diagnose nicht autorisiert)"
+        case .diagnosticsAuthorized:
+            return "Diagnose autorisiert"
+        case .diagnosticsForbidden:
+            return "Diagnose verweigert (401/403)"
+        case .diagnosticsUnavailable:
+            return "Diagnose-API nicht verfügbar"
+        case .serverUnreachable:
+            return "Server nicht erreichbar"
+        case .notConfigured:
+            return "Server nicht konfiguriert"
+        }
+    }
+}
+
 /// Named diagnostic subsystems shown in Serverdiagnose.
 enum FirmwareDiagnosticsComponent: String, Equatable, Codable, Sendable, CaseIterable, Identifiable {
     case server

@@ -3,6 +3,7 @@ import SwiftUI
 /// Globale App-Einstellungen — erreichbar über das linke Menü.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var auth: AuthSessionStore
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
@@ -166,13 +167,21 @@ struct SettingsView: View {
                 isURL: false
             )
 
-            settingsTextField(
-                title: "Admin-API-Token",
-                placeholder: "ADMIN_API_TOKEN (Diagnose / Selftest)",
-                text: $settings.firmwareAnalysisAdminAPIToken,
-                isSecure: true,
-                isURL: false
-            )
+            // Admin-Token nur für Admin-Rolle — keine Client-Umgehung für Normaluser.
+            if auth.isAdmin {
+                settingsTextField(
+                    title: "Admin-API-Token",
+                    placeholder: "ADMIN_API_TOKEN (Diagnose / Selftest)",
+                    text: $settings.firmwareAnalysisAdminAPIToken,
+                    isSecure: true,
+                    isURL: false
+                )
+            } else {
+                Text("Admin-API-Token ist nur für Konten mit Admin-Rolle sichtbar. Diagnose bleibt serverseitig geschützt.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             NavigationLink {
                 FirmwareServerDiagnosticsView()
