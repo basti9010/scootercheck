@@ -54,6 +54,47 @@ struct InvestigationDetailView: View {
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
 
+                        if let q = rec.qualityReport {
+                            sectionCard("Qualitätsprüfung") {
+                                Text(q.status.label)
+                                    .font(Theme.cardTitle)
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(q.summaryLine)
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                meta("Parser", q.parserVersion)
+                                meta("Katalog", q.catalogProvenance)
+                                meta("Berichtsschema", "v\(q.reportSchemaVersion)")
+                                if let digest = q.integrityDigest {
+                                    meta("Digest", String(digest.prefix(16)) + "…")
+                                }
+                                ForEach(q.findings.prefix(6)) { finding in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(finding.id) · \(finding.title)")
+                                            .font(Theme.caption.weight(.semibold))
+                                            .foregroundStyle(finding.severity == .error ? Theme.danger : Theme.textPrimary)
+                                        Text(finding.detail)
+                                            .font(Theme.meta)
+                                            .foregroundStyle(Theme.textMuted)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                }
+                                if q.findings.count > 6 {
+                                    Text("+\(q.findings.count - 6) weitere Hinweise")
+                                        .font(Theme.meta)
+                                        .foregroundStyle(Theme.textMuted)
+                                }
+                                ScootSecondaryButton(
+                                    title: "Qualitätsprüfung erneut",
+                                    systemImage: "checkmark.shield"
+                                ) {
+                                    _ = store.refreshQuality(for: rec.id)
+                                }
+                            }
+                        }
+
                         if rec.isResumable {
                             ScootPrimaryButton(
                                 title: "Untersuchung fortsetzen",
