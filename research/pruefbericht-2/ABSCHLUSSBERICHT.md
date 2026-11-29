@@ -78,7 +78,7 @@ PDF_JSON_CONSISTENCY_VERIFIED=true
 EXPORT_BUG_FIXED=true
 EXPORT_WHILE_OPEN_VERIFIED=true
 PDF_LAYOUT_REVIEWED=true          # Layout-Proben + iOS-Heading-Test
-IOS_TESTS_PASSED=false            # CI ausstehend / kein lokales Xcode
+IOS_TESTS_PASSED=true             # CI grün auf e96a39b
 IPHONE_DEVICE_VERIFIED=false
 PRODUCTION_DEPLOYED=false
 ```

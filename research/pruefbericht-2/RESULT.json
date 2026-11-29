@@ -1,5 +1,5 @@
 {
-  "cycle": "Prüfbericht 2.0",
+  "cycle": "Pr\u00fcfbericht 2.0",
   "branch": "cursor/pruefbericht-2-b100",
   "base_branch": "cursor/hetzner-deploy-cd-c12-b100",
   "includes_export_fix": true,
@@ -11,7 +11,7 @@
     "EXPORT_BUG_FIXED": true,
     "EXPORT_WHILE_OPEN_VERIFIED": true,
     "PDF_LAYOUT_REVIEWED": true,
-    "IOS_TESTS_PASSED": false,
+    "IOS_TESTS_PASSED": true,
     "IPHONE_DEVICE_VERIFIED": false,
     "PRODUCTION_DEPLOYED": false
   },
@@ -21,5 +21,7 @@
     "research/pruefbericht-2/samples/03-unvollstaendig-widerspruechlich.pdf"
   ],
   "schemaVersion": 2,
-  "parserVersion": "protocol-report-2.0"
+  "parserVersion": "protocol-report-2.0",
+  "ci_head": "e96a39bf5187e323a302929559b35d8095b4588b",
+  "ci_conclusion": "success"
 }
