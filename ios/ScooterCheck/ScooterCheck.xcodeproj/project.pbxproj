@@ -374,6 +374,9 @@
 		B10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationCombinedPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationFlowLogicTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FAB /* FirmwareExportSharePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareExportSharePresenter.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAC /* InvestigationExportPackage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationExportPackage.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAD /* MinimalZipWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinimalZipWriter.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAE /* InvestigationExportPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationExportPackageTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FB1 /* DualSourcePanicCorrelator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DualSourcePanicCorrelator.swift; sourceTree = "<group>"; };
 		B10000000000000000000FB2 /* FirmwareReadoutMatchCorrelator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareReadoutMatchCorrelator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
