@@ -68,6 +68,8 @@ on:
       - cursor/peak-vcu24-fix-b100
       - cursor/xiaomi-scooter-6-b100
       - cursor/pedelec-auswerten-b100
+      # Phase A — Continuous Investigation Quality / Forensic Report 4.0 (internal TF RC)
+      - cursor/testflight-rc-quality-b100
     paths:
       - "ios/ScooterCheck/**"
       - ".github/workflows/testflight.yml"
@@ -94,7 +96,7 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck: Firmware-ZIP auswerten, Livedaten, Pedelec/Navee/GT3' }}"
+      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck Internal RC: UX Redesign 3.2 Stack (#124–#131) — M3 Ergebnis-UI, Export while open, Prüfbericht 2.0. Kein öffentlicher App-Store-Release.' }}"
 
     steps:
       - name: Checkout
