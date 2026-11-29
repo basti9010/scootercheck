@@ -7,12 +7,15 @@ import SwiftUI
 enum ProtocolJSON {
 
     static func makeJSON(session: CheckSession, result: IntegrityResult) throws -> Data {
+        let reportDocument = ProtocolReportBuilder.build(session: session, result: result)
         let payload = ProtocolPayload(
             app: ProtocolPayload.AppInfo(
                 name: "ScooterCheck",
                 version: ProtocolPDF.appVersion,
                 bundleId: Bundle.main.bundleIdentifier ?? "com.scootercheck.app"
             ),
+            reportSchemaVersion: ProtocolReportDocument.schemaVersion,
+            parserVersion: ProtocolReportDocument.parserVersion,
             protocolNumber: session.protocolNumber,
             createdAt: ISO8601DateFormatter().string(from: session.createdAt),
             analyzedAt: ISO8601DateFormatter().string(from: result.analyzedAt),
@@ -34,7 +37,8 @@ enum ProtocolJSON {
             facts: result.facts,
             findings: result.findings,
             evidence: result.evidence,
-            evidenceSha256: result.reading.evidenceSha256
+            evidenceSha256: result.reading.evidenceSha256,
+            reportDocument: reportDocument
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -50,6 +54,8 @@ enum ProtocolJSON {
         }
 
         let app: AppInfo
+        let reportSchemaVersion: Int
+        let parserVersion: String
         let protocolNumber: String
         let createdAt: String
         let analyzedAt: String
@@ -72,6 +78,8 @@ enum ProtocolJSON {
         let findings: [Finding]
         let evidence: EvidenceAssessment
         let evidenceSha256: String?
+        /// Gleiche unveränderliche Grundlage wie der PDF-Bericht 2.0.
+        let reportDocument: ProtocolReportDocument
     }
 }
 
@@ -149,15 +157,29 @@ enum ProtocolPDF {
     private static let contentWidth: CGFloat = pageRect.width - 2 * margin
 
     static func render(session: CheckSession, result: IntegrityResult) throws -> Data {
+        let document = ProtocolReportBuilder.build(session: session, result: result)
+        return try renderReportV2(document: document, session: session, result: result)
+    }
+
+    /// Prüfbericht 2.0 — acht Abschnitte ohne fachliche Doppelungen.
+    static func renderReportV2(
+        document: ProtocolReportDocument,
+        session: CheckSession,
+        result: IntegrityResult
+    ) throws -> Data {
         let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
         return renderer.pdfData { context in
             var y = beginStyledPage(context)
-            y = drawLetterhead(context: context, session: session, result: result, y: y)
-            y = drawPlainSectionI(context: context, session: session, result: result, y: y)
-            y = drawPlainSectionII(context: context, result: result, y: y)
-            y = drawPlainSectionIII(context: context, result: result, y: y)
-            y = drawPlainSectionIV(context: context, result: result, y: y)
-            y = drawClosingNotes(context: context, session: session, result: result, y: y)
+            y = drawV2Letterhead(context: context, document: document, y: y)
+            y = drawV2Overview(context: context, document: document, y: y)
+            y = drawV2Identification(context: context, document: document, y: y)
+            y = drawV2Technical(context: context, document: document, y: y)
+            y = drawV2Findings(context: context, document: document, result: result, y: y)
+            y = drawV2Methodology(context: context, document: document, y: y)
+            y = drawV2DataQuality(context: context, document: document, y: y)
+            y = drawV2Overall(context: context, document: document, result: result, y: y)
+            y = drawV2Integrity(context: context, document: document, y: y)
+            _ = drawV2Footer(context: context, document: document, session: session, y: y)
         }
     }
 
@@ -184,475 +206,295 @@ enum ProtocolPDF {
             }
     }
 
-    // MARK: Letterhead
+    // MARK: Prüfbericht 2.0 sections
 
-    private static func drawLetterhead(
+    private static func drawV2Letterhead(
         context: UIGraphicsPDFRendererContext,
-        session: CheckSession,
-        result: IntegrityResult,
+        document: ProtocolReportDocument,
         y: CGFloat
     ) -> CGFloat {
         var cursor = y
-
-        // Brand wordmark (Scooter + Check like in-app Wordmark)
         let brandY = cursor
-        let scooterW = measure("Scooter", font: titleFont(size: 26))
-        _ = drawText("Scooter", at: brandY, font: titleFont(size: 26), color: Theme.UI.accent)
+        let scooterW = measure("Scooter", font: titleFont(size: 22))
+        _ = drawText("Scooter", at: brandY, font: titleFont(size: 22), color: Theme.UI.accent)
+        cursor = drawText("Check", at: brandY, font: titleFont(size: 22), color: Theme.UI.text, xOffset: scooterW)
+        cursor += 4
         cursor = drawText(
-            "Check",
-            at: brandY,
-            font: titleFont(size: 26),
-            color: Theme.UI.text,
-            xOffset: scooterW
-        )
-        cursor += 6
-        cursor = drawText(
-            "Integritätsprotokoll · schreibgeschützte Auslese",
+            "Prüfbericht 2.0 · technische Dokumentation",
             at: cursor,
-            font: bodyFont(size: 11),
+            font: bodyFont(size: 10),
             color: Theme.UI.muted
         )
-        cursor += 10
-
-        // Meta card
-        let subjectLine = session.subject.summaryLine
-        let metaH: CGFloat = subjectLine == nil ? 78 : 94
-        drawCard(in: CGRect(x: margin, y: cursor, width: contentWidth, height: metaH))
-        var metaY = cursor + 12
-        metaY = drawText("Protokoll-Nr.  \(session.protocolNumber)", at: metaY, font: bodyFont(size: 11, weight: .semibold), color: Theme.UI.text, indent: 14)
-        metaY = drawText("Erstellt        \(germanDate(session.createdAt))", at: metaY, font: bodyFont(size: 11), color: Theme.UI.muted, indent: 14)
-        metaY = drawText("App             \(appVersion)", at: metaY, font: bodyFont(size: 11), color: Theme.UI.muted, indent: 14)
-        metaY = drawText("Profil          \(result.profile.label)", at: metaY, font: bodyFont(size: 11), color: Theme.UI.muted, indent: 14)
-        if let subjectLine {
-            metaY = drawText("Zuordnung       \(subjectLine)", at: metaY, font: bodyFont(size: 11), color: Theme.UI.muted, indent: 14)
-        }
-        cursor += metaH + 12
-
-        // Verdict strip
-        let verdictColor = Theme.UI.verdict(result.verdict)
-        let stripH: CGFloat = 52
-        drawRoundedRect(CGRect(x: margin, y: cursor, width: contentWidth, height: stripH), fill: Theme.UI.card, stroke: verdictColor)
-        _ = drawText(result.verdict.label, at: cursor + 10, font: titleFont(size: 16), color: verdictColor, indent: 14)
-        _ = drawText(
-            "Seriennähe \(result.score)/100 (hoch = unauffällig)  ·  \(result.trackMatch.trackId.label)",
-            at: cursor + 30,
-            font: bodyFont(size: 11),
-            color: Theme.UI.muted,
-            indent: 14
+        cursor += 8
+        cursor = drawText(
+            "Untersuchungs-ID  \(document.overview.investigationId)",
+            at: cursor,
+            font: bodyFont(size: 11, weight: .semibold),
+            color: Theme.UI.text
         )
-        return cursor + stripH + sectionGap
+        cursor = drawText(
+            germanDate(document.overview.investigatedAt),
+            at: cursor,
+            font: bodyFont(size: 10),
+            color: Theme.UI.muted
+        )
+        return cursor + sectionGap
     }
 
-    // MARK: Sections I–IV (Klartext-Bericht)
-
-    private static func drawPlainSectionI(
+    private static func drawV2Overview(
         context: UIGraphicsPDFRendererContext,
-        session: CheckSession,
-        result: IntegrityResult,
+        document: ProtocolReportDocument,
         y: CGFloat
     ) -> CGFloat {
-        var cursor = ensureSpace(context: context, y: y, needed: 140)
-        cursor = drawHeading("I. Zusammenfassung", at: cursor)
-        cursor = drawText(
-            result.verdict.label,
-            at: cursor,
-            font: bodyFont(size: 13, weight: .semibold),
-            color: Theme.UI.verdict(result.verdict)
-        )
-        cursor = drawParagraph(result.evidence.shortVerdictText, at: cursor)
+        var cursor = ensureSpace(context: context, y: y, needed: 100)
+        cursor = drawHeading("1. Untersuchungsübersicht", at: cursor)
+        cursor = drawKeyValue("Untersuchungs-ID", value: document.overview.investigationId, at: cursor)
+        cursor = drawKeyValue("Datum / Uhrzeit", value: germanDate(document.overview.investigatedAt), at: cursor)
+        cursor = drawKeyValue("Status", value: document.overview.statusLabel, at: cursor)
+        cursor = drawKeyValue("Auffälligkeiten", value: "\(document.overview.anomalyCount)", at: cursor)
         cursor += 4
-        cursor = drawSubheading(
-            result.verdict == .stock ? "Ergebnis in Klartext" : "Was ist aufgefallen?",
-            at: cursor
-        )
-        if result.evidence.problemBullets.isEmpty {
-            cursor = drawParagraph(result.evidence.problemOverview, at: cursor)
-        } else {
-            for bullet in result.evidence.problemBullets {
-                cursor = drawParagraph("• \(bullet)", at: cursor)
-            }
-        }
-        cursor = drawText(
-            "Seriennähe \(result.score)/100: hoch = eher seriennah, niedrig = viele Abweichungen. Das Gesamturteil folgt festen Regeln — nicht dem Score.",
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-        cursor += 6
-        cursor = drawSubheading("Fahrzeugdaten", at: cursor)
-        let rows: [(String, String)] = [
-            ("Fahrzeugtyp", result.profile.label),
-            ("Angezeigte Seriennummer", result.reading.serialDisplay ?? "—"),
-            ("Kilometerstand", Format.km.format(result.reading.odometerKm)),
-            // Limit ≠ Peak: Limit = konfiguriert, Peak = Trip-Spitze (rSigMaxSpeed).
-            ("Geschwindigkeitslimit", Format.kmh.format(result.reading.speedLimitKmh ?? result.reading.speedMaxKmh)),
-            ("Trip-Spitze (Peak)", Format.kmh.format(result.reading.peakSpeedKmh)),
-            ("Protokoll", session.protocolNumber),
-            ("Evidenzkatalog", "v\(result.evidence.catalogVersion)"),
-            ("Firmware-Katalog", StockFirmwareCatalog.provenanceLabel)
-        ]
-        for (label, value) in rows {
-            cursor = drawKeyValue(label, value: value, at: cursor)
-        }
-        if !session.subject.isEmpty {
+        cursor = drawParagraph(document.overview.summary, at: cursor)
+        if !document.overview.limitationHints.isEmpty {
             cursor += 4
-            cursor = drawSubheading("Zuordnung (optional)", at: cursor)
-            let subject = session.subject.sanitized()
-            var subjectRows: [(String, String)] = []
-            if let last = subject.lastName { subjectRows.append(("Nachname", last)) }
-            if let first = subject.firstName { subjectRows.append(("Vorname", first)) }
-            if let birth = subject.birthDate {
-                let f = DateFormatter()
-                f.locale = Locale(identifier: "de_DE")
-                f.dateStyle = .medium
-                f.timeStyle = .none
-                subjectRows.append(("Geburtsdatum", f.string(from: birth)))
-            }
-            if let plate = subject.licensePlate { subjectRows.append(("Kennzeichen", plate)) }
-            for (label, value) in subjectRows {
-                cursor = drawKeyValue(label, value: value, at: cursor)
-            }
-            cursor = drawText(
-                "Angaben zur Zuordnung — optional, nicht bewertungsrelevant.",
-                at: cursor,
-                font: bodyFont(size: 9),
-                color: Theme.UI.muted
-            )
-        }
-        cursor += 4
-        cursor = drawParagraph(
-            """
-            Dieses Dokument ist eine technische Dokumentation und Zustandsprüfung auf Basis einer \
-            schreibgeschützten Auslese. Es werden keine Fahrzeugparameter verändert.
-            """,
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-        return cursor + sectionGap
-    }
-
-    private static func drawPlainSectionII(
-        context: UIGraphicsPDFRendererContext,
-        result: IntegrityResult,
-        y: CGFloat
-    ) -> CGFloat {
-        var cursor = ensureSpace(context: context, y: y, needed: 80)
-        cursor = drawHeading("II. Messwerte zu den Auffälligkeiten", at: cursor)
-        cursor = drawText(
-            "Nur Zahlen zu den Punkten aus Abschnitt I — ohne erneute Alltagsbeschreibung.",
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-
-        let markers = result.evidence.justifyingMarkers
-        if markers.isEmpty {
-            cursor = drawParagraph(
-                "Keine abweichenden Punkte mit Messwert für das Gesamturteil.",
-                at: cursor
-            )
-        }
-        for r in markers.prefix(12) {
-            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 3)
-            cursor = drawText(
-                r.plainLanguage.title,
-                at: cursor,
-                font: bodyFont(size: 10, weight: .semibold),
-                color: Theme.UI.text
-            )
-            cursor = drawText(
-                "Festgestellt: \(r.fact.interpretedValue ?? r.fact.rawValue)  ·  Erwartet: \(r.fact.expectedValue ?? "—")  ·  \(r.classification.label)",
-                at: cursor,
-                font: bodyFont(size: 9),
-                color: Theme.UI.muted
-            )
-            cursor += 3
-        }
-
-        let positives = result.facts.filter { $0.id.hasPrefix("positive.") }
-        if !positives.isEmpty {
-            cursor = ensureSpace(context: context, y: cursor, needed: 36)
-            cursor = drawSubheading("Unauffällige Befunde", at: cursor)
-            for fact in positives.prefix(8) {
-                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight)
-                cursor = drawText(
-                    "• \(fact.title): \(fact.auslesewert)",
-                    at: cursor,
-                    font: bodyFont(size: 9),
-                    color: Theme.UI.text
-                )
+            cursor = drawSubheading("Wesentliche Einschränkungen", at: cursor)
+            for hint in document.overview.limitationHints {
+                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+                cursor = drawParagraph("• \(hint)", at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
             }
         }
         return cursor + sectionGap
     }
 
-    private static func drawPlainSectionIII(
+    private static func drawV2Identification(
         context: UIGraphicsPDFRendererContext,
-        result: IntegrityResult,
+        document: ProtocolReportDocument,
         y: CGFloat
     ) -> CGFloat {
-        guard let attr = result.evidence.attribution else { return y }
         var cursor = ensureSpace(context: context, y: y, needed: 90)
-        cursor = drawHeading("III. Vermutete Art der Veränderung", at: cursor)
+        cursor = drawHeading("2. Fahrzeugidentifikation", at: cursor)
+        if let m = document.identification.manufacturer {
+            cursor = drawKeyValue("Hersteller", value: m, at: cursor)
+        }
+        if let m = document.identification.model {
+            cursor = drawKeyValue("Modell", value: m, at: cursor)
+        }
+        if let v = document.identification.modelVariant {
+            cursor = drawKeyValue("Modellvariante", value: v, at: cursor)
+        }
+        for row in document.identification.identifiers {
+            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+            // Full value — no truncation
+            cursor = drawKeyValue(row.key, value: row.value, at: cursor)
+        }
+        cursor = drawKeyValue("Identifikationsmethode", value: document.identification.identificationMethod, at: cursor)
+        cursor = drawKeyValue("Zuverlässigkeit Modell", value: document.identification.modelConfidence, at: cursor)
+        return cursor + sectionGap
+    }
+
+    private static func drawV2Technical(
+        context: UIGraphicsPDFRendererContext,
+        document: ProtocolReportDocument,
+        y: CGFloat
+    ) -> CGFloat {
+        guard !document.technicalGroups.isEmpty else { return y }
+        var cursor = ensureSpace(context: context, y: y, needed: 60)
+        cursor = drawHeading("3. Technische Fahrzeugdaten", at: cursor)
         cursor = drawText(
-            "Heuristische technische Zuordnung — zeigt nicht, mit welchem Werkzeug eine Veränderung vorgenommen wurde.",
+            "Ausgelesene Werte (measured) und Interpretationen (interpreted) sind gekennzeichnet.",
             at: cursor,
             font: bodyFont(size: 8),
             color: Theme.UI.muted
         )
-        cursor = drawText(
-            attr.headline,
-            at: cursor,
-            font: bodyFont(size: 12, weight: .semibold),
-            color: Theme.UI.text
-        )
-        cursor = drawText(
-            "Konfidenz: \(attr.confidenceLabel) (\(String(format: "%.2f", attr.confidence))) · Katalog \(attr.catalogVersion)",
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-        cursor = drawParagraph(EvidenceExplanationEngine.attributionDetail(attr), at: cursor)
-        if let pattern = attr.knownPatternId {
-            cursor = drawText("Pattern: \(pattern)", at: cursor, font: monoFont(size: 8), color: Theme.UI.muted)
+        for group in document.technicalGroups {
+            cursor = ensureSpace(context: context, y: cursor, needed: 36 + CGFloat(group.rows.count) * lineHeight)
+            cursor = drawSubheading(group.title, at: cursor)
+            for row in group.rows {
+                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+                let suffix = row.kind == "interpreted" ? " · interpretiert" : ""
+                cursor = drawKeyValue(row.key, value: row.value + suffix, at: cursor)
+            }
         }
-        if !attr.supportingMarkerIds.isEmpty {
-            cursor = drawText(
-                "Stützende Marker: \(attr.supportingMarkerIds.joined(separator: ", "))",
-                at: cursor,
-                font: bodyFont(size: 8),
-                color: Theme.UI.muted
+        return cursor + sectionGap
+    }
+
+    private static func drawV2Findings(
+        context: UIGraphicsPDFRendererContext,
+        document: ProtocolReportDocument,
+        result: IntegrityResult,
+        y: CGFloat
+    ) -> CGFloat {
+        var cursor = ensureSpace(context: context, y: y, needed: 70)
+        cursor = drawHeading("4. Technische Auffälligkeiten", at: cursor)
+        if document.findings.isEmpty {
+            cursor = drawParagraph(
+                "Keine urteilsrelevanten Auffälligkeiten festgestellt.",
+                at: cursor
             )
+            return cursor + sectionGap
         }
-        if !attr.contradictingMarkerIds.isEmpty {
+        for f in document.findings {
+            cursor = ensureSpace(context: context, y: cursor, needed: 88)
             cursor = drawText(
-                "Gegenbelege: \(attr.contradictingMarkerIds.joined(separator: ", "))",
+                "\(f.findingId) · \(f.title)",
                 at: cursor,
-                font: bodyFont(size: 8),
+                font: bodyFont(size: 11, weight: .semibold),
+                color: Theme.UI.text
+            )
+            cursor = drawParagraph(f.technicalFinding, at: cursor)
+            cursor = drawKeyValue("Datengrundlage", value: f.dataBasis, at: cursor)
+            if let ref = f.referenceOrExpected {
+                cursor = drawKeyValue("Referenz / Soll", value: ref, at: cursor)
+            }
+            cursor = drawKeyValue(
+                "Aussagekraft",
+                value: "\(f.evidenceTier.rawValue) · \(f.knowledgeSourceLabel) · \(f.strengthLabel)",
+                at: cursor
+            )
+            for lim in f.limitations {
+                cursor = drawParagraph("Einschränkung: \(lim)", at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
+            }
+            cursor += 6
+        }
+        // Attribution only as optional note under findings (not a duplicate vehicle dump)
+        if let attr = result.evidence.attribution {
+            cursor = ensureSpace(context: context, y: cursor, needed: 50)
+            cursor = drawSubheading("Heuristische Zuordnung (nicht beweisend)", at: cursor)
+            cursor = drawParagraph(
+                "\(attr.headline) · Konfidenz \(attr.confidenceLabel). Zeigt kein Manipulationswerkzeug.",
+                at: cursor,
+                font: bodyFont(size: 9),
                 color: Theme.UI.muted
             )
         }
         return cursor + sectionGap
     }
 
-    private static func drawPlainSectionIV(
+    private static func drawV2Methodology(
         context: UIGraphicsPDFRendererContext,
-        result: IntegrityResult,
+        document: ProtocolReportDocument,
         y: CGFloat
     ) -> CGFloat {
+        var cursor = ensureSpace(context: context, y: y, needed: 80)
+        cursor = drawHeading("5. Untersuchungsmethodik", at: cursor)
+        cursor = drawKeyValue("Schnittstelle", value: document.methodology.interface, at: cursor)
+        cursor = drawSubheading("Durchgeführte Schritte", at: cursor)
+        for step in document.methodology.stepsPerformed {
+            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+            cursor = drawParagraph("• \(step)", at: cursor, font: bodyFont(size: 9))
+        }
+        cursor = drawSubheading("Rohdatenarten", at: cursor)
+        for kind in document.methodology.rawDataKinds {
+            cursor = drawParagraph("• \(kind)", at: cursor, font: bodyFont(size: 9))
+        }
+        cursor = drawSubheading("Parser / Referenzen", at: cursor)
+        for p in document.methodology.parsersAndReferences {
+            cursor = drawParagraph("• \(p)", at: cursor, font: bodyFont(size: 9))
+        }
+        cursor = drawSubheading("Grenzen", at: cursor)
+        for lim in document.methodology.limits {
+            cursor = drawParagraph("• \(lim)", at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
+        }
+        return cursor + sectionGap
+    }
+
+    private static func drawV2DataQuality(
+        context: UIGraphicsPDFRendererContext,
+        document: ProtocolReportDocument,
+        y: CGFloat
+    ) -> CGFloat {
+        guard !document.dataQuality.isEmpty else { return y }
         var cursor = ensureSpace(context: context, y: y, needed: 60)
-        cursor = drawHeading("IV. Technische Details", at: cursor)
-        cursor = drawText(
-            "Maschinennahe Auslese zur technischen Überprüfbarkeit. Katalog v\(result.evidence.catalogVersion).",
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-
-        // IV.a Rohdaten
-        cursor = ensureSpace(context: context, y: cursor, needed: 40)
-        cursor = drawSubheading("IV.a Rohdatenregister", at: cursor)
-        cursor = drawText(
-            "\(result.reading.rawRegisters.count) Register ausgelesen.",
-            at: cursor,
-            font: bodyFont(size: 9),
-            color: Theme.UI.muted
-        )
-        for reg in result.reading.rawRegisters {
-            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
-            cursor = drawText(
-                "\(reg.address)  \(reg.name)  \(reg.valueHex)",
-                at: cursor,
-                font: monoFont(size: 8),
-                color: Theme.UI.text
-            )
-            if let decoded = reg.valueDecoded {
-                cursor = drawText("    → \(decoded)", at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
-            }
-        }
-
-        // IV.b Boards
-        cursor = ensureSpace(context: context, y: cursor, needed: 50)
-        cursor = drawSubheading("IV.b Boards / Steuergeräte", at: cursor)
-        let boards: [(String, String?)] = [
-            ("Fahrzeug/Display", result.reading.serialDisplay),
-            ("VCU", result.reading.serialVcu),
-            ("MCU", result.reading.serialMcu),
-            ("BLE", result.reading.serialBle),
-            ("BMS", result.reading.serialBms)
-        ]
-        for (name, sn) in boards {
-            cursor = drawKeyValue(name, value: sn ?? "—", at: cursor)
-        }
-        for issue in result.evidence.crossBoardIssues {
-            cursor = drawText("• \(issue.title): \(issue.detail)", at: cursor, font: bodyFont(size: 8), color: Theme.UI.danger)
-        }
-
-        // IV.c Firmware
-        cursor = ensureSpace(context: context, y: cursor, needed: 50)
-        cursor = drawSubheading("IV.c Firmware / Seriennummern", at: cursor)
-        cursor = drawKeyValue("MCU-FW", value: result.reading.fwMcu ?? "—", at: cursor)
-        cursor = drawKeyValue("BLE-FW", value: result.reading.fwBle ?? "—", at: cursor)
-        cursor = drawKeyValue("VCU-FW", value: result.reading.fwVcu ?? "—", at: cursor)
-        cursor = drawKeyValue("BMS-FW", value: result.reading.fwBms ?? "—", at: cursor)
-        for fact in result.facts.filter({ $0.group == .firmware || $0.id.hasPrefix("diff.") }).prefix(12) {
-            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
-            cursor = drawText(
-                "• \(fact.title): \(fact.auslesewert) [\(fact.status.label)]",
-                at: cursor,
-                font: bodyFont(size: 8),
-                color: Theme.UI.text
-            )
-        }
-
-        // IV.d Evidenzmatrix
-        cursor = ensureSpace(context: context, y: cursor, needed: 50)
-        cursor = drawSubheading("IV.d Evidenzmatrix", at: cursor)
-        for r in result.evidence.results {
+        cursor = drawHeading("6. Datenqualität", at: cursor)
+        for item in document.dataQuality {
             cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 3)
             cursor = drawText(
-                "• \(r.fact.markerID) · \(r.classification.label) · \(r.fact.persistence.label)",
+                "\(item.topic) · \(item.status.rawValue)",
                 at: cursor,
-                font: bodyFont(size: 9, weight: .semibold),
+                font: bodyFont(size: 10, weight: .semibold),
                 color: Theme.UI.text
             )
-            for line in r.chainCitation.split(separator: "\n").prefix(8) {
-                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight)
-                cursor = drawText("  \(line)", at: cursor, font: monoFont(size: 7), color: Theme.UI.muted)
-            }
+            cursor = drawParagraph(item.detail, at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
         }
-
-        // IV.e Neutralisierungen
-        let neutrals = result.evidence.results.flatMap(\.neutralizations)
-        cursor = ensureSpace(context: context, y: cursor, needed: 40)
-        cursor = drawSubheading("IV.e Neutralisierungen", at: cursor)
-        if neutrals.isEmpty {
-            cursor = drawText("Keine Neutralisierungen.", at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
-        } else {
-            for n in neutrals {
-                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
-                cursor = drawText(
-                    "• \(n.ruleId): \(n.classBefore.label) → \(n.classAfter.label)",
-                    at: cursor,
-                    font: bodyFont(size: 9, weight: .semibold),
-                    color: Theme.UI.text
-                )
-                cursor = drawText("  \(n.reason)", at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
-            }
-        }
-
-        // IV.f Power-Cycle
-        cursor = ensureSpace(context: context, y: cursor, needed: 40)
-        cursor = drawSubheading("IV.f Power-Cycle-Vergleich", at: cursor)
-        if let pc = result.evidence.powerCycle {
-            cursor = drawText(pc.summary, at: cursor, font: bodyFont(size: 9), color: Theme.UI.text)
-            for row in pc.rows {
-                let plain = EvidenceExplanationEngine.explanation(forPowerCycleRow: row)
-                cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 3)
-                cursor = drawText("• \(plain.title)", at: cursor, font: bodyFont(size: 9, weight: .semibold), color: Theme.UI.text)
-                cursor = drawText("  \(plain.summary)", at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
-                cursor = drawText(
-                    "  A \(row.scanA) → B \(row.scanB) · \(row.changeKind.label)",
-                    at: cursor,
-                    font: monoFont(size: 7),
-                    color: Theme.UI.muted
-                )
-            }
-        } else {
-            cursor = drawText(
-                "Kein Power-Cycle-Vergleich in diesem Bericht.",
-                at: cursor,
-                font: bodyFont(size: 9),
-                color: Theme.UI.muted
-            )
-        }
-
-        // IV.g Geheimkombination & Höchstgeschwindigkeit
-        cursor = ensureSpace(context: context, y: cursor, needed: 50)
-        cursor = drawSubheading("IV.g Geheimkombination & Höchstgeschwindigkeit", at: cursor)
-        if let ur = result.unlockRescan {
-            cursor = drawText(
-                "Geheimkombination vom Nutzer herausgefunden bzw. aus dem Speicher geladen, am Scooter eingegeben, danach erneut ausgelesen.",
-                at: cursor,
-                font: bodyFont(size: 8),
-                color: Theme.UI.muted
-            )
-            cursor = drawKeyValue("Geheimkombination", value: ur.unlockCode, at: cursor)
-            cursor = drawKeyValue("Schwelle", value: Format.kmh.format(ur.thresholdKmh), at: cursor)
-            cursor = drawKeyValue("Vorher Limit / Peak", value: "\(Format.kmh.format(ur.beforeLimitKmh)) / \(Format.kmh.format(ur.beforePeakKmh))", at: cursor)
-            cursor = drawKeyValue("Nachher Limit / Peak", value: "\(Format.kmh.format(ur.afterLimitKmh)) / \(Format.kmh.format(ur.afterPeakKmh))", at: cursor)
-            cursor = drawParagraph(ur.summary, at: cursor)
-        } else {
-            cursor = drawText(
-                "Kein Zweitauslese-Schritt nach Geheimkombination in diesem Bericht.",
-                at: cursor,
-                font: bodyFont(size: 9),
-                color: Theme.UI.muted
-            )
-        }
-
-        // IV.h Fingerprint
-        cursor = ensureSpace(context: context, y: cursor, needed: 50)
-        cursor = drawSubheading("IV.h Fingerprint / Hash / Katalogversion", at: cursor)
-        cursor = drawKeyValue("Katalog", value: "v\(result.evidence.catalogVersion)", at: cursor)
-        cursor = drawKeyValue("Fingerprint", value: result.evidence.fingerprint.digestSHA256, at: cursor)
-        cursor = drawKeyValue("SHA-256 Auslese", value: result.reading.evidenceSha256 ?? "—", at: cursor)
-        cursor = drawKeyValue("Analysezeitpunkt", value: germanDate(result.analyzedAt), at: cursor)
         return cursor + sectionGap
     }
 
-    private static func drawClosingNotes(
+    private static func drawV2Overall(
         context: UIGraphicsPDFRendererContext,
-        session: CheckSession,
+        document: ProtocolReportDocument,
         result: IntegrityResult,
         y: CGFloat
     ) -> CGFloat {
-        var cursor = ensureSpace(context: context, y: y, needed: 120)
-        cursor = drawHeading("Hinweise zur Methodik", at: cursor)
-        cursor = drawParagraph(
-            """
-            Die Auslese erfolgte über das Bluetooth-LE-Diagnoseprotokoll des Herstellers. \
-            Register werden mit Serienprofilen verglichen. Firmware-Module (MCU, BLE, VCU, BMS) \
-            werden — soweit hinterlegt — mit bekannten Serienständen abgeglichen. \
-            Mustererkennung basiert auf definierten Heuristiken. Rohdaten liegen in Abschnitt IV, \
-            in der separaten Rohdaten-PDF und als JSON-Anlage vor.
-            """,
-            at: cursor
-        )
-        cursor = ensureSpace(context: context, y: cursor, needed: 80)
-        cursor = drawHeading("Rechtliche Hinweise", at: cursor)
-        cursor = drawParagraph(result.profile.legalText, at: cursor)
-        cursor += 4
-        cursor = drawParagraph(result.disclaimer, at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
-        cursor = ensureSpace(context: context, y: cursor, needed: 70)
-        cursor = drawHeading("Protokollvermerk", at: cursor)
-        cursor = drawParagraph(
-            """
-            Das vorliegende Protokoll wurde maschinell erstellt und ohne Eingriff in die \
-            Fahrzeugelektronik ausgewertet. Die Auslese war schreibgeschützt. \
-            Ort, Datum: _________________________    Unterschrift: _________________________
-            """,
-            at: cursor
-        )
-        cursor += 8
+        var cursor = ensureSpace(context: context, y: y, needed: 90)
+        cursor = drawHeading("7. Technische Gesamtbewertung", at: cursor)
         cursor = drawText(
-            "— Ende des Analyseberichts \(session.protocolNumber) —",
+            document.overall.verdictLabel,
+            at: cursor,
+            font: bodyFont(size: 13, weight: .semibold),
+            color: Theme.UI.verdict(result.verdict)
+        )
+        cursor = drawText(document.overall.scoreNote, at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
+        cursor += 4
+        cursor = drawParagraph(document.overall.narrative, at: cursor)
+        if !document.overall.findingIds.isEmpty {
+            cursor = drawKeyValue("Befund-IDs", value: document.overall.findingIds.joined(separator: ", "), at: cursor)
+        }
+        cursor += 4
+        cursor = drawParagraph(document.overall.disclaimer, at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
+        cursor = drawParagraph(result.profile.legalText, at: cursor, font: bodyFont(size: 8), color: Theme.UI.muted)
+        return cursor + sectionGap
+    }
+
+    private static func drawV2Integrity(
+        context: UIGraphicsPDFRendererContext,
+        document: ProtocolReportDocument,
+        y: CGFloat
+    ) -> CGFloat {
+        var cursor = ensureSpace(context: context, y: y, needed: 100)
+        cursor = drawHeading("8. Integrität und Nachvollziehbarkeit", at: cursor)
+        cursor = drawKeyValue("Untersuchungs-ID", value: document.integrity.investigationId, at: cursor)
+        cursor = drawKeyValue("Berichtszeitpunkt", value: germanDate(document.integrity.reportCreatedAt), at: cursor)
+        cursor = drawKeyValue("App-Version", value: document.integrity.appVersion, at: cursor)
+        cursor = drawKeyValue("Parser-Version", value: document.integrity.parserVersion, at: cursor)
+        cursor = drawKeyValue("Referenzkatalog", value: "v\(document.integrity.catalogVersion)", at: cursor)
+        if let sha = document.integrity.sha256Evidence {
+            cursor = drawKeyValue("SHA-256 Evidence", value: sha, at: cursor)
+        } else {
+            cursor = drawKeyValue("SHA-256 Evidence", value: "NICHT VERFÜGBAR", at: cursor)
+        }
+        if let fp = document.integrity.sha256Fingerprint {
+            cursor = drawKeyValue("SHA-256 Fingerprint", value: fp, at: cursor)
+        } else {
+            cursor = drawKeyValue("SHA-256 Fingerprint", value: "NICHT VERFÜGBAR", at: cursor)
+        }
+        cursor = drawSubheading("Rohdatenverweise", at: cursor)
+        for ref in document.integrity.rawDataReferences {
+            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+            cursor = drawParagraph("• \(ref)", at: cursor, font: bodyFont(size: 9), color: Theme.UI.muted)
+        }
+        return cursor + sectionGap
+    }
+
+    private static func drawV2Footer(
+        context: UIGraphicsPDFRendererContext,
+        document: ProtocolReportDocument,
+        session: CheckSession,
+        y: CGFloat
+    ) -> CGFloat {
+        var cursor = ensureSpace(context: context, y: y, needed: 40)
+        cursor = drawText(
+            "— Ende Prüfbericht 2.0 · \(document.overview.investigationId) —",
             at: cursor,
             font: bodyFont(size: 9),
             color: Theme.UI.muted
         )
         let year = Calendar.current.component(.year, from: Date())
-        _ = drawText(
-            "© \(year) Bastian Ellinghausen",
+        return drawText(
+            "© \(year) Bastian Ellinghausen · ScooterCheck",
             at: cursor,
             font: bodyFont(size: 8),
             color: Theme.UI.muted
         )
-        return cursor
     }
-
-    // Unused legacy stubs removed — PDF uses drawPlainSectionI…IV + drawClosingNotes.
 
     // MARK: - Raw register dump PDF (no verdict)
 

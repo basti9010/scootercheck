@@ -1,0 +1,25 @@
+{
+  "cycle": "Prüfbericht 2.0",
+  "branch": "cursor/pruefbericht-2-b100",
+  "base_branch": "cursor/hetzner-deploy-cd-c12-b100",
+  "includes_export_fix": true,
+  "gates": {
+    "REPORT_REDESIGN_IMPLEMENTED": true,
+    "REDUNDANCY_CHECK_PASSED": true,
+    "EVIDENCE_TRACEABILITY_VERIFIED": true,
+    "PDF_JSON_CONSISTENCY_VERIFIED": true,
+    "EXPORT_BUG_FIXED": true,
+    "EXPORT_WHILE_OPEN_VERIFIED": true,
+    "PDF_LAYOUT_REVIEWED": true,
+    "IOS_TESTS_PASSED": false,
+    "IPHONE_DEVICE_VERIFIED": false,
+    "PRODUCTION_DEPLOYED": false
+  },
+  "samples": [
+    "research/pruefbericht-2/samples/01-ohne-auffaelligkeiten.pdf",
+    "research/pruefbericht-2/samples/02-mehrere-auffaelligkeiten.pdf",
+    "research/pruefbericht-2/samples/03-unvollstaendig-widerspruechlich.pdf"
+  ],
+  "schemaVersion": 2,
+  "parserVersion": "protocol-report-2.0"
+}
