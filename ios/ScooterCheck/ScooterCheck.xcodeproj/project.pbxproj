@@ -65,6 +65,8 @@
 		A1000000000000000000000E /* ProtocolHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* ProtocolHistoryStore.swift */; };
 		A10000000000000000000031 /* ScooterVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* ScooterVerification.swift */; };
 		A100000000000000000000C3 /* PackIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C3 /* PackIntegrity.swift */; };
+		A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */; };
+		A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC2 /* ProtocolReportDocument.swift */; };
 		A10000000000000000000034 /* CheckPhotosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CheckPhotosUI.swift */; };
 		A10000000000000000000035 /* CheckPhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* CheckPhotosTests.swift */; };
 		A10000000000000000000032 /* ScooterVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000032 /* ScooterVerificationTests.swift */; };
@@ -246,6 +248,8 @@
 		B1000000000000000000000F /* ProtocolHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolHistoryStore.swift; sourceTree = "<group>"; };
 		B10000000000000000000031 /* ScooterVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerification.swift; sourceTree = "<group>"; };
 		B100000000000000000000C3 /* PackIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackIntegrity.swift; sourceTree = "<group>"; };
+		B1000000000000000000BAC2 /* ProtocolReportDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportDocument.swift; sourceTree = "<group>"; };
+		B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportV2Tests.swift; sourceTree = "<group>"; };
 		B10000000000000000000034 /* CheckPhotosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosUI.swift; sourceTree = "<group>"; };
 		B10000000000000000000035 /* CheckPhotosTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000032 /* ScooterVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerificationTests.swift; sourceTree = "<group>"; };
@@ -561,6 +565,7 @@
 				B1000000000000000000000F /* ProtocolHistoryStore.swift */,
 				B10000000000000000000031 /* ScooterVerification.swift */,
 				B100000000000000000000C3 /* PackIntegrity.swift */,
+				B1000000000000000000BAC2 /* ProtocolReportDocument.swift */,
 				B10000000000000000000FAD /* MinimalZipWriter.swift */,
 				B10000000000000000000034 /* CheckPhotosUI.swift */,
 				B100000000000000000000E2 /* IntegrityResultChrome.swift */,
@@ -637,6 +642,7 @@
 				B10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift */,
 				B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */,
 				B10000000000000000000FAE /* InvestigationExportPackageTests.swift */,
+				B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
 				B10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift */,
 				B10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift */,
@@ -883,6 +889,7 @@
 				A1000000000000000000000E /* ProtocolHistoryStore.swift in Sources */,
 				A10000000000000000000031 /* ScooterVerification.swift in Sources */,
 				A100000000000000000000C3 /* PackIntegrity.swift in Sources */,
+				A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */,
 				A100000000000000000000E2 /* IntegrityResultChrome.swift in Sources */,
 				A10000000000000000000034 /* CheckPhotosUI.swift in Sources */,
 				A100000000000000000000E1 /* AuslesenDeviceViews.swift in Sources */,
@@ -951,6 +958,7 @@
 				A10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift in Sources */,
 				A10000000000000000000FAA /* InvestigationFlowLogicTests.swift in Sources */,
 				A10000000000000000000FAE /* InvestigationExportPackageTests.swift in Sources */,
+				A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,
 				A10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift in Sources */,
 				A10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift in Sources */,
