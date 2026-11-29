@@ -400,10 +400,12 @@ enum InvestigationExportRunner {
         store: InvestigationStore,
         history: ProtocolHistoryStore,
         investigationStillOpen: Bool,
-        present: ([Any], @escaping (Bool) -> Void) -> Void = { items, done in
+        present: (([Any], @escaping (Bool) -> Void) -> Void)? = nil
+    ) async throws -> Outcome {
+        // Resolve on MainActor — default args cannot call @MainActor APIs.
+        let presentShare = present ?? { items, done in
             FirmwareExportSharePresenter.present(items: items, completion: done)
         }
-    ) async throws -> Outcome {
         let ble = InvestigationExportPackage.resolveBLEArtifacts(for: record, history: history)
         let artifact = try InvestigationExportPackage.build(
             kind: kind,
@@ -428,7 +430,7 @@ enum InvestigationExportRunner {
                 title: artifact.suggestedName,
                 utType: artifact.utType
             )
-            present([item]) { ok in
+            presentShare([item]) { ok in
                 cont.resume(returning: ok)
             }
         }
