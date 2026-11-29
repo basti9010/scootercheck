@@ -19,7 +19,7 @@
 | #133 | `cursor/parser-validation-b100` | Phase B Parser | Tip `04a0de9` |
 | #134 | `cursor/investigation-quality-archive-b100` | Phase C Quality Engine | Tip `d04254e` · CI green (run 46312403203) |
 | #135 | `cursor/forensic-report-4-b100` | Phase D Report 4.0 | Tip `9c050ef` · CI in progress |
-| #136 | `cursor/continuous-dev-review-b100` | Phase E Review-Prep | Tip `327612c` · dieser Abschluss |
+| #136 | `cursor/continuous-dev-review-b100` | Phase E Review-Prep | Tip `81a2fb7` · dieser Abschluss |
 
 Keine eigenmächtigen Merges. Kein produktives Serverdeployment.
 
@@ -98,7 +98,7 @@ Docs: `docs/PARSER_VALIDATION_ZT3_PHASE_B.md`
 
 ## 18. Pull Requests / Commits
 
-Siehe Tabelle Abschnitt 1. Phase-E-Commit folgt auf diesem Branch.
+Siehe Tabelle Abschnitt 1. Phase-E-Tip: `81a2fb7`.
 
 ---
 
