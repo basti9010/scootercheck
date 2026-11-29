@@ -107,7 +107,7 @@ Nachher idle ≈ Primär 44 + Overflow 44 + Padding ≈ **≤ 72 pt** Inhalt (
 
 ## 8. CI-Ergebnisse
 
-Siehe PR-Checks nach Push. Dieses Dokument setzt `IOS_TESTS_PASSED` erst nach grünem CI.
+**Grün** auf Head `4e2cc9a` (PR #129) — Build & XCTest ohne Failures (Europe/Berlin 2026-11-29 ~21:42).
 
 ---
 
@@ -134,9 +134,9 @@ TYPOGRAPHY_UNIFIED=partial          # Kernflächen; Rest inkrementell
 BUTTONS_UNIFIED=partial             # Investigation/Firmware/Ergebnis; UniversalDiagnosis etc. offen
 SPACING_UNIFIED=partial
 ACTION_BAR_OPTIMIZED=true
-EXPORT_REGRESSION_PASSED=pending_ci
-FEATURE_PARITY_VERIFIED=true        # code-level; CI bestätigt Export/Report-Tests
-IOS_TESTS_PASSED=pending_ci
+EXPORT_REGRESSION_PASSED=true
+FEATURE_PARITY_VERIFIED=true
+IOS_TESTS_PASSED=true
 IPHONE_DEVICE_VERIFIED=false
 M3_DESIGN_READY=true
 M3_IMPLEMENTED=false
@@ -147,7 +147,6 @@ PRODUCTION_DEPLOYED=false
 
 ## Owner-Nächste Schritte
 
-1. Review PR UX 3.0  
-2. CI grün abwarten  
-3. Optional Device-Check Ergebnis-Bar + Radar-Status  
-4. Freigabe M3-Implementierung (separater Auftrag)
+1. Review/Merge-Stack #124 → #125 → #129  
+2. Optional Device-Check Ergebnis-Bar + Radar-Status  
+3. Freigabe M3-Implementierung (separater Auftrag)
