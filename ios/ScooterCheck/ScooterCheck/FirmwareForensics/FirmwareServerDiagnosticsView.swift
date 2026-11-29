@@ -118,32 +118,21 @@ struct FirmwareServerDiagnosticsView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Button {
+            ScootPrimaryButton(
+                title: isRefreshing ? "Aktualisiere…" : "Status aktualisieren",
+                systemImage: "arrow.clockwise",
+                enabled: !(isRefreshing || isStartingSelftest),
+                busy: isRefreshing
+            ) {
                 Task { await refreshStatus(showBanner: true) }
-            } label: {
-                Label(
-                    isRefreshing ? "Aktualisiere…" : "Status aktualisieren",
-                    systemImage: "arrow.clockwise"
-                )
-                .font(Theme.buttonSecondary)
-                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .disabled(isRefreshing || isStartingSelftest)
 
-            Button {
+            ScootSecondaryButton(
+                title: isStartingSelftest ? "Selftest läuft…" : "Selftest starten",
+                systemImage: "stethoscope"
+            ) {
                 Task { await startSelftest() }
-            } label: {
-                Label(
-                    isStartingSelftest ? "Selftest läuft…" : "Selftest starten",
-                    systemImage: "stethoscope"
-                )
-                .font(Theme.buttonSecondary)
-                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
             .disabled(!isAdmin || isRefreshing || isStartingSelftest)
 
             if !isAdmin {
@@ -210,22 +199,19 @@ struct FirmwareServerDiagnosticsView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Button {
+            ScootSecondaryButton(
+                title: "Bericht exportieren (Stub)",
+                systemImage: "square.and.arrow.up"
+            ) {
                 Task { await exportReport() }
-            } label: {
-                Label("Bericht exportieren (Stub)", systemImage: "square.and.arrow.up")
-                    .font(Theme.buttonSecondary)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
             .disabled(status == nil && lastSelftest == nil)
         }
     }
 
     private var footnote: some View {
         Text("Kein Shell-API, kein Env-Dump, keine Keys. Diagnose-Routen `/v1/diagnostics/*` können bis zur PM-Verdrahtung 404 liefern — dann greift der /health-Fallback.")
-            .font(.caption2)
+            .font(Theme.meta)
             .foregroundStyle(Theme.textMuted)
             .fixedSize(horizontal: false, vertical: true)
     }

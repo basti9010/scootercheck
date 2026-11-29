@@ -14,15 +14,14 @@ struct FirmwareZipInspectorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
                     intro
-                    Button {
+                    ScootPrimaryButton(
+                        title: report == nil ? "ZIP-Datei wählen" : "Andere ZIP wählen",
+                        systemImage: "doc.zipper",
+                        enabled: !isBusy,
+                        busy: isBusy
+                    ) {
                         showImporter = true
-                    } label: {
-                        Label(report == nil ? "ZIP-Datei wählen" : "Andere ZIP wählen", systemImage: "doc.zipper")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .disabled(isBusy)
 
                     if isBusy {
                         ProgressView("Werte ZIP aus…")

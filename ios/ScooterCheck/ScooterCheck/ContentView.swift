@@ -557,15 +557,12 @@ struct ContentView: View {
                 showsHideNameless: !ble.showOnlyLikelyScooters
             )
 
-            Button {
+            ScootSecondaryButton(
+                title: "Firmware-Forensik",
+                systemImage: "doc.text.magnifyingglass"
+            ) {
                 openFirmwareForensicsHub(mode: .fileOnly)
-            } label: {
-                Label("Firmware-Forensik", systemImage: "doc.text.magnifyingglass")
-                    .font(Theme.buttonSecondary)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
             .accessibilityHint("Firmwaredatei lokal und optional am Server auswerten — ohne zu flashen")
         }
     }
@@ -1075,14 +1072,17 @@ struct ContentView: View {
     }
 
     private func errorBanner(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
             Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Theme.danger)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Fehler").font(.subheadline.weight(.semibold))
-                Text(message).font(.footnote)
+                Text("Fehler").font(Theme.cardTitle)
+                Text(message).font(Theme.caption)
             }
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
         .foregroundStyle(Theme.danger)
         .scootCard()
     }

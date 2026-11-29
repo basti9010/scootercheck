@@ -95,6 +95,7 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .accessibilityElement(children: .contain)
     }
 
     private var qualityBlock: some View {
@@ -209,7 +210,7 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                 .foregroundStyle(Theme.textMuted)
         }
         .padding(Theme.Space.cardPadding)
@@ -220,6 +221,7 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
                 .stroke(Theme.border, lineWidth: Theme.Control.hairline)
         )
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     private func modelLabel(_ model: String) -> String {
@@ -534,12 +536,13 @@ struct ResultExtendedHubView: View {
                     .foregroundStyle(Theme.textMuted)
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                 .foregroundStyle(Theme.textMuted)
         }
         .padding(Theme.Space.cardPadding)
         .background(Theme.surfaceSecondary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+        .accessibilityAddTraits(.isButton)
     }
 
     private func kv(_ k: String, _ v: String) -> some View {

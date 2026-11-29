@@ -78,11 +78,11 @@ struct PrivacyView: View {
             PrivacyExpandablePanel(isExpanded: isOpen) {
                 VStack(alignment: .leading, spacing: Theme.Space.md) {
                     Text("Prüfungsdaten werden lokal auf diesem Gerät gespeichert.")
-                        .font(.system(size: 14.5, weight: .medium))
+                        .font(Theme.body.weight(.medium))
                         .foregroundStyle(Theme.accent)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(PrivacyContent.atAGlanceBody)
-                        .font(.system(size: 14.5, weight: .regular))
+                        .font(Theme.body)
                         .foregroundStyle(Theme.textSecondary)
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
@@ -111,12 +111,12 @@ struct PrivacyView: View {
                     ForEach(PrivacyContent.sections(for: topic)) { section in
                         VStack(alignment: .leading, spacing: Theme.Space.sm) {
                             Text(section.title)
-                                .font(.system(size: 15.5, weight: .medium))
+                                .font(Theme.cardTitle)
                                 .foregroundStyle(Theme.textPrimary)
                                 .fixedSize(horizontal: false, vertical: true)
                             ForEach(Array(section.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                                 Text(paragraph)
-                                    .font(.system(size: 14.5, weight: .regular))
+                                    .font(Theme.body)
                                     .foregroundStyle(Theme.textSecondary)
                                     .lineSpacing(4)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -139,7 +139,7 @@ struct PrivacyView: View {
                                 Image(systemName: "arrow.up.right.square")
                                     .font(.system(size: Theme.Icon.compact, weight: .medium))
                                 Text("GitHub-Datenschutzhinweise öffnen")
-                                    .font(.system(size: 14.5, weight: .medium))
+                                    .font(Theme.body.weight(.medium))
                             }
                             .foregroundStyle(Theme.accent)
                         }
@@ -167,7 +167,7 @@ struct PrivacyView: View {
                     .frame(width: Theme.Icon.nav, alignment: .center)
 
                 Text(title)
-                    .font(.system(size: 16.5, weight: .semibold))
+                    .font(Theme.sectionTitle)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -199,17 +199,17 @@ struct PrivacyView: View {
     private var privacyRequestBlock: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Text("Datenschutzanfrage stellen")
-                .font(.system(size: 15.5, weight: .medium))
+                .font(Theme.cardTitle)
                 .foregroundStyle(Theme.textPrimary)
             Text("In dieser App-Version ist keine Datenschutz-E-Mail hinterlegt. Bitte nutze die Kontaktmöglichkeit des Anbieters im Apple App Store. Es wird keine Anfrage automatisch versendet.")
-                .font(.system(size: 14.5, weight: .regular))
+                .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
             if let storeURL = URL(string: "https://apps.apple.com/search?term=ScooterCheck") {
                 Link(destination: storeURL) {
                     Text("App-Store-Eintrag suchen")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(Theme.cardTitle)
                         .foregroundStyle(Theme.accent)
                 }
             }
@@ -246,7 +246,7 @@ private struct PrivacyPermissionsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             Text("Aktueller Status")
-                .font(.system(size: 15.5, weight: .medium))
+                .font(Theme.cardTitle)
                 .foregroundStyle(Theme.textPrimary)
 
             statusRow(title: "Bluetooth", value: bluetoothLabel)
@@ -261,7 +261,7 @@ private struct PrivacyPermissionsPanel: View {
                 }
             } label: {
                 Text("In Einstellungen öffnen")
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .font(Theme.cardTitle)
                     .foregroundStyle(Theme.accent)
             }
             .buttonStyle(.plain)
@@ -273,11 +273,11 @@ private struct PrivacyPermissionsPanel: View {
     private func statusRow(title: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(.system(size: 14.5, weight: .regular))
+                .font(Theme.body)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Space.sm)
             Text(value)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(Theme.buttonSecondary)
                 .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)

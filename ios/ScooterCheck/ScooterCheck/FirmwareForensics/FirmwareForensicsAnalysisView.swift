@@ -250,16 +250,14 @@ struct FirmwareForensicsAnalysisView: View {
                     .font(Theme.caption)
                     .foregroundStyle(Theme.warn)
             } else {
-                Button {
+                ScootPrimaryButton(
+                    title: isServerBusy ? "Job läuft…" : "Analyse-Job starten",
+                    systemImage: "server.rack",
+                    enabled: !(isServerBusy || originalData == nil),
+                    busy: isServerBusy
+                ) {
                     Task { await submitServerJob(for: report) }
-                } label: {
-                    Text(isServerBusy ? "Job läuft…" : "Analyse-Job starten")
-                        .font(Theme.buttonSecondary)
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                .disabled(isServerBusy || originalData == nil)
 
                 if isServerBusy {
                     ProgressView(value: Double(serverJob?.progressPercent ?? 0), total: 100)
@@ -276,7 +274,7 @@ struct FirmwareForensicsAnalysisView: View {
             }
 
             Text("Token/URL kommen aus App-Einstellungen — kein AuthSession-Secret in diesem Build.")
-                .font(.caption2)
+                .font(Theme.meta)
                 .foregroundStyle(Theme.textMuted)
         }
         .padding(Theme.Space.md)
@@ -287,16 +285,13 @@ struct FirmwareForensicsAnalysisView: View {
 
     @ViewBuilder
     private func saveSection(_ report: FirmwareForensicReport) -> some View {
-        Button {
+        ScootSecondaryButton(
+            title: "In Untersuchung speichern",
+            systemImage: "tray.and.arrow.down"
+        ) {
             onReportProduced?(report, originalData)
             savedNote = "Analyse an Untersuchung übergeben."
-        } label: {
-            Text("In Untersuchung speichern")
-                .font(Theme.buttonSecondary)
-                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .tint(Theme.accent)
         .disabled(onReportProduced == nil)
     }
 

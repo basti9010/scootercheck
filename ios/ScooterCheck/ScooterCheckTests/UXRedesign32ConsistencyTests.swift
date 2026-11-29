@@ -1,0 +1,91 @@
+import XCTest
+@testable import ScooterCheck
+
+/// UX Redesign 3.2 — Design-Konsistenz, M3-Parität, Export-/A11y-Guardrails.
+@MainActor
+final class UXRedesign32ConsistencyTests: XCTestCase {
+
+    func testTypographyHierarchyTokensExist() {
+        // Verbindliche Hierarchy aus Theme (Dynamic Type via textScale).
+        _ = Theme.pageTitle
+        _ = Theme.sectionTitle
+        _ = Theme.cardTitle
+        _ = Theme.body
+        _ = Theme.fieldValue
+        _ = Theme.meta
+        _ = Theme.caption
+        _ = Theme.secondary
+        XCTAssertEqual(Theme.Icon.chevron, 12)
+        XCTAssertEqual(Theme.Control.buttonMinHeight, 44)
+        XCTAssertEqual(Theme.Space.page, Theme.Space.xl)
+    }
+
+    func testSpacingSystemIsCentralized() {
+        XCTAssertEqual(Theme.Space.xs, 4)
+        XCTAssertEqual(Theme.Space.sm, 8)
+        XCTAssertEqual(Theme.Space.md, 10)
+        XCTAssertEqual(Theme.Space.lg, 12)
+        XCTAssertEqual(Theme.Space.xl, 18)
+        XCTAssertEqual(Theme.Space.cardPadding, Theme.Space.lg)
+        XCTAssertEqual(Theme.Space.listGap, 8)
+    }
+
+    func testActionBarBudgetPreserved() {
+        XCTAssertLessThanOrEqual(ScootResultActionBarMetrics.idleContentHeightBudget, 72)
+    }
+
+    func testM3FactoryProducesReachableFindingsAndExtendedData() {
+        let result = IntegrityAnalyzer.demoResult(.webapp, profile: .zt3ProD)
+        var session = CheckSession(profile: .zt3ProD, result: result)
+        session.protocolNumber = "UX32-M3-001"
+        let doc = ResultReportDocumentFactory.make(session: session, result: result)
+
+        XCTAssertEqual(doc.schemaVersion, 2)
+        XCTAssertFalse(doc.findings.isEmpty)
+        XCTAssertEqual(doc.findings.first?.findingId, "F-01")
+        XCTAssertFalse(doc.dataQuality.isEmpty)
+        XCTAssertFalse(doc.methodology.stepsPerformed.isEmpty)
+
+        let groups = FactGroup.allCases.filter { !(result.factGroups[$0] ?? []).isEmpty }
+        XCTAssertFalse(groups.isEmpty, "Extended Hub braucht FactGroups")
+    }
+
+    func testPdfJsonUiFindingParity() throws {
+        let result = IntegrityAnalyzer.demoResult(.shu, profile: .zt3ProD)
+        var session = CheckSession(profile: .zt3ProD, result: result)
+        session.protocolNumber = "UX32-PARITY-002"
+        let doc = ResultReportDocumentFactory.make(session: session, result: result)
+        let data = try ProtocolJSON.makeJSON(session: session, result: result)
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let reportDocument = try XCTUnwrap(obj["reportDocument"] as? [String: Any])
+        let findings = try XCTUnwrap(reportDocument["findings"] as? [[String: Any]])
+        let jsonIds = findings.compactMap { $0["findingId"] as? String }
+        XCTAssertEqual(jsonIds, doc.findings.map(\.findingId))
+        XCTAssertEqual(obj["reportSchemaVersion"] as? Int, 2)
+    }
+
+    func testExportKindsComplete() {
+        let kinds: [InvestigationExportKind] = [.rawData, .pdfReport, .jsonEvaluation, .fullPackage]
+        XCTAssertEqual(Set(kinds.map(\.rawValue)).count, 4)
+    }
+
+    func testBrandAccentUnchanged() {
+        // #6BDBC2 ≈ rgb(0.42, 0.86, 0.76) — keine neue Designsprache.
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Theme.accent).getRed(&r, green: &g, blue: &b, alpha: &a)
+        XCTAssertEqual(r, 0.42, accuracy: 0.02)
+        XCTAssertEqual(g, 0.86, accuracy: 0.02)
+        XCTAssertEqual(b, 0.76, accuracy: 0.02)
+    }
+
+    func testRadarStatusTitlesRemainDistinct() {
+        let titles = Set([
+            BLERadarScanState.radarActive,
+            .bleScanActive,
+            .backgroundScanLimited,
+            .radarEnded
+        ].map(\.compactTitle))
+        XCTAssertEqual(titles.count, 4)
+        XCTAssertFalse(titles.contains("Radar aktiv"))
+    }
+}
