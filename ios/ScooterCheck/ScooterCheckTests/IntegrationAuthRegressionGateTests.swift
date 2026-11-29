@@ -109,12 +109,14 @@ final class IntegrationAuthRegressionGateTests: XCTestCase {
     func testSideMenuSourceHasNoDuplicateInvestigationEntries() throws {
         let cv = sourceURL("ContentView.swift")
         let src = try String(contentsOf: cv, encoding: .utf8)
-        XCTAssertTrue(src.contains("title: \"Untersuchen\""))
+        // Navigation 4.0: two primary hubs — no legacy duplicate investigation / admin / logout rows.
+        XCTAssertTrue(src.contains("E-Scooter-Analyse"))
+        XCTAssertTrue(src.contains("E-Scooter finden"))
         XCTAssertFalse(src.contains("title: \"E-Scooter auslesen\""))
         XCTAssertFalse(src.contains("title: \"Firmware-Forensik\""))
-        XCTAssertTrue(src.contains("title: \"Admin\""))
-        XCTAssertTrue(src.contains("title: \"Abmelden\""))
-        XCTAssertTrue(src.contains("auth.isAdmin"))
+        XCTAssertFalse(src.contains("title: \"Admin\""))
+        XCTAssertFalse(src.contains("title: \"Abmelden\""))
+        XCTAssertFalse(src.contains("title: \"Untersuchen\""))
     }
 
     func testBleSearchHeaderHasNoFirmwareForensicsShortcut() throws {
@@ -134,8 +136,9 @@ final class IntegrationAuthRegressionGateTests: XCTestCase {
         let hub = sourceURL("Investigation/InvestigationHubView.swift")
         let src = try String(contentsOf: hub, encoding: .utf8)
         XCTAssertTrue(src.contains("E-Scooter auslesen"))
-        XCTAssertTrue(src.contains("Firmwaredatei analysieren"))
-        XCTAssertTrue(src.contains("Kombinierte Untersuchung"))
+        XCTAssertTrue(src.contains("Firmware analysieren"))
+        XCTAssertTrue(src.contains("Kombinierte Analyse"))
+        XCTAssertTrue(src.contains("Gespeicherte Analysen"))
     }
 
     func testDiagnosticsViewSingleNavigationTitle() throws {

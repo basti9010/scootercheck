@@ -19,6 +19,11 @@ struct SettingsView: View {
                         auslesenSection
                         findenSection
                         firmwareAnalyseSection
+                        privacySection
+                        if auth.isAdmin {
+                            administrationSection
+                        }
+                        accountSection
                         aboutSection
 
                         AppCopyrightFooter()
@@ -177,44 +182,102 @@ struct SettingsView: View {
                     isURL: false
                 )
             } else {
-                Text("Admin-API-Token ist nur für Konten mit Admin-Rolle sichtbar. Diagnose bleibt serverseitig geschützt.")
+                Text("Admin-API-Token und Serverdiagnose sind nur für Konten mit Admin-Rolle sichtbar.")
                     .font(Theme.meta)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    // MARK: - Datenschutz
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            sectionLabel("Datenschutz")
 
             NavigationLink {
-                FirmwareServerDiagnosticsView()
+                PrivacyView(embeddedInNavigation: true)
             } label: {
-                HStack(spacing: Theme.Space.md) {
-                    Image(systemName: "waveform.path.ecg")
-                        .font(.system(size: Theme.Icon.standard, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Serverdiagnose")
-                            .font(Theme.cardTitle)
-                            .foregroundStyle(Theme.textPrimary)
-                        Text("Server · TEA · Ghidra · Worker")
-                            .font(Theme.meta)
-                            .foregroundStyle(Theme.textMuted)
-                    }
-                    Spacer(minLength: Theme.Space.sm)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.textMuted)
-                }
-                .padding(.horizontal, Theme.Space.cardPadding)
-                .padding(.vertical, 11)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                        .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                settingsNavRow(
+                    title: "Datenschutz",
+                    subtitle: "Hinweise zu Speicherung, Rechten und Berechtigungen",
+                    systemImage: "checkmark.shield"
                 )
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Serverdiagnose")
+            .accessibilityLabel("Datenschutz")
+        }
+    }
+
+    // MARK: - Administration
+
+    private var administrationSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            sectionLabel("Administration")
+
+            NavigationLink {
+                AdminHubView(auth: auth)
+            } label: {
+                settingsNavRow(
+                    title: "Administration",
+                    subtitle: "Benutzer, Domains, Uploads und Serverdiagnose",
+                    systemImage: "lock.shield"
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Administration")
+        }
+    }
+
+    // MARK: - Konto
+
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            sectionLabel("Konto")
+
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                if let user = auth.user {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(user.displayName?.isEmpty == false ? user.displayName! : user.email)
+                            .font(Theme.cardTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(user.email)
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.textMuted)
+                        Text(auth.isAdmin ? "Administrator · angemeldet" : "Angemeldet")
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.accent)
+                    }
+                } else {
+                    Text("Keine Kontoinformationen")
+                        .font(Theme.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+
+                Button(role: .destructive) {
+                    dismiss()
+                    auth.logout()
+                } label: {
+                    Text("Abmelden")
+                        .font(Theme.buttonSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: Theme.Control.buttonMinHeight)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.danger)
+                .background(Theme.surfaceSecondary)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
         }
     }
 
@@ -251,6 +314,36 @@ struct SettingsView: View {
             .font(Theme.caption)
             .foregroundStyle(Theme.textMuted)
             .textCase(.uppercase)
+    }
+
+    private func settingsNavRow(title: String, subtitle: String, systemImage: String) -> some View {
+        HStack(spacing: Theme.Space.md) {
+            Image(systemName: systemImage)
+                .font(.system(size: Theme.Icon.standard, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                Text(subtitle)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+        }
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+        )
     }
 
     private func textSizeRow(_ size: AppTextSize) -> some View {

@@ -15,9 +15,7 @@ struct ContentView: View {
     /// Edge-Open-Geste aktiv — Streifen darf mittendrin nicht verschwinden.
     @State private var isEdgeOpeningMenu = false
     @State private var showFAQ = false
-    @State private var showPrivacy = false
     @State private var showSettings = false
-    @State private var showAdmin = false
     @State private var showFirmwareForensicsHub = false
     /// Investigation Hub detail sheet (P1-1 Hub/UI slice).
     @State private var showInvestigationDetail = false
@@ -248,13 +246,7 @@ struct ContentView: View {
                 profileConfirmSheet
             }
             .sheet(isPresented: $showFAQ) { FAQView() }
-            .sheet(isPresented: $showPrivacy) { PrivacyView() }
             .sheet(isPresented: $showSettings) { settingsSheetContent }
-            .sheet(isPresented: $showAdmin) {
-                NavigationStack {
-                    AdminHubView(auth: auth)
-                }
-            }
             .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
             .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
             .fullScreenCover(isPresented: $showInvestigationDetail) { investigationDetailCover }
@@ -292,6 +284,7 @@ struct ContentView: View {
                 onScooterOnly: { startScooterOnlyFromHub() },
                 onFirmwareOnly: { startFirmwareOnlyFromHub() },
                 onCombined: { startCombinedFromHub() },
+                onOpenSavedAnalyses: { navigateFromMenu(to: .overview) },
                 onOpenInvestigation: { rec in
                     investigationDetailId = rec.id
                     showInvestigationDetail = true
@@ -512,7 +505,7 @@ struct ContentView: View {
                 }
 
                 ScootSecondaryButton(
-                    title: "Prüfungen",
+                    title: "Gespeicherte Analysen",
                     systemImage: "doc.text",
                     showsChevron: true
                 ) {
@@ -2005,121 +1998,71 @@ struct ContentView: View {
             .padding(.horizontal, Theme.Space.lg)
             .padding(.bottom, Theme.Space.md)
 
-            Text("Navigation")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textMuted)
-                .padding(.horizontal, Theme.Space.xl)
-                .padding(.bottom, Theme.Space.sm)
-
-            VStack(spacing: 4) {
-                sideNavRow(
-                    title: "Untersuchen",
+            VStack(spacing: Theme.Space.sm) {
+                sideNavPrimaryRow(
+                    title: "E-Scooter-Analyse",
+                    subtitle: "Auslesen · Firmware · Berichte",
                     systemImage: "magnifyingglass.circle",
-                    selected: screen == .investigate
+                    selected: screen == .investigate || screen == .overview || screen == .home || screen == .result
                 ) {
                     navigateFromMenu(to: .investigate)
                 }
-                sideNavRow(
-                    title: history.activeCount == 0
-                        ? "Prüfungen"
-                        : "Prüfungen (\(history.activeCount))",
-                    systemImage: "list.clipboard",
-                    selected: screen == .overview
-                ) {
-                    navigateFromMenu(to: .overview)
-                }
-                if result != nil {
-                    sideNavRow(
-                        title: "Aktueller Prüfbericht",
-                        systemImage: "doc.text",
-                        selected: screen == .result
-                    ) {
-                        navigateFromMenu(to: .result)
-                    }
-                }
-                sideNavRow(
+                sideNavPrimaryRow(
                     title: "E-Scooter finden",
-                    systemImage: "magnifyingglass",
+                    subtitle: "Radar · Gerätewächter · Signalfinder",
+                    systemImage: "location.magnifyingglass",
                     selected: screen == .find
                 ) {
                     navigateFromMenu(to: .find)
                 }
-                if AppFeatureFlags.pedelecAuslesenVisible {
-                    sideNavRow(
-                        title: "Pedelec auslesen",
-                        systemImage: "bicycle",
-                        selected: screen == .pedelec
-                    ) {
-                        navigateFromMenu(to: .pedelec)
-                    }
-                }
-                sideNavRow(
-                    title: "FAQ & Wissensbasis",
-                    systemImage: "questionmark.circle",
-                    selected: false
+            }
+            .padding(.horizontal, 12)
+
+            Text("Weitere Bereiche")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textMuted)
+                .padding(.horizontal, Theme.Space.xl)
+                .padding(.top, Theme.Space.xl)
+                .padding(.bottom, Theme.Space.sm)
+
+            VStack(spacing: 2) {
+                sideNavSecondaryRow(
+                    title: "Wissensbasis",
+                    systemImage: "questionmark.circle"
                 ) {
                     openFAQFromMenu()
                 }
-                sideNavRow(
-                    title: "Datenschutz",
-                    systemImage: "checkmark.shield",
-                    selected: false
-                ) {
-                    openPrivacyFromMenu()
-                }
-                sideNavRow(
+                sideNavSecondaryRow(
                     title: "Einstellungen",
-                    systemImage: "gearshape",
-                    selected: false
+                    systemImage: "gearshape"
                 ) {
                     openSettingsFromMenu()
-                }
-                if auth.isAdmin {
-                    sideNavRow(
-                        title: "Admin",
-                        systemImage: "lock.shield",
-                        selected: false
-                    ) {
-                        setMenuOpen(false)
-                        showAdmin = true
-                    }
-                }
-                sideNavRow(
-                    title: "Abmelden",
-                    systemImage: "rectangle.portrait.and.arrow.right",
-                    selected: false
-                ) {
-                    setMenuOpen(false)
-                    auth.logout()
                 }
             }
             .padding(.horizontal, 12)
 
-            Divider().overlay(Theme.line).padding(.vertical, 14)
+            Spacer(minLength: Theme.Space.md)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if ble.isConnectedToScooter {
-                        Button(role: .destructive) {
-                            ble.disconnect()
-                            result = nil
-                            session = nil
-                            navigateFromMenu(to: .home)
-                        } label: {
-                            Label("Trennen", systemImage: "xmark.circle")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .foregroundStyle(Theme.danger)
-                    }
-
-                    AppCopyrightFooter()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .padding(.bottom, 24)
+            if ble.isConnectedToScooter {
+                Button(role: .destructive) {
+                    ble.disconnect()
+                    result = nil
+                    session = nil
+                    navigateFromMenu(to: .home)
+                } label: {
+                    Label("Trennen", systemImage: "xmark.circle")
+                        .font(Theme.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.Space.page)
+                        .padding(.vertical, Theme.Space.sm)
                 }
-                .padding(.horizontal, Theme.Space.page)
+                .foregroundStyle(Theme.danger)
             }
+
+            AppCopyrightFooter()
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.Space.page)
+                .padding(.bottom, 24)
         }
         .preferredColorScheme(.dark)
     }
@@ -2129,18 +2072,14 @@ struct ContentView: View {
         showFAQ = true
     }
 
-    private func openPrivacyFromMenu() {
-        setMenuOpen(false)
-        showPrivacy = true
-    }
-
     private func openSettingsFromMenu() {
         setMenuOpen(false)
         showSettings = true
     }
 
-    private func sideNavRow(
+    private func sideNavPrimaryRow(
         title: String,
+        subtitle: String,
         systemImage: String,
         selected: Bool,
         action: @escaping () -> Void
@@ -2148,23 +2087,55 @@ struct ContentView: View {
         Button(action: action) {
             HStack(spacing: Theme.Space.md) {
                 Image(systemName: systemImage)
-                    .font(.body.weight(.medium))
-                    .frame(width: 22)
-                Text(verbatim: title)
-                    .font(selected ? Theme.buttonSecondary : Theme.cardTitle)
-                Spacer()
+                    .font(.body.weight(.semibold))
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(selected ? Theme.buttonSecondary : Theme.cardTitle)
+                        .foregroundStyle(selected ? Theme.ink : Theme.textTitle)
+                    Text(verbatim: subtitle)
+                        .font(Theme.meta)
+                        .foregroundStyle(selected ? Theme.ink.opacity(0.72) : Theme.textMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 0)
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
                 }
             }
-            .foregroundStyle(selected ? Theme.ink : Theme.textTitle)
             .padding(.horizontal, 14)
-            .padding(.vertical, Theme.Space.md)
+            .padding(.vertical, 12)
             .background(selected ? Theme.accent : Theme.surfaceSecondary)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title). \(subtitle)")
+    }
+
+    private func sideNavSecondaryRow(
+        title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.medium))
+                    .frame(width: 20)
+                    .foregroundStyle(Theme.textMuted)
+                Text(verbatim: title)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func navigateFromMenu(to target: AppScreen) {

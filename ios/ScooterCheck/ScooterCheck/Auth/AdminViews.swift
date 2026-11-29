@@ -1,28 +1,24 @@
 import SwiftUI
 
-/// Einstieg Admin: getrennte Bereiche (Benutzer, Domains, später erweiterbar).
+/// Einstieg Administration — Push-Navigation (kein Sheet).
 struct AdminHubView: View {
     @ObservedObject var auth: AuthSessionStore
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "Admin")
-                    Text("Benutzer, Domains und weitere Verwaltung")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("Benutzer, Domains, Uploads und Serverdiagnose.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 VStack(spacing: Theme.Space.listGap) {
                     NavigationLink {
                         AdminUsersView(auth: auth)
                     } label: {
                         adminLinkRow(
-                            title: "Benutzer",
-                            subtitle: "Registrierungen freigeben, ablehnen oder deaktivieren.",
+                            title: "Benutzerverwaltung",
+                            subtitle: "Registrierungen freigeben, bearbeiten oder sperren.",
                             systemImage: "person.badge.shield.checkmark"
                         )
                     }
@@ -44,8 +40,19 @@ struct AdminHubView: View {
                     } label: {
                         adminLinkRow(
                             title: "Firmware-Uploads",
-                            subtitle: "Wer hat welche Dateien hochgeladen — inkl. Decrypt/Ghidra-Status.",
+                            subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
                             systemImage: "icloud.and.arrow.up"
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
+                        FirmwareServerDiagnosticsView()
+                    } label: {
+                        adminLinkRow(
+                            title: "Serverdiagnose",
+                            subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
+                            systemImage: "waveform.path.ecg"
                         )
                     }
                     .buttonStyle(.plain)
@@ -56,21 +63,17 @@ struct AdminHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Admin")
+        .navigationTitle("Administration")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Fertig") { dismiss() }
-            }
-        }
+        .preferredColorScheme(.dark)
     }
 
     private func adminLinkRow(title: String, subtitle: String, systemImage: String) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.md) {
             Image(systemName: systemImage)
-                .font(.system(size: Theme.Icon.function, weight: .medium))
+                .font(.system(size: Theme.Icon.standard, weight: .semibold))
                 .foregroundStyle(Theme.accent)
-                .frame(width: Theme.Icon.function + 2, height: Theme.Icon.function + 2)
+                .frame(width: 22)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -108,18 +111,24 @@ struct AdminUsersView: View {
     @State private var busy = false
     @State private var errorText: String?
     @State private var resetAlert: String?
-    @State private var editingUser: AuthUser?
+    @State private var confirmDisable: AuthUser?
+    @State private var confirmDelete: AuthUser?
+    @State private var confirmPromote: AuthUser?
 
     var body: some View {
         List {
             if let errorText {
-                Text(errorText).foregroundStyle(Theme.danger)
+                Text(errorText)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.danger)
+                    .listRowBackground(Theme.bg)
             }
             if let resetAlert {
                 Text(resetAlert)
-                    .font(.caption)
+                    .font(Theme.meta)
                     .foregroundStyle(Theme.accent)
                     .textSelection(.enabled)
+                    .listRowBackground(Theme.bg)
             }
 
             Picker("Filter", selection: $filter) {
@@ -135,64 +144,16 @@ struct AdminUsersView: View {
             }
 
             ForEach(users) { user in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(user.displayName?.isEmpty == false ? user.displayName! : user.email)
-                        .font(.headline)
-                    Text(user.email)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("\(user.role.rawValue) · \(statusLabel(user.status))")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.accent)
-
-                    HStack {
-                        Button("Bearbeiten") {
-                            editingUser = user
-                        }
-                        .buttonStyle(.borderedProminent)
-
-                        if user.status == .pending {
-                            Button("Freigeben") {
-                                Task { await act(approve: true, user) }
-                            }
-                            .buttonStyle(.bordered)
-                            Button("Ablehnen", role: .destructive) {
-                                Task { await act(approve: false, user) }
-                            }
-                        } else if user.status == .active {
-                            Button("Sperren", role: .destructive) {
-                                Task { await disable(user) }
-                            }
-                            .disabled(user.id == auth.user?.id)
-                        } else if user.status == .disabled || user.status == .rejected {
-                            Button("Entsperren") {
-                                Task { await enable(user) }
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                    }
-                    HStack {
-                        Button("Passwort reset") {
-                            Task { await resetPassword(user) }
-                        }
-                        .buttonStyle(.bordered)
-                        if user.role != .admin {
-                            Button("Admin machen") {
-                                Task { await promoteAdmin(user) }
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                        Button("Löschen", role: .destructive) {
-                            Task { await deleteUser(user) }
-                        }
-                        .disabled(user.id == auth.user?.id)
-                    }
-                }
-                .padding(.vertical, 4)
+                userRow(user)
+                    .listRowBackground(Theme.card)
+                    .listRowSeparatorTint(Theme.line)
             }
         }
-        .navigationTitle("Benutzer")
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Benutzerverwaltung")
         .navigationBarTitleDisplayMode(.inline)
+        .preferredColorScheme(.dark)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -201,16 +162,147 @@ struct AdminUsersView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .disabled(busy)
+                .accessibilityLabel("Aktualisieren")
             }
         }
-        .sheet(item: $editingUser) { user in
-            NavigationStack {
+        .confirmationDialog(
+            "Benutzer sperren?",
+            isPresented: Binding(
+                get: { confirmDisable != nil },
+                set: { if !$0 { confirmDisable = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Sperren", role: .destructive) {
+                if let user = confirmDisable {
+                    Task { await disable(user) }
+                }
+                confirmDisable = nil
+            }
+            Button("Abbrechen", role: .cancel) { confirmDisable = nil }
+        } message: {
+            Text("Der Benutzer kann sich danach nicht mehr anmelden.")
+        }
+        .confirmationDialog(
+            "Benutzer löschen?",
+            isPresented: Binding(
+                get: { confirmDelete != nil },
+                set: { if !$0 { confirmDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Löschen", role: .destructive) {
+                if let user = confirmDelete {
+                    Task { await deleteUser(user) }
+                }
+                confirmDelete = nil
+            }
+            Button("Abbrechen", role: .cancel) { confirmDelete = nil }
+        } message: {
+            Text("Diese Aktion kann nicht rückgängig gemacht werden.")
+        }
+        .confirmationDialog(
+            "Administratorrechte vergeben?",
+            isPresented: Binding(
+                get: { confirmPromote != nil },
+                set: { if !$0 { confirmPromote = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Admin machen", role: .destructive) {
+                if let user = confirmPromote {
+                    Task { await promoteAdmin(user) }
+                }
+                confirmPromote = nil
+            }
+            Button("Abbrechen", role: .cancel) { confirmPromote = nil }
+        } message: {
+            Text("Der Benutzer erhält volle Administrationsrechte. Die Vergabe wird serverseitig geprüft.")
+        }
+        .task { await reload() }
+    }
+
+    @ViewBuilder
+    private func userRow(_ user: AuthUser) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            NavigationLink {
                 AdminUserEditView(auth: auth, user: user) { _ in
                     Task { await reload() }
                 }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.displayName?.isEmpty == false ? user.displayName! : user.email)
+                        .font(Theme.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    Text(user.email)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(1)
+                    Text("\(roleLabel(user.role)) · \(statusLabel(user.status))")
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.accent)
+                }
             }
+            .buttonStyle(.plain)
+
+            if user.status == .pending {
+                Button("Freigeben") {
+                    Task { await act(approve: true, user) }
+                }
+                .font(Theme.meta.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Theme.accent)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .buttonStyle(.plain)
+                .accessibilityLabel("Benutzer freigeben")
+            }
+
+            Menu {
+                if user.status == .pending {
+                    Button("Freigeben") {
+                        Task { await act(approve: true, user) }
+                    }
+                    Button("Ablehnen", role: .destructive) {
+                        Task { await act(approve: false, user) }
+                    }
+                } else if user.status == .active {
+                    Button("Sperren", role: .destructive) {
+                        confirmDisable = user
+                    }
+                    .disabled(user.id == auth.user?.id)
+                } else if user.status == .disabled || user.status == .rejected {
+                    Button("Entsperren") {
+                        Task { await enable(user) }
+                    }
+                }
+
+                Button("Passwort zurücksetzen") {
+                    Task { await resetPassword(user) }
+                }
+
+                if user.role != .admin {
+                    Button("Administratorrechte vergeben") {
+                        confirmPromote = user
+                    }
+                }
+
+                Button("Benutzer löschen", role: .destructive) {
+                    confirmDelete = user
+                }
+                .disabled(user.id == auth.user?.id)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Aktionen für \(user.email)")
         }
-        .task { await reload() }
+        .padding(.vertical, 4)
     }
 
     private func statusLabel(_ s: AuthUserStatus) -> String {
@@ -219,6 +311,13 @@ struct AdminUsersView: View {
         case .active: return "aktiv"
         case .rejected: return "abgelehnt"
         case .disabled: return "gesperrt"
+        }
+    }
+
+    private func roleLabel(_ role: AuthUserRole) -> String {
+        switch role {
+        case .admin: return "Admin"
+        case .user: return "Benutzer"
         }
     }
 

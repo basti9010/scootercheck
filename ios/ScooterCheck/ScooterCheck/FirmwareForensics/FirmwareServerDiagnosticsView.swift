@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings → Firmwareanalyse → Serverdiagnose.
+/// Settings → Administration → Serverdiagnose (Admin only).
 /// Shows Server / TEA / Ghidra / Worker grades; refresh; admin selftest; local report export.
 struct FirmwareServerDiagnosticsView: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -246,6 +246,11 @@ struct FirmwareServerDiagnosticsView: View {
                 Spacer(minLength: Theme.Space.sm)
                 gradeBadge(row.grade)
             }
+            if let checked = status?.checkedAt {
+                Text("Letzte Prüfung: \(checked.formatted(date: .abbreviated, time: .shortened))")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+            }
             if let detail = row.detail, !detail.isEmpty {
                 Text(detail)
                     .font(Theme.meta)
@@ -262,6 +267,7 @@ struct FirmwareServerDiagnosticsView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                 .stroke(row.grade.color.opacity(0.35), lineWidth: Theme.Control.hairline)
         )
+        .accessibilityElement(children: .combine)
     }
 
     private func gradeBadge(_ grade: FirmwareDiagnosticsGrade, label: String? = nil) -> some View {

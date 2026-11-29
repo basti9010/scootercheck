@@ -8,7 +8,6 @@ struct AuthGateView: View {
     @State private var password = ""
     @State private var displayName = ""
     @State private var busy = false
-    @State private var showAdmin = false
 
     private enum Mode: String, CaseIterable {
         case login = "Anmelden"
@@ -36,7 +35,9 @@ struct AuthGateView: View {
                         .environmentObject(auth)
                 }
             } else if auth.isLoggedIn {
-                pendingView
+                NavigationStack {
+                    pendingView
+                }
             } else {
                 authForm
             }
@@ -44,11 +45,6 @@ struct AuthGateView: View {
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .task { await auth.bootstrap() }
-        .sheet(isPresented: $showAdmin) {
-            NavigationStack {
-                AdminHubView(auth: auth)
-            }
-        }
     }
 
     private var authForm: some View {
@@ -140,9 +136,19 @@ struct AuthGateView: View {
                 .padding(.horizontal, 24)
 
             if auth.isAdmin {
-                Button("Admin") { showAdmin = true }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
+                NavigationLink {
+                    AdminHubView(auth: auth)
+                } label: {
+                    Text("Administration")
+                        .font(Theme.buttonSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: Theme.Control.buttonMinHeight)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.ink)
+                .background(Theme.accent)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+                .padding(.horizontal, 24)
             }
 
             Button("Status aktualisieren") {

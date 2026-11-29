@@ -73,11 +73,11 @@ final class NavigationRescueTests: XCTestCase {
     }
 
     func testInvestigationHubLabelsMatchUnifiedFlow() {
-        // Compile-time / string contract for UX acceptance.
+        // Compile-time / string contract for UX acceptance (Navigation 4.0).
         let expected = [
             "E-Scooter auslesen",
-            "Firmwaredatei analysieren",
-            "Kombinierte Untersuchung"
+            "Firmware analysieren",
+            "Kombinierte Analyse"
         ]
         XCTAssertEqual(expected.count, 3)
         XCTAssertFalse(expected.contains("Firmware-Forensik"))

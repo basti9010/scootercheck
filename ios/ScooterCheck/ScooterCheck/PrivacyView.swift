@@ -5,8 +5,11 @@ import Photos
 import SwiftUI
 import UIKit
 
-/// Datenschutz — gleiche Sheet-Optik und Accordion-Liste wie FAQ & Wissensbasis.
+/// Datenschutz — Sheet-Optik oder eingebettet in Settings-Navigation.
 struct PrivacyView: View {
+    /// `true` wenn aus Einstellungen gepusht (kein eigener Sheet-Header / NavigationStack).
+    var embeddedInNavigation: Bool = false
+
     @Environment(\.dismiss) private var dismiss
     /// Nur ein Thema gleichzeitig geöffnet (wie FAQ-Hauptkategorien).
     @State private var expandedTopicID: String? = "overview"
@@ -14,46 +17,62 @@ struct PrivacyView: View {
     private let overviewID = "overview"
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        PageTitle(text: "Datenschutz")
-                            .padding(.bottom, Theme.Space.md)
-
-                        Text(PrivacyContent.documentVersionLabel)
-                            .font(Theme.caption)
-                            .foregroundStyle(Theme.textMuted)
-                            .padding(.bottom, Theme.Space.xxl)
-
-                        VStack(alignment: .leading, spacing: 0) {
-                            overviewSection
-                            topicDivider
-
-                            ForEach(Array(PrivacyContent.Topic.allCases.enumerated()), id: \.element.id) { index, topic in
-                                topicSection(topic)
-                                if index < PrivacyContent.Topic.allCases.count - 1 {
-                                    topicDivider
-                                }
-                            }
+        Group {
+            if embeddedInNavigation {
+                privacyContent
+                    .toolbar(.visible, for: .navigationBar)
+                    .navigationTitle("Datenschutz")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .preferredColorScheme(.dark)
+            } else {
+                NavigationStack {
+                    privacyContent
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            AppChromeSheetHeader { dismiss() }
                         }
-
-                        AppCopyrightFooter()
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, Theme.Space.xxl)
-                            .padding(.bottom, Theme.Space.xxl)
-                    }
-                    .scootPagePadding()
-                    .padding(.top, Theme.Space.sm)
+                        .preferredColorScheme(.dark)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                AppChromeSheetHeader { dismiss() }
+        }
+    }
+
+    private var privacyContent: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !embeddedInNavigation {
+                        PageTitle(text: "Datenschutz")
+                            .padding(.bottom, Theme.Space.md)
+                    }
+
+                    Text(PrivacyContent.documentVersionLabel)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textMuted)
+                        .padding(.bottom, Theme.Space.xxl)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        overviewSection
+                        topicDivider
+
+                        ForEach(Array(PrivacyContent.Topic.allCases.enumerated()), id: \.element.id) { index, topic in
+                            topicSection(topic)
+                            if index < PrivacyContent.Topic.allCases.count - 1 {
+                                topicDivider
+                            }
+                        }
+                    }
+
+                    AppCopyrightFooter()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Theme.Space.xxl)
+                        .padding(.bottom, Theme.Space.xxl)
+                }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
             }
-            .preferredColorScheme(.dark)
         }
     }
 

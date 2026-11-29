@@ -1,47 +1,57 @@
 import SwiftUI
 
-/// Zentraler Einstieg „E-Scooter untersuchen“ — drei gleichwertige Wege.
+/// Zentraler Einstieg „E-Scooter-Analyse“ — drei Analysewege + gespeicherte Analysen.
 struct InvestigationHubView: View {
     var onScooterOnly: () -> Void
     var onFirmwareOnly: () -> Void
     var onCombined: () -> Void
+    var onOpenSavedAnalyses: (() -> Void)? = nil
     var onOpenInvestigation: ((InvestigationRecord) -> Void)? = nil
 
     @ObservedObject private var store = InvestigationStore.shared
+    @ObservedObject private var history = ProtocolHistoryStore.shared
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
                 VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "Was möchtest du untersuchen?")
-                    Text("Jeder Weg funktioniert eigenständig. Später kannst du Scooter-Auslesung und Firmwaredateien in derselben Untersuchung ergänzen.")
+                    PageTitle(text: "E-Scooter-Analyse")
+                    Text("Auslesen, Firmware und kombinierte Untersuchungen an einem Ort.")
                         .font(Theme.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                VStack(spacing: Theme.Space.listGap) {
-                    ScootFunctionCard(
-                        title: "E-Scooter auslesen",
-                        subtitle: "Einen E-Scooter über Bluetooth verbinden, technische Daten auslesen und auf Auffälligkeiten untersuchen.",
-                        systemImage: "antenna.radiowaves.left.and.right",
-                        action: onScooterOnly
-                    )
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    Text("Neue Analyse")
+                        .font(Theme.sectionTitle)
+                        .foregroundStyle(Theme.textPrimary)
 
-                    ScootFunctionCard(
-                        title: "Firmwaredatei analysieren",
-                        subtitle: "Eine ZIP-, BIN- oder ENC-Datei unabhängig von einem E-Scooter analysieren.",
-                        systemImage: "doc.text.magnifyingglass",
-                        action: onFirmwareOnly
-                    )
+                    VStack(spacing: Theme.Space.listGap) {
+                        ScootFunctionCard(
+                            title: "E-Scooter auslesen",
+                            subtitle: "E-Scooter über Bluetooth erkennen und technisch auslesen.",
+                            systemImage: "antenna.radiowaves.left.and.right",
+                            action: onScooterOnly
+                        )
 
-                    ScootFunctionCard(
-                        title: "Kombinierte Untersuchung",
-                        subtitle: "Einen E-Scooter auslesen und die Ergebnisse anschließend mit einer Firmwaredatei gemeinsam untersuchen.",
-                        systemImage: "link",
-                        action: onCombined
-                    )
+                        ScootFunctionCard(
+                            title: "Firmware analysieren",
+                            subtitle: "Firmwaredateien technisch und forensisch untersuchen.",
+                            systemImage: "doc.text.magnifyingglass",
+                            action: onFirmwareOnly
+                        )
+
+                        ScootFunctionCard(
+                            title: "Kombinierte Analyse",
+                            subtitle: "Bluetooth-Auslesung und Firmwareanalyse gemeinsam auswerten.",
+                            systemImage: "link",
+                            action: onCombined
+                        )
+                    }
                 }
+
+                savedAnalysesSection
 
                 if !store.resumableRecords.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -61,46 +71,9 @@ struct InvestigationHubView: View {
                                         .font(Theme.meta)
                                         .foregroundStyle(Theme.textSecondary)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    Text("Untersuchung fortsetzen")
-                                        .font(Theme.buttonSecondary)
-                                        .foregroundStyle(Theme.accent)
                                 }
                                 .padding(Theme.Space.cardPadding)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Theme.card)
-                                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-
-                if !store.records.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                        Text("Zuletzt")
-                            .font(Theme.sectionTitle)
-                            .foregroundStyle(Theme.textPrimary)
-                        ForEach(store.records.prefix(6)) { rec in
-                            Button {
-                                onOpenInvestigation?(rec)
-                            } label: {
-                                HStack(spacing: Theme.Space.md) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(rec.title)
-                                            .font(Theme.cardTitle)
-                                            .foregroundStyle(Theme.textPrimary)
-                                            .lineLimit(1)
-                                        Text("\(rec.kind.label) · \(rec.firmwareRefs.count) Firmware · \(rec.reconciledProgress.title)")
-                                            .font(Theme.meta)
-                                            .foregroundStyle(Theme.textSecondary)
-                                    }
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(Theme.textMuted)
-                                }
-                                .padding(.horizontal, Theme.Space.cardPadding)
-                                .padding(.vertical, 10)
                                 .background(Theme.card)
                                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                             }
@@ -119,6 +92,51 @@ struct InvestigationHubView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
+    }
+
+    private var savedAnalysesSection: some View {
+        Button {
+            onOpenSavedAnalyses?()
+        } label: {
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: "list.clipboard")
+                    .font(.system(size: Theme.Icon.standard, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Gespeicherte Analysen")
+                        .font(Theme.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(savedAnalysesSubtitle)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.surfaceSecondary)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Gespeicherte Analysen")
+    }
+
+    private var savedAnalysesSubtitle: String {
+        let count = history.activeCount
+        if count == 0 {
+            return "Bisherige Untersuchungen und Prüfberichte."
+        }
+        return "Bisherige Untersuchungen und Prüfberichte · \(count) aktiv"
     }
 }
 
