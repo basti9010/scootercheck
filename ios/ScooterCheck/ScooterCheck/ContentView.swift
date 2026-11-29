@@ -316,9 +316,30 @@ struct ContentView: View {
                 onOpen: { openHistoryEntry($0) }
             )
             .transition(.opacity)
+        } else if screen == .result {
+            resultNavigationStack
+                .transition(.opacity)
         } else {
             homeOrResultScroll
                 .transition(.opacity)
+        }
+    }
+
+    /// Eigenes NavigationStack für M3-Ebenen (Befunde / Erweiterte Daten), ohne Root-Zustand zu verlieren.
+    private var resultNavigationStack: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.section) {
+                    if let result {
+                        resultCard(result)
+                        subjectAssignmentCard
+                    }
+                }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
+                .padding(.bottom, scrollBottomPadding)
+            }
+            .background(Theme.bg.ignoresSafeArea())
         }
     }
 
@@ -329,12 +350,8 @@ struct ContentView: View {
                     errorBanner(err)
                 }
                 switch screen {
-                case .overview, .find, .pedelec, .investigate:
+                case .overview, .find, .pedelec, .investigate, .result:
                     EmptyView()
-                case .result:
-                    if let result {
-                        resultCard(result)
-                    }
                 case .home:
                     if isBusyPhase {
                         connectingCard
@@ -718,139 +735,67 @@ struct ContentView: View {
         return list
     }
 
+    /// M3 Ergebnisübersicht (Ebene 1) — Befunde/Technik per Navigation (Ebene 2/3).
     private func resultCard(_ report: IntegrityResult) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 18) {
-                ScoreRing(score: report.score, color: Theme.verdict(report.verdict))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(report.verdict.label)
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.verdict(report.verdict))
-                    Text(scoreCaption(for: report.score))
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if report.trackMatch.trackId != .unknown && report.trackMatch.trackId != .stock {
-                        Text(report.trackMatch.trackId.label)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.accent)
+        let document = ResultReportDocumentFactory.make(session: session, result: report)
+        let photosId = session?.id ?? report.sessionId
+        return ResultOverviewView(
+            result: report,
+            document: document,
+            photosEntryId: photosId,
+            banners: {
+                Group {
+                    if powerCyclePhase == .awaitReboot {
+                        powerCycleBanner
                     }
-                    if let stackRaw = report.reading.bleStack,
-                       let stack = BleStack(rawValue: stackRaw),
-                       stack != .unknown {
-                        Text("BLE: \(stack.label)")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Theme.muted)
+                    if unlockRescanPhase == .awaitUnlock {
+                        unlockRescanBanner
                     }
-                    Text("Evidenz v\(report.evidence.catalogVersion) · FW \(StockFirmwareCatalog.provenanceLabel)")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.muted)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(report.verdict == .stock ? "Ergebnis in Klartext" : "Was ist aufgefallen?")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
-                        if report.evidence.problemBullets.isEmpty {
-                            Text(report.evidence.problemOverview)
-                                .font(.footnote)
-                                .foregroundStyle(.white.opacity(0.9))
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else {
-                            ForEach(Array(report.evidence.problemBullets.enumerated()), id: \.offset) { _, bullet in
-                                HStack(alignment: .top, spacing: 8) {
-                                    Text("•")
-                                        .foregroundStyle(Theme.accent)
-                                    Text(bullet)
-                                        .foregroundStyle(.white.opacity(0.92))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .font(.footnote)
-                            }
-                        }
+                    if let hint = powerCycleHint {
+                        Text(hint)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 6)
-
-                    if let attr = report.evidence.attribution {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Vermutete Art der Veränderung")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Theme.accent)
-                            Text(attr.headline)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("Nur Einschätzung — kein Nachweis eines bestimmten Werkzeugs")
-                                .font(.caption2)
-                                .foregroundStyle(Theme.muted)
-                        }
-                        .padding(.top, 4)
+                    if let hint = unlockRescanHint {
+                        Text(hint)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let reset = report.facts.first(where: {
                         $0.id == "flag.session.reset"
                             && ($0.status == .abweichend || $0.status == .erheblichAbweichend)
                     }) {
                         Text(reset.bewertung)
-                            .font(.footnote.weight(.semibold))
+                            .font(Theme.caption.weight(.semibold))
                             .foregroundStyle(Theme.accent)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-            }
-
-            if powerCyclePhase == .awaitReboot {
-                powerCycleBanner
-            }
-            if unlockRescanPhase == .awaitUnlock {
-                unlockRescanBanner
-            }
-            if let hint = powerCycleHint {
-                Text(hint)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let hint = unlockRescanHint {
-                Text(hint)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if ble.liveTelemetry.hasAnyValue || ble.isLiveTelemetryActive {
-                liveTelemetryCard(ble.liveTelemetry, active: ble.isLiveTelemetryActive)
-            }
-
-            Text("Details zur Prüfung")
-                .font(Theme.sectionTitle)
-                .foregroundStyle(Theme.textPrimary)
-            Text("Oben die Kurzfassung. Darunter nur Messwerte und Zusatzinfos — ohne Wiederholung derselben Auffälligkeit.")
-                .font(Theme.body)
-                .foregroundStyle(Theme.textSecondary)
-
-            subjectAssignmentCard
-
-            let photosEntryId = session?.id ?? report.sessionId
-            if history.entries.contains(where: { $0.id == photosEntryId }) {
-                CheckPhotosSection(entryId: photosEntryId)
-            }
-
-            ForEach(detailFactGroups, id: \.self) { group in
-                let facts = compactDetailFacts(report.factGroups[group] ?? [])
-                if !facts.isEmpty {
-                    Text(group.rawValue)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.top, 8)
-                    VStack(spacing: 0) {
-                        ForEach(Array(facts.enumerated()), id: \.element.id) { index, fact in
-                            if index > 0 { Divider().overlay(Theme.line) }
-                            FactRow(fact: fact)
+                    if let attr = report.evidence.attribution {
+                        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                            Text("Vermutete Art der Veränderung")
+                                .font(Theme.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                            Text(attr.headline)
+                                .font(Theme.caption)
+                                .foregroundStyle(Theme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Nur Einschätzung — kein Nachweis eines bestimmten Werkzeugs")
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textMuted)
                         }
                     }
                 }
+            },
+            telemetry: {
+                Group {
+                    if ble.liveTelemetry.hasAnyValue || ble.isLiveTelemetryActive {
+                        liveTelemetryCard(ble.liveTelemetry, active: ble.isLiveTelemetryActive)
+                    }
+                }
             }
-        }
-        .scootCard()
+        )
     }
 
     /// Popup direkt nach der Auswertung — vor dem Protokoll.
@@ -1127,40 +1072,6 @@ struct ContentView: View {
                 .foregroundStyle(.white.opacity(0.92))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Auffälligkeiten-Gruppe nur für Meta (Historie, Power-Cycle) — Klartext steht oben.
-    private var detailFactGroups: [FactGroup] {
-        [.evidence] + FactGroup.allCases.filter { $0 != .evidence }
-    }
-
-    /// Keine erneute Spiegelung von Kurzfassung / Attribution / redundanten Diffs.
-    private func compactDetailFacts(_ facts: [MeasuredFact]) -> [MeasuredFact] {
-        facts.filter { fact in
-            switch fact.id {
-            case "evidence.summary", "evidence.attribution":
-                return false
-            default:
-                if fact.id.hasPrefix("diff.speed.") || fact.id.hasPrefix("diff.gear.") {
-                    return false
-                }
-                // Positive Einzeiler nur in der Übersicht/PDF — Details bleiben Messwerte.
-                if fact.id.hasPrefix("positive.") {
-                    return false
-                }
-                return true
-            }
-        }
-    }
-
-    private func scoreCaption(for score: Int) -> String {
-        let band: String
-        switch score {
-        case 80...100: band = "eher seriennah"
-        case 50..<80: band = "gemischt / auffällig"
-        default: band = "viele Abweichungen"
-        }
-        return "Seriennähe \(score)/100 — \(band). Hoch = unauffällig, niedrig = eher getunt. Das Urteil folgt festen Regeln, nicht dem Score."
     }
 
     private func errorBanner(_ message: String) -> some View {
