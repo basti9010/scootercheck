@@ -19,8 +19,8 @@
 | #135 | `forensic-report-4` | Report 4.0 | `f33e573` | green |
 | #136 | `continuous-dev-review` | Review-Prep | `9b828f4` | green |
 | #137 | `nav-rescue` | Auth wire + Nav | `38a6398` | green |
-| #138 | `integration-auth-gate` | Auth Gate | `2711d29` | pending at RC create |
-| RC | `release-stabilize-tf-b100` | Dieser TF-RC | nach Push | TF + XCTest |
+| #138 | `integration-auth-gate` | Auth Gate | `2711d29` | green |
+| #139 | `release-stabilize-tf-b100` | TF RC | `0bad6fd` | XCTest + TF green |
 
 ## 2. Funktionsmatrix (Code vorhanden)
 
@@ -39,12 +39,18 @@
 | Serverdiagnose Auth-Outcomes | ja |
 | Admin-Token nur Admin-UI | ja |
 
-## 3. TestFlight
+## 3. TestFlight — Ergebnis
 
-- Allowlist: `cursor/release-stabilize-tf-b100`
-- Pipeline: `.github/workflows/testflight.yml` + Fastlane `beta`
-- Buildnummer: dynamisch (`latest_testflight_build_number` + run)
-- Erwartet: **> 807**
+| Feld | Wert |
+|------|------|
+| Build | **822** |
+| Version | 1.0.0 (822) |
+| Commit | `0bad6fd` |
+| Actions | https://github.com/basti9010/scootercheck/actions/runs/46315663002 |
+| Upload | **success** — ASC „Successfully uploaded the new binary“ |
+| XCTest | https://github.com/basti9010/scootercheck/actions/runs/46315669076 · success |
+| App Store | nicht veröffentlicht |
+| Prod-Deploy | nein |
 
 ### Release Notes
 
@@ -52,7 +58,7 @@ ScooterCheck Internal RC: Auth + Navigation Rescue + Quality/Report 4.0 (#117, #
 
 ### iPhone-Checkliste (Owner)
 
-1. [ ] Install Internal Testing Build  
+1. [ ] Install Internal Testing Build **822**  
 2. [ ] Login Admin → Admin-Menü sichtbar; Logout  
 3. [ ] Login Normaluser → kein Admin; kein Admin-Token-Feld  
 4. [ ] Untersuchen → Auslesen / Firmware / Kombiniert  
@@ -64,7 +70,7 @@ ScooterCheck Internal RC: Auth + Navigation Rescue + Quality/Report 4.0 (#117, #
 
 **IPHONE_DEVICE_VERIFIED=false** bis Owner abhakt.
 
-## 4. Gates (vor TF-Abschluss)
+## 4. Gates (nach CI)
 
 ```
 INTEGRATION_COMPLETE=partial
@@ -75,9 +81,9 @@ FEATURE_PARITY_VERIFIED=partial
 EXPORT_VERIFIED=partial
 PARSER_TESTS_PASSED=partial
 QUALITY_ENGINE_TESTS_PASSED=partial
-IOS_BUILD_PASSED=not_verified
-IOS_TESTS_PASSED=not_verified
-TESTFLIGHT_UPLOADED=not_verified
+IOS_BUILD_PASSED=true
+IOS_TESTS_PASSED=true
+TESTFLIGHT_UPLOADED=true
 IPHONE_DEVICE_VERIFIED=false
 PRODUCTION_DEPLOYED=false
 ```
