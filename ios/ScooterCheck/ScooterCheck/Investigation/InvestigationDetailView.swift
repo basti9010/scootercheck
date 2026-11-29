@@ -40,7 +40,12 @@ struct InvestigationDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
                     if let rec = record {
-                        PageTitle(text: rec.title)
+                        // Einziger Seitentitel: NavigationTitle „Untersuchung“ —
+                        // Datensatzname als Abschnittsüberschrift (kein Doppel-PageTitle).
+                        Text(rec.title)
+                            .font(Theme.sectionTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(rec.kind.label)
                             .font(Theme.caption.weight(.semibold))
                             .foregroundStyle(Theme.accent)
@@ -50,14 +55,12 @@ struct InvestigationDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
 
                         if rec.isResumable {
-                            Button {
+                            ScootPrimaryButton(
+                                title: "Untersuchung fortsetzen",
+                                systemImage: "arrow.clockwise"
+                            ) {
                                 onResume?(rec)
-                            } label: {
-                                Label("Untersuchung fortsetzen", systemImage: "arrow.clockwise")
-                                    .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Theme.accent)
                         }
 
                         if let r = rec.readout {
@@ -161,71 +164,57 @@ struct InvestigationDetailView: View {
                             }
 
                             VStack(spacing: Theme.Space.sm) {
-                                Button {
+                                ScootSecondaryButton(
+                                    title: "Rohdaten exportieren",
+                                    systemImage: "doc.zipper"
+                                ) {
                                     startExport(.rawData, record: rec)
-                                } label: {
-                                    Label("Rohdaten exportieren", systemImage: "doc.zipper")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(Theme.accent)
                                 .disabled(exportBusy)
 
-                                Button {
+                                ScootPrimaryButton(
+                                    title: "Untersuchungsbericht exportieren",
+                                    systemImage: "doc.richtext",
+                                    enabled: !exportBusy,
+                                    busy: exportBusy && exportStatus == .preparing
+                                ) {
                                     startExport(.pdfReport, record: rec)
-                                } label: {
-                                    Label("Untersuchungsbericht exportieren", systemImage: "doc.richtext")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Theme.accent)
-                                .disabled(exportBusy)
 
-                                Button {
+                                ScootSecondaryButton(
+                                    title: "Vollständige Untersuchung exportieren",
+                                    systemImage: "shippingbox"
+                                ) {
                                     startExport(.fullPackage, record: rec)
-                                } label: {
-                                    Label("Vollständige Untersuchung exportieren", systemImage: "shippingbox")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(Theme.accent)
                                 .disabled(exportBusy)
                             }
                         }
 
                         VStack(spacing: Theme.Space.sm) {
                             if rec.readout != nil {
-                                Button {
+                                ScootPrimaryButton(
+                                    title: rec.firmwareRefs.isEmpty
+                                        ? "Firmwaredatei ergänzen"
+                                        : "Weitere Firmwaredatei hinzufügen",
+                                    systemImage: "doc.badge.plus"
+                                ) {
                                     onAppendFirmware(rec)
-                                } label: {
-                                    Label(
-                                        rec.firmwareRefs.isEmpty
-                                            ? "Firmwaredatei ergänzen"
-                                            : "Weitere Firmwaredatei hinzufügen",
-                                        systemImage: "doc.badge.plus"
-                                    )
-                                    .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Theme.accent)
 
-                                Button {
+                                ScootOutlineButton(
+                                    title: "E-Scooter wechseln",
+                                    systemImage: "arrow.triangle.swap"
+                                ) {
                                     showSwitchConfirm = true
-                                } label: {
-                                    Label("E-Scooter wechseln", systemImage: "arrow.triangle.swap")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.bordered)
-                                .tint(Theme.warn)
                             } else {
-                                Button {
+                                ScootPrimaryButton(
+                                    title: "Scooter-Auslesung ergänzen",
+                                    systemImage: "antenna.radiowaves.left.and.right"
+                                ) {
                                     onAppendScooter(rec)
-                                } label: {
-                                    Label("Scooter-Auslesung ergänzen", systemImage: "antenna.radiowaves.left.and.right")
-                                        .frame(maxWidth: .infinity)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Theme.accent)
                             }
                         }
                     } else {
@@ -245,8 +234,7 @@ struct InvestigationDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { onClose() }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton(action: onClose)
                 }
             }
             .confirmationDialog(

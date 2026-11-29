@@ -68,10 +68,15 @@ final class BLEWatchRadarTests: XCTestCase {
     }
 
     func testRadarCompactStatusCopy() {
-        XCTAssertEqual(BLERadarScanState.bleScanActive.compactTitle, "Radar aktiv")
+        XCTAssertEqual(BLERadarScanState.bleScanActive.compactTitle, "Aktiv suchend")
+        XCTAssertEqual(BLERadarScanState.radarActive.compactTitle, "Session aktiv")
+        XCTAssertEqual(BLERadarScanState.backgroundScanLimited.compactTitle, "Hintergrund eingeschränkt")
         XCTAssertEqual(BLERadarScanState.bleScanActive.compactSubtitle, "BLE-Suche läuft")
         XCTAssertEqual(BLERadarScanState.backgroundScanLimited.compactSubtitle, "Hintergrundsuche eingeschränkt")
         XCTAssertEqual(BLERadarScanState.bluetoothOff.headerCapabilityLine, "Hintergrundsuche nicht verfügbar")
+        // „Radar aktiv“ darf nicht mehr alle Zustände verdichten (UX 3.0 / VUX-50).
+        XCTAssertNotEqual(BLERadarScanState.bleScanActive.compactTitle, "Radar aktiv")
+        XCTAssertNotEqual(BLERadarScanState.backgroundScanLimited.compactTitle, "Radar aktiv")
         XCTAssertEqual(BLERadarDisplayMode.allowSleep.label, "Display darf ausgehen")
         XCTAssertEqual(BLERadarDisplayMode.keepAwake.label, "Display eingeschaltet lassen")
         XCTAssertEqual(BLERadarUserSettings.default.displayMode, .allowSleep)

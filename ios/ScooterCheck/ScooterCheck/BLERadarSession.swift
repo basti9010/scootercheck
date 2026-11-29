@@ -25,14 +25,16 @@ enum BLERadarScanState: String, Equatable, Sendable {
         }
     }
 
-    /// Kurztitel für die Radar-Hauptseite (nicht technisch).
+    /// Kurztitel für die Radar-Hauptseite — UX 3.0: States nicht mehr alle als „Radar aktiv“.
     var compactTitle: String {
         switch self {
-        case .radarEnded: return "Radar gestoppt"
-        case .radarPaused: return "Radar pausiert"
+        case .radarEnded: return "Keine aktuelle Suche"
+        case .radarPaused: return "Pausiert"
         case .bluetoothOff: return "Bluetooth deaktiviert"
-        case .restoring: return "Radar aktiv"
-        case .radarActive, .bleScanActive, .backgroundScanLimited: return "Radar aktiv"
+        case .restoring: return "Wiederherstellung"
+        case .bleScanActive: return "Aktiv suchend"
+        case .radarActive: return "Session aktiv"
+        case .backgroundScanLimited: return "Hintergrund eingeschränkt"
         }
     }
 

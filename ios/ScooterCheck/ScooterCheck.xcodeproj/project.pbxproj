@@ -66,6 +66,7 @@
 		A10000000000000000000031 /* ScooterVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* ScooterVerification.swift */; };
 		A100000000000000000000C3 /* PackIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C3 /* PackIntegrity.swift */; };
 		A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */; };
+		A1000000000000000000UX31 /* UXRedesign3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000UX31 /* UXRedesign3Tests.swift */; };
 		A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC2 /* ProtocolReportDocument.swift */; };
 		A10000000000000000000034 /* CheckPhotosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CheckPhotosUI.swift */; };
 		A10000000000000000000035 /* CheckPhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* CheckPhotosTests.swift */; };
@@ -250,6 +251,7 @@
 		B100000000000000000000C3 /* PackIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackIntegrity.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC2 /* ProtocolReportDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportDocument.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportV2Tests.swift; sourceTree = "<group>"; };
+		B1000000000000000000UX31 /* UXRedesign3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign3Tests.swift; sourceTree = "<group>"; };
 		B10000000000000000000034 /* CheckPhotosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosUI.swift; sourceTree = "<group>"; };
 		B10000000000000000000035 /* CheckPhotosTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000032 /* ScooterVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerificationTests.swift; sourceTree = "<group>"; };
@@ -643,6 +645,7 @@
 				B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */,
 				B10000000000000000000FAE /* InvestigationExportPackageTests.swift */,
 				B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */,
+				B1000000000000000000UX31 /* UXRedesign3Tests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
 				B10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift */,
 				B10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift */,
@@ -959,6 +962,7 @@
 				A10000000000000000000FAA /* InvestigationFlowLogicTests.swift in Sources */,
 				A10000000000000000000FAE /* InvestigationExportPackageTests.swift in Sources */,
 				A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */,
+				A1000000000000000000UX31 /* UXRedesign3Tests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,
 				A10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift in Sources */,
 				A10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift in Sources */,

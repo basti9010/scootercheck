@@ -300,10 +300,18 @@ struct BLERadarControlsCard: View {
             }
             Spacer(minLength: 0)
             if let last = session.lastSightingSummary, let at = session.lastSightingAt {
-                Text(relative(at))
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-                    .accessibilityLabel("Letzte Sichtung \(last) \(relative(at))")
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text("Letzte Sichtung")
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                    Text(relativeSighting(at))
+                        .font(Theme.caption.weight(.medium))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Letzte Sichtung \(last) \(relativeSighting(at))")
             }
         }
         .padding(.vertical, 2)
@@ -321,10 +329,16 @@ struct BLERadarControlsCard: View {
         }
     }
 
-    private func relative(_ date: Date) -> String {
-        let s = Int(Date().timeIntervalSince(date))
+    /// Relative Last-Seen — Tage/Stunden statt riesiger Minutenwerte (VUX-52).
+    private func relativeSighting(_ date: Date) -> String {
+        let s = max(0, Int(Date().timeIntervalSince(date)))
         if s < 60 { return "vor \(s) s" }
-        return "vor \(max(1, s / 60)) Min."
+        if s < 3600 { return "vor \(max(1, s / 60)) Min." }
+        if s < 86_400 { return "vor \(max(1, s / 3600)) Std." }
+        let days = max(1, s / 86_400)
+        let hours = (s % 86_400) / 3600
+        if hours == 0 { return "vor \(days) T." }
+        return "vor \(days) T. \(hours) Std."
     }
 }
 

@@ -31,16 +31,14 @@ struct FirmwareForensicsAnalysisView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
                     intro
-                    Button {
+                    ScootPrimaryButton(
+                        title: report == nil ? "Firmware-Datei wählen" : "Andere Datei wählen",
+                        systemImage: "doc.badge.plus",
+                        enabled: !(isBusy || isServerBusy),
+                        busy: isBusy
+                    ) {
                         openPicker()
-                    } label: {
-                        Text(report == nil ? "Firmware-Datei wählen" : "Andere Datei wählen")
-                            .font(Theme.buttonSecondary)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .disabled(isBusy || isServerBusy)
 
                     if combinesWithReadout, vehicleContext == nil {
                         Text("Keine Auslese im Kontext — Dual-Source-Zuordnung entfällt. Du kannst die Datei trotzdem lokal/am Server prüfen.")
@@ -91,7 +89,7 @@ struct FirmwareForensicsAnalysisView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(onBackToHub == nil ? "Schließen" : "Zurück") {
+                    ScootToolbarCloseButton(title: onBackToHub == nil ? "Schließen" : "Zurück") {
                         pollTask?.cancel()
                         if let onBackToHub {
                             onBackToHub()
@@ -101,7 +99,6 @@ struct FirmwareForensicsAnalysisView: View {
                             dismiss()
                         }
                     }
-                    .foregroundStyle(Theme.accent)
                 }
             }
             .preferredColorScheme(.dark)
@@ -124,13 +121,24 @@ struct FirmwareForensicsAnalysisView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Firmware prüfen")
+            Text(combinesWithReadout ? "Datei mit Auslese prüfen" : "Datei allein prüfen")
                 .font(Theme.sectionTitle)
-                .foregroundStyle(.white)
-            Text("Ablauf: Datei wählen → SHA-256/MD5 → lokale Crypto-Prüfung → optional Server-Job → Befunde. Verschlüsselte Images werden nie als erfolgreich decompiliert angezeigt.")
-                .font(Theme.body)
+                .foregroundStyle(Theme.textPrimary)
+            Text("Datei wählen, Integrität prüfen, optional Server-Analyse. Funktionen bleiben unverändert.")
+                .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup {
+                Text("Ablauf: Datei → SHA-256/MD5 → lokale Crypto-Prüfung → optional Server-Job → Befunde. Verschlüsselte Images werden nie als erfolgreich decompiliert angezeigt.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Theme.Space.xs)
+            } label: {
+                Text("Mehr erfahren")
+                    .font(Theme.buttonSecondary)
+                    .foregroundStyle(Theme.accent)
+            }
         }
     }
 

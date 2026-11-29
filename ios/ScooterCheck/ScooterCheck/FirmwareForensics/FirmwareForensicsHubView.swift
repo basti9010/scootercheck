@@ -95,14 +95,14 @@ struct FirmwareForensicsHubView: View {
             .padding(.top, Theme.Space.sm)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Firmware-Forensik")
+        // Kein navigationTitle — PageTitle oben ist die einzige Überschrift (UX 3.0 / VUX-30).
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Schließen") { onClose() }
-                    .foregroundStyle(Theme.accent)
+                ScootToolbarCloseButton(action: onClose)
             }
         }
+        .toolbarBackground(Theme.bg, for: .navigationBar)
         .preferredColorScheme(.dark)
     }
 }
