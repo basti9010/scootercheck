@@ -163,7 +163,7 @@ struct ScootSecondaryButton: View {
                 Spacer(minLength: 0)
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                         .foregroundStyle(Theme.textMuted)
                 }
             }
