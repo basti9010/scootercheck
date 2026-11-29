@@ -27,12 +27,12 @@ final class InvestigationQualityEngineTests: XCTestCase {
         XCTAssertEqual(report.status, .reviewRecommended)
     }
 
-    func testStorePersistsQualityOnUpsert() {
+    func testStorePersistsQualityOnUpsert() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("IQE-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = InvestigationStore(testRoot: root)
-        var rec = sampleRecord()
+        let rec = sampleRecord()
         store.upsert(rec)
         let saved = try XCTUnwrap(store.record(id: rec.id))
         XCTAssertNotNil(saved.qualityReport)
