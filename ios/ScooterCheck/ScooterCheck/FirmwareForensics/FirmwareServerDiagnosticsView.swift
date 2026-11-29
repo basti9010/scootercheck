@@ -8,6 +8,7 @@ struct FirmwareServerDiagnosticsView: View {
     @EnvironmentObject private var auth: AuthSessionStore
 
     @State private var status: FirmwareDiagnosticsStatus?
+    @State private var authOutcome: DiagnosticsAuthOutcome?
     @State private var lastSelftest: FirmwareDiagnosticsSelftest?
     @State private var isRefreshing = false
     @State private var isStartingSelftest = false
@@ -78,6 +79,15 @@ struct FirmwareServerDiagnosticsView: View {
 
             if let overall = status?.overallGrade {
                 gradeBadge(overall, label: "Gesamt")
+            }
+
+            if let authOutcome {
+                Text(authOutcome.labelDE)
+                    .font(Theme.caption.weight(.semibold))
+                    .foregroundStyle(
+                        authOutcome == .diagnosticsAuthorized ? Theme.accent : Theme.warn
+                    )
+                    .accessibilityLabel("Diagnose-Auth: \(authOutcome.rawValue)")
             }
 
             if let authHint {
@@ -298,28 +308,33 @@ struct FirmwareServerDiagnosticsView: View {
         let client = clientSnapshot
         authHint = nil
         do {
-            let next = try await client.diagnosticsStatus()
-            status = next
-            if let msg = next.message,
-               msg.localizedCaseInsensitiveContains("401")
-                || msg.localizedCaseInsensitiveContains("403")
-                || msg.localizedCaseInsensitiveContains("Authentifizierung")
-                || msg.localizedCaseInsensitiveContains("Admin") {
-                authHint = msg
+            let detailed = try await client.diagnosticsStatusDetailed()
+            status = detailed.status
+            authOutcome = detailed.auth
+            // /health-Erreichbarkeit ≠ autorisierte Diagnose
+            if detailed.auth != .diagnosticsAuthorized {
+                authHint = detailed.status.message
             }
             if showBanner {
-                banner = next.message ?? "Status aktualisiert."
-                bannerIsError = authHint != nil
+                banner = detailed.status.message ?? "Status aktualisiert."
+                bannerIsError = detailed.auth == .diagnosticsForbidden
+                    || detailed.auth == .serverUnreachable
             }
+        } catch FirmwareServerAnalysisError.notConfigured {
+            authOutcome = .notConfigured
+            banner = FirmwareServerAnalysisError.notConfigured.errorDescription
+            bannerIsError = true
         } catch {
+            authOutcome = .serverUnreachable
             banner = error.localizedDescription
             bannerIsError = true
             if error.localizedDescription.contains("401") || error.localizedDescription.contains("403") {
                 authHint = error.localizedDescription
+                authOutcome = .diagnosticsForbidden
             }
         }
 
-        guard isAdmin else { return }
+        guard isAdmin, authOutcome == .diagnosticsAuthorized else { return }
         do {
             lastSelftest = try await client.diagnosticsLastSelftest()
         } catch FirmwareServerAnalysisError.routeNotAvailable {

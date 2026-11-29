@@ -170,8 +170,7 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
 
     func submit(_ request: FirmwareAnalysisJobRequest, archiveData: Data) async throws -> FirmwareAnalysisJobStatus {
         guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
-        // Prefer JWT ownership. Without JWT, Settings API token + Client-Id remains usable
-        // on this branch (AuthSession not wired). Refuse only when neither credential exists.
+        // Prefer JWT ownership; Settings API token + Client-Id remains a fallback credential path.
         if !hasAuthCredential {
             throw FirmwareServerAnalysisError.loginRequired
         }
@@ -390,27 +389,43 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
     /// Prefer diagnostics status endpoint; on 404/401/403 fall back to `/health` reachability.
     /// HTTP 401/403 ≠ Serverausfall — Auth-Hinweis in `message`.
     func diagnosticsStatus() async throws -> FirmwareDiagnosticsStatus {
-        guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
+        try await diagnosticsStatusDetailed().status
+    }
+
+    /// Status plus explizite Auth-/Erreichbarkeitsklassifikation (Regression Gate).
+    func diagnosticsStatusDetailed() async throws -> (status: FirmwareDiagnosticsStatus, auth: DiagnosticsAuthOutcome) {
+        guard isConfigured, let baseURL else {
+            throw FirmwareServerAnalysisError.notConfigured
+        }
         let endpoint = baseURL.appendingPathComponent("v1/diagnostics/status")
         do {
             // Status-Route ist Admin-only auf dem Server (JWT admin oder ADMIN_API_TOKEN).
             let data = try await diagnosticsGET(endpoint, requireAdmin: isDiagnosticsAdmin)
-            return try decode(FirmwareDiagnosticsStatus.self, from: data)
+            let status = try decode(FirmwareDiagnosticsStatus.self, from: data)
+            return (status, .diagnosticsAuthorized)
         } catch FirmwareServerAnalysisError.adminRequired {
-            return try await healthFallbackStatus(
-                note: "Authentifizierung: Admin-JWT oder ADMIN_API_TOKEN fehlt. Öffentlicher /health-Status als Erreichbarkeit."
+            let status = try await healthFallbackStatus(
+                note: "Authentifizierung: Admin-JWT oder ADMIN_API_TOKEN fehlt. Öffentlicher /health-Status als Erreichbarkeit — kein autorisierter Diagnosetest."
             )
+            return (status, .serverReachable)
         } catch FirmwareServerAnalysisError.routeNotAvailable {
-            return try await healthFallbackStatus(
+            let status = try await healthFallbackStatus(
                 note: "/v1/diagnostics/status noch nicht verdrahtet (404)."
             )
+            return (status, .diagnosticsUnavailable)
         } catch FirmwareServerAnalysisError.httpStatus(let code, _) where code == 404 {
-            return try await healthFallbackStatus(
+            let status = try await healthFallbackStatus(
                 note: "/v1/diagnostics/status noch nicht verdrahtet (404)."
             )
+            return (status, .diagnosticsUnavailable)
         } catch FirmwareServerAnalysisError.httpStatus(let code, let body) where code == 401 || code == 403 {
             let hint = FirmwareServerAnalysisError.httpStatus(code, body).errorDescription ?? "Auth fehlgeschlagen"
-            return try await healthFallbackStatus(note: hint)
+            do {
+                let status = try await healthFallbackStatus(note: hint)
+                return (status, .diagnosticsForbidden)
+            } catch {
+                throw FirmwareServerAnalysisError.httpStatus(code, body)
+            }
         }
     }
 
@@ -420,6 +435,29 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
         let prefix = mapped.message?.isEmpty == false ? (mapped.message! + " · ") : ""
         mapped.message = prefix + note
         return mapped
+    }
+
+    /// Pure classifier for tests — shared token alone never authorizes diagnostics.
+    static func classifyDiagnosticsAuth(
+        isConfigured: Bool,
+        clientClaimsAdmin: Bool,
+        diagnosticsHTTPStatus: Int?,
+        healthSucceeded: Bool
+    ) -> DiagnosticsAuthOutcome {
+        guard isConfigured else { return .notConfigured }
+        if let code = diagnosticsHTTPStatus {
+            if code == 200 { return .diagnosticsAuthorized }
+            if code == 401 || code == 403 {
+                return healthSucceeded ? .diagnosticsForbidden : .serverUnreachable
+            }
+            if code == 404 {
+                return healthSucceeded ? .diagnosticsUnavailable : .serverUnreachable
+            }
+        }
+        if healthSucceeded {
+            return clientClaimsAdmin ? .serverReachable : .serverReachable
+        }
+        return .serverUnreachable
     }
 
     /// Start synthetic TEA/Ghidra selftest — admin only.

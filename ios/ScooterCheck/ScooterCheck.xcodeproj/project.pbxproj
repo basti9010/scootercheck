@@ -78,6 +78,7 @@
 		A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C42B /* ForensicReportV4Tests.swift */; };
 		A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */; };
 		A1000000000000000000C50A /* NavigationRescueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C50A /* NavigationRescueTests.swift */; };
+		A1000000000000000000C51A /* IntegrationAuthRegressionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C51A /* IntegrationAuthRegressionGateTests.swift */; };
 		A100000000000000000000F6 /* AdminUserEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000F6 /* AdminUserEditView.swift */; };
 		A10000000000000000000A32 /* AdminViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B32 /* AdminViews.swift */; };
 		A10000000000000000000A2F /* AuthAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2F /* AuthAPIClient.swift */; };
@@ -292,6 +293,7 @@
 		B1000000000000000000C42B /* ForensicReportV4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForensicReportV4Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationReviewPackageTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C50A /* NavigationRescueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationRescueTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C51A /* IntegrationAuthRegressionGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationAuthRegressionGateTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000F6 /* AdminUserEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminUserEditView.swift; sourceTree = "<group>"; };
 		B10000000000000000000B32 /* AdminViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminViews.swift; sourceTree = "<group>"; };
 		B10000000000000000000B2F /* AuthAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAPIClient.swift; sourceTree = "<group>"; };
@@ -735,6 +737,7 @@
 				B1000000000000000000C42B /* ForensicReportV4Tests.swift */,
 				B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */,
 				B1000000000000000000C50A /* NavigationRescueTests.swift */,
+				B1000000000000000000C51A /* IntegrationAuthRegressionGateTests.swift */,
 				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
 				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
@@ -1081,6 +1084,7 @@
 				A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */,
 				A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */,
 				A1000000000000000000C50A /* NavigationRescueTests.swift in Sources */,
+				A1000000000000000000C51A /* IntegrationAuthRegressionGateTests.swift in Sources */,
 				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
 				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
