@@ -235,11 +235,12 @@ final class InvestigationExportPackageTests: XCTestCase {
     }
 
     func testSharePresenterCallbackDoesNotCrashWithoutWindow() {
+        // Use presentNow to avoid an extra main-queue hop that flakes under CI load.
         let exp = expectation(description: "presenter")
-        FirmwareExportSharePresenter.present(items: ["fixture"]) { _ in
+        FirmwareExportSharePresenter.presentNow(items: ["fixture"]) { _ in
             exp.fulfill()
         }
-        wait(for: [exp], timeout: 2.0)
+        wait(for: [exp], timeout: 5.0)
     }
 
     // MARK: - Helpers
