@@ -103,12 +103,12 @@ final class ParserValidationZT3Tests: XCTestCase {
 
     func testFirmwareNotInCatalogIsNotAutomaticCustom() {
         let analysis = StockFirmwareCatalog.analyze(
-            reading: IntegrityReading(fwMcu: "9.9.9", fwBle: "9.9.9", fwEsc: "9.9.9", fwBms: "9.9.9"),
+            reading: IntegrityReading(fwMcu: "9.9.9", fwBle: "9.9.9", fwBms: "9.9.9", fwEsc: "9.9.9"),
             profile: .zt3ProD
         )
         XCTAssertGreaterThan(analysis.notInCatalogCount, 0)
         XCTAssertEqual(analysis.customCount, 0)
-        XCTAssertNotEqual(analysis.overallStatus, .erheblichAbweichend)
+        XCTAssertNotEqual(analysis.overallStatus, FactStatus.erheblichAbweichend)
     }
 
     private func u16LE(_ value: UInt16) -> Data {
