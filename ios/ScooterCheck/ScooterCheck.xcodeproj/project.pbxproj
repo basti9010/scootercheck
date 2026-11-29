@@ -185,6 +185,9 @@
 		A10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift */; };
 		A10000000000000000000FAA /* InvestigationFlowLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */; };
 		A10000000000000000000FAB /* FirmwareExportSharePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FAB /* FirmwareExportSharePresenter.swift */; };
+		A10000000000000000000FAC /* InvestigationExportPackage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FAC /* InvestigationExportPackage.swift */; };
+		A10000000000000000000FAD /* MinimalZipWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FAD /* MinimalZipWriter.swift */; };
+		A10000000000000000000FAE /* InvestigationExportPackageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FAE /* InvestigationExportPackageTests.swift */; };
 		A10000000000000000000FB1 /* DualSourcePanicCorrelator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FB1 /* DualSourcePanicCorrelator.swift */; };
 		A10000000000000000000FB2 /* FirmwareReadoutMatchCorrelator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FB2 /* FirmwareReadoutMatchCorrelator.swift */; };
 /* End PBXBuildFile section */
@@ -371,6 +374,9 @@
 		B10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationCombinedPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationFlowLogicTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FAB /* FirmwareExportSharePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareExportSharePresenter.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAC /* InvestigationExportPackage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationExportPackage.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAD /* MinimalZipWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinimalZipWriter.swift; sourceTree = "<group>"; };
+		B10000000000000000000FAE /* InvestigationExportPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationExportPackageTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000FB1 /* DualSourcePanicCorrelator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DualSourcePanicCorrelator.swift; sourceTree = "<group>"; };
 		B10000000000000000000FB2 /* FirmwareReadoutMatchCorrelator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareReadoutMatchCorrelator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -530,6 +536,7 @@
 				B10000000000000000000FA5 /* ReuseReadoutPromptView.swift */,
 				B10000000000000000000FA6 /* CombinedReadoutSummaryCard.swift */,
 				B10000000000000000000FA8 /* InvestigationCombinedPDF.swift */,
+				B10000000000000000000FAC /* InvestigationExportPackage.swift */,
 			);
 			path = Investigation;
 			sourceTree = "<group>";
@@ -554,6 +561,7 @@
 				B1000000000000000000000F /* ProtocolHistoryStore.swift */,
 				B10000000000000000000031 /* ScooterVerification.swift */,
 				B100000000000000000000C3 /* PackIntegrity.swift */,
+				B10000000000000000000FAD /* MinimalZipWriter.swift */,
 				B10000000000000000000034 /* CheckPhotosUI.swift */,
 				B100000000000000000000E2 /* IntegrityResultChrome.swift */,
 				B10000000000000000000012 /* SoftUnlockSettings.swift */,
@@ -628,6 +636,7 @@
 				B10000000000000000000FA7 /* InvestigationStoreTests.swift */,
 				B10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift */,
 				B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */,
+				B10000000000000000000FAE /* InvestigationExportPackageTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
 				B10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift */,
 				B10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift */,
@@ -850,6 +859,8 @@
 				A10000000000000000000FA6 /* CombinedReadoutSummaryCard.swift in Sources */,
 				A10000000000000000000FA8 /* InvestigationCombinedPDF.swift in Sources */,
 				A10000000000000000000FAB /* FirmwareExportSharePresenter.swift in Sources */,
+				A10000000000000000000FAC /* InvestigationExportPackage.swift in Sources */,
+				A10000000000000000000FAD /* MinimalZipWriter.swift in Sources */,
 				A10000000000000000000FB1 /* DualSourcePanicCorrelator.swift in Sources */,
 				A10000000000000000000FB2 /* FirmwareReadoutMatchCorrelator.swift in Sources */,
 				A10000000000000000000080 /* ScooterDiagnosticProfile.swift in Sources */,
@@ -939,6 +950,7 @@
 				A10000000000000000000FA7 /* InvestigationStoreTests.swift in Sources */,
 				A10000000000000000000FA9 /* InvestigationCombinedPDFTests.swift in Sources */,
 				A10000000000000000000FAA /* InvestigationFlowLogicTests.swift in Sources */,
+				A10000000000000000000FAE /* InvestigationExportPackageTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,
 				A10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift in Sources */,
 				A10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift in Sources */,

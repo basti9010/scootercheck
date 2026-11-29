@@ -10,9 +10,28 @@ struct InvestigationDetailView: View {
     var onClose: () -> Void
 
     @ObservedObject private var store = InvestigationStore.shared
+    @ObservedObject private var history = ProtocolHistoryStore.shared
     @State private var exportBusy = false
     @State private var exportError: String?
+    @State private var exportStatus: ExportStatus = .idle
     @State private var showSwitchConfirm = false
+    @State private var exportGeneration = 0
+
+    private enum ExportStatus: Equatable {
+        case idle
+        case preparing
+        case ready
+        case failed
+
+        var label: String? {
+            switch self {
+            case .idle: return nil
+            case .preparing: return "Export wird vorbereitet…"
+            case .ready: return "Datei bereit"
+            case .failed: return "Export fehlgeschlagen"
+            }
+        }
+    }
 
     private var record: InvestigationRecord? { store.record(id: recordId) }
 
@@ -95,6 +114,7 @@ struct InvestigationDetailView: View {
                                             }
                                             .font(Theme.buttonSecondary)
                                             .foregroundStyle(Theme.accent)
+                                            .disabled(exportBusy)
                                         }
                                     }
                                     .padding(.vertical, 4)
@@ -113,18 +133,48 @@ struct InvestigationDetailView: View {
                             .foregroundStyle(Theme.warn)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        if let exportError {
-                            Text(exportError)
+                        sectionCard("Export") {
+                            Text("Export bleibt in der geöffneten Untersuchung. Navigation ändert sich nicht.")
                                 .font(Theme.caption)
-                                .foregroundStyle(Theme.danger)
-                        }
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
 
-                        VStack(spacing: Theme.Space.sm) {
-                            if rec.kind == .combined || (rec.readout != nil && !rec.firmwareRefs.isEmpty) {
+                            if let statusLabel = exportStatus.label {
+                                HStack(spacing: Theme.Space.sm) {
+                                    if exportStatus == .preparing {
+                                        ProgressView()
+                                            .tint(Theme.accent)
+                                    }
+                                    Text(statusLabel)
+                                        .font(Theme.caption.weight(.semibold))
+                                        .foregroundStyle(
+                                            exportStatus == .failed ? Theme.danger : Theme.accent
+                                        )
+                                }
+                            }
+
+                            if let exportError {
+                                Text(exportError)
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.danger)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            VStack(spacing: Theme.Space.sm) {
                                 Button {
-                                    exportCombinedPDF(rec)
+                                    startExport(.rawData, record: rec)
                                 } label: {
-                                    Label("Gesamten Untersuchungsbericht als PDF erstellen", systemImage: "doc.richtext")
+                                    Label("Rohdaten exportieren", systemImage: "doc.zipper")
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(Theme.accent)
+                                .disabled(exportBusy)
+
+                                Button {
+                                    startExport(.pdfReport, record: rec)
+                                } label: {
+                                    Label("Untersuchungsbericht exportieren", systemImage: "doc.richtext")
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -132,16 +182,18 @@ struct InvestigationDetailView: View {
                                 .disabled(exportBusy)
 
                                 Button {
-                                    exportCombinedJSON(rec)
+                                    startExport(.fullPackage, record: rec)
                                 } label: {
-                                    Label("Gesamten Untersuchungsbericht als JSON", systemImage: "doc.badge.gearshape")
+                                    Label("Vollständige Untersuchung exportieren", systemImage: "shippingbox")
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.bordered)
                                 .tint(Theme.accent)
                                 .disabled(exportBusy)
                             }
+                        }
 
+                        VStack(spacing: Theme.Space.sm) {
                             if rec.readout != nil {
                                 Button {
                                     onAppendFirmware(rec)
@@ -206,7 +258,6 @@ struct InvestigationDetailView: View {
                 Button("Neue Untersuchung starten") {
                     if let rec = record {
                         onClose()
-                        // Caller starts fresh via append path replacement — use switch with new investigation.
                         onSwitchScooter?(rec)
                     }
                 }
@@ -222,83 +273,99 @@ struct InvestigationDetailView: View {
         }
     }
 
-    private func exportCombinedPDF(_ rec: InvestigationRecord) {
-        guard !exportBusy else { return }
-        exportBusy = true
-        defer { exportBusy = false }
-        exportError = nil
-        let pairs: [(InvestigationFirmwareRef, FirmwareForensicReport)] = rec.firmwareRefs.compactMap { ref in
-            guard let report = store.loadFirmwareReport(ref: ref, investigationId: rec.id) else { return nil }
-            return (ref, report)
-        }
-        let dual: DualSourcePanicAssessment? = {
-            guard let first = pairs.first?.1 else { return nil }
-            return DualSourcePanicCorrelator.assess(
-                forensic: first,
-                reading: nil,
-                profile: nil,
-                storedCombo: SoftUnlockComboStore.load(forSerial: rec.readout?.serial)
-            )
-        }()
-        let data = InvestigationCombinedPDF.render(record: rec, reports: pairs, dualSource: dual)
-        guard data.count > 500, String(data: data.prefix(5), encoding: .ascii) == "%PDF-" else {
-            exportError = "PDF-Export fehlgeschlagen."
-            return
-        }
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ScooterCheck-Untersuchung-\(rec.id.prefix(8))-\(Int(Date().timeIntervalSince1970)).pdf")
-        do {
-            try data.write(to: url, options: .atomic)
-        } catch {
-            exportError = "PDF konnte nicht gespeichert werden: \(error.localizedDescription)"
-            return
-        }
-        FirmwareExportSharePresenter.present(items: [
-            NamedShareFile(url: url, title: "ScooterCheck Untersuchungsbericht", utType: "com.adobe.pdf")
-        ]) { ok in
-            if !ok { exportError = "Teilen-Menü konnte nicht geöffnet werden." }
-        }
-    }
+    // MARK: - Export
 
-    private func exportCombinedJSON(_ rec: InvestigationRecord) {
+    private func startExport(_ kind: InvestigationExportKind, record rec: InvestigationRecord) {
         guard !exportBusy else { return }
         exportBusy = true
-        defer { exportBusy = false }
         exportError = nil
-        do {
-            let data = try store.exportJSON(for: rec.id)
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("ScooterCheck-Untersuchung-\(rec.id.prefix(8))-\(Int(Date().timeIntervalSince1970)).json")
-            try data.write(to: url, options: .atomic)
-            FirmwareExportSharePresenter.present(items: [
-                NamedShareFile(url: url, title: "ScooterCheck Untersuchung JSON", utType: "public.json")
-            ]) { ok in
-                if !ok { exportError = "Teilen-Menü konnte nicht geöffnet werden." }
+        exportStatus = .preparing
+        exportGeneration += 1
+        let generation = exportGeneration
+        // Snapshot: investigation remains open for this export cycle.
+        let stillOpen = true
+
+        Task { @MainActor in
+            defer {
+                if generation == exportGeneration {
+                    exportBusy = false
+                }
             }
-        } catch {
-            exportError = "JSON-Export fehlgeschlagen: \(error.localizedDescription)"
+            do {
+                // Yield so the preparing ProgressView paints before heavy work.
+                await Task.yield()
+                guard generation == exportGeneration else { return }
+
+                let outcome = try await InvestigationExportRunner.exportAndShare(
+                    kind: kind,
+                    record: rec,
+                    store: store,
+                    history: history,
+                    investigationStillOpen: stillOpen
+                )
+
+                guard generation == exportGeneration else { return }
+
+                if outcome.sharePresented {
+                    exportStatus = .ready
+                    if outcome.artifact.manifest.completeness == .partial {
+                        let missing = outcome.artifact.manifest.missing.prefix(3).joined(separator: ", ")
+                        exportError = missing.isEmpty
+                            ? nil
+                            : "Teilexport — fehlend: \(missing)"
+                    } else {
+                        exportError = nil
+                    }
+                } else {
+                    exportStatus = .failed
+                    exportError = "Teilen-Menü konnte nicht geöffnet werden. Untersuchung bleibt geöffnet."
+                }
+            } catch {
+                guard generation == exportGeneration else { return }
+                exportStatus = .failed
+                exportError = error.localizedDescription
+            }
         }
     }
 
     private func exportSingleFirmwarePDF(ref: InvestigationFirmwareRef, investigationId: String) {
-        guard let report = store.loadFirmwareReport(ref: ref, investigationId: investigationId) else {
-            exportError = "Gespeicherte Firmwareanalyse nicht gefunden."
-            return
-        }
-        let data = FirmwareForensicPDF.render(report)
-        guard data.count > 500 else {
-            exportError = "Firmware-PDF fehlgeschlagen."
-            return
-        }
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ScooterCheck-Firmware-\(ref.id.prefix(8)).pdf")
-        do {
-            try data.write(to: url, options: .atomic)
-            FirmwareExportSharePresenter.present(items: [
-                NamedShareFile(url: url, title: "ScooterCheck Firmware-Forensik", utType: "com.adobe.pdf")
-            ])
-        } catch {
-            exportError = error.localizedDescription
+        guard !exportBusy else { return }
+        exportBusy = true
+        exportError = nil
+        exportStatus = .preparing
+        Task { @MainActor in
+            defer { exportBusy = false }
+            await Task.yield()
+            guard let report = store.loadFirmwareReport(ref: ref, investigationId: investigationId) else {
+                exportStatus = .failed
+                exportError = "Gespeicherte Firmwareanalyse nicht gefunden."
+                return
+            }
+            let data = FirmwareForensicPDF.render(report)
+            guard data.count > 500 else {
+                exportStatus = .failed
+                exportError = "Firmware-PDF fehlgeschlagen."
+                return
+            }
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ScooterCheck-Firmware-\(ref.id.prefix(8)).pdf")
+            do {
+                try data.write(to: url, options: .atomic)
+                await Task.yield()
+                FirmwareExportSharePresenter.present(items: [
+                    NamedShareFile(url: url, title: "ScooterCheck Firmware-Forensik", utType: "com.adobe.pdf")
+                ]) { ok in
+                    if ok {
+                        exportStatus = .ready
+                    } else {
+                        exportStatus = .failed
+                        exportError = "Teilen-Menü konnte nicht geöffnet werden."
+                    }
+                }
+            } catch {
+                exportStatus = .failed
+                exportError = error.localizedDescription
+            }
         }
     }
 
