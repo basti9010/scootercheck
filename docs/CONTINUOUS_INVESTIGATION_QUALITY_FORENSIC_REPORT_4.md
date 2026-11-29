@@ -17,9 +17,9 @@
 | #131 | `cursor/ux-redesign-32-b100` | UX Redesign 3.2 | Tip vor Phase A: `fa1b067` |
 | #132 | `cursor/testflight-rc-quality-b100` | Phase A TestFlight RC | |
 | #133 | `cursor/parser-validation-b100` | Phase B Parser | Tip `04a0de9` |
-| #134 | `cursor/investigation-quality-archive-b100` | Phase C Quality Engine | Tip `d04254e` |
-| #135 | `cursor/forensic-report-4-b100` | Phase D Report 4.0 | Tip `9c050ef` |
-| E | `cursor/continuous-dev-review-b100` | Phase E Review-Prep | dieser Abschluss |
+| #134 | `cursor/investigation-quality-archive-b100` | Phase C Quality Engine | Tip `d04254e` · CI green (run 46312403203) |
+| #135 | `cursor/forensic-report-4-b100` | Phase D Report 4.0 | Tip `9c050ef` · CI in progress |
+| #136 | `cursor/continuous-dev-review-b100` | Phase E Review-Prep | Tip `327612c` · dieser Abschluss |
 
 Keine eigenmächtigen Merges. Kein produktives Serverdeployment.
 
