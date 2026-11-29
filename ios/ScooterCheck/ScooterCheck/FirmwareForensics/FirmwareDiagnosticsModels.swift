@@ -216,8 +216,9 @@ struct FirmwareDiagnosticsStatus: Equatable, Codable, Sendable {
         if let dated = try? c.decode(Date.self, forKey: .checkedAt) {
             checkedAt = dated
         } else {
-            checkedAt = Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .checkedAt))
-                ?? Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .generatedAt))
+            let checkedRaw = try c.decodeIfPresent(String.self, forKey: .checkedAt)
+            let generatedRaw = try c.decodeIfPresent(String.self, forKey: .generatedAt)
+            checkedAt = Self.parseFlexibleDate(checkedRaw) ?? Self.parseFlexibleDate(generatedRaw)
         }
         let notes = try c.decodeIfPresent([String].self, forKey: .notes)
         let directMessage = try c.decodeIfPresent(String.self, forKey: .message)
