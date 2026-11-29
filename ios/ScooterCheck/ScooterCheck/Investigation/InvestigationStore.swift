@@ -99,6 +99,50 @@ final class InvestigationStore: ObservableObject {
         return report
     }
 
+    /// Speichert ein Review-Paket als Nebenartefakt (Originaldaten unverändert).
+    @discardableResult
+    func writeReviewPackage(_ package: InvestigationReviewPackage.Package, for id: String) -> URL? {
+        let pack = packsDir.appendingPathComponent(id, isDirectory: true)
+        try? FileManager.default.createDirectory(at: pack, withIntermediateDirectories: true)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let url = pack.appendingPathComponent("review-package-\(stamp).json")
+        guard let data = try? InvestigationReviewPackage.jsonData(package) else { return nil }
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// Speichert eine historische Reanalyse-Diff-Notiz (ohne Originalüberschreibung).
+    @discardableResult
+    func writeReanalysisDiff(_ diff: HistoricalReanalysis.DiffRecord, for id: String) -> URL? {
+        let pack = packsDir.appendingPathComponent(id, isDirectory: true)
+        try? FileManager.default.createDirectory(at: pack, withIntermediateDirectories: true)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let url = pack.appendingPathComponent("reanalysis-\(stamp).json")
+        guard let data = try? HistoricalReanalysis.jsonData(diff) else { return nil }
+        do {
+            try data.write(to: url, options: .atomic)
+            if var rec = record(id: id) {
+                rec.notes.append("Reanalyse \(stamp): Original erhalten · Diff \(url.lastPathComponent)")
+                if rec.qualityReport != nil {
+                    // Statushinweis: korrigierte Auswertung verfügbar, Original bleibt.
+                    var q = rec.qualityReport!
+                    if q.status == .errorConfirmed || q.status == .reviewRecommended {
+                        q.status = .correctedAvailable
+                    }
+                    rec.qualityReport = q
+                }
+                persist(rec)
+            }
+            return url
+        } catch {
+            return nil
+        }
+    }
+
     private func persist(_ copy: InvestigationRecord) {
         if let idx = records.firstIndex(where: { $0.id == copy.id }) {
             records[idx] = copy

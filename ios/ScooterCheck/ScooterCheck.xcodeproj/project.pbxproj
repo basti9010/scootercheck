@@ -55,6 +55,8 @@
 		A100000000000000000000E2 /* IntegrityResultChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000E2 /* IntegrityResultChrome.swift */; };
 		A1000000000000000000C31A /* ResultInvestigationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C31A /* ResultInvestigationViews.swift */; };
 		A1000000000000000000C42A /* ForensicReportV4.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C42A /* ForensicReportV4.swift */; };
+		A1000000000000000000C43A /* InvestigationReviewPackage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C43A /* InvestigationReviewPackage.swift */; };
+		A1000000000000000000C43B /* HistoricalReanalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C43B /* HistoricalReanalysis.swift */; };
 		A10000000000000000000FC1 /* CrossSourceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FC1 /* CrossSourceModels.swift */; };
 		A10000000000000000000FC2 /* CrossSourceCorrelator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FC2 /* CrossSourceCorrelator.swift */; };
 		A10000000000000000000FC3 /* ZipFindingSoftening.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000FC3 /* ZipFindingSoftening.swift */; };
@@ -74,6 +76,7 @@
 		A1000000000000000000C40A /* ParserValidationZT3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C40A /* ParserValidationZT3Tests.swift */; };
 		A1000000000000000000C41B /* InvestigationQualityEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */; };
 		A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C42B /* ForensicReportV4Tests.swift */; };
+		A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */; };
 		A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC2 /* ProtocolReportDocument.swift */; };
 		A10000000000000000000034 /* CheckPhotosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CheckPhotosUI.swift */; };
 		A10000000000000000000035 /* CheckPhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* CheckPhotosTests.swift */; };
@@ -246,6 +249,8 @@
 		B100000000000000000000E2 /* IntegrityResultChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrityResultChrome.swift; sourceTree = "<group>"; };
 		B1000000000000000000C31A /* ResultInvestigationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultInvestigationViews.swift; sourceTree = "<group>"; };
 		B1000000000000000000C42A /* ForensicReportV4.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForensicReportV4.swift; sourceTree = "<group>"; };
+		B1000000000000000000C43A /* InvestigationReviewPackage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationReviewPackage.swift; sourceTree = "<group>"; };
+		B1000000000000000000C43B /* HistoricalReanalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoricalReanalysis.swift; sourceTree = "<group>"; };
 		B10000000000000000000FC1 /* CrossSourceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossSourceModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000FC2 /* CrossSourceCorrelator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossSourceCorrelator.swift; sourceTree = "<group>"; };
 		B10000000000000000000FC3 /* ZipFindingSoftening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipFindingSoftening.swift; sourceTree = "<group>"; };
@@ -267,6 +272,7 @@
 		B1000000000000000000C40A /* ParserValidationZT3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserValidationZT3Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationQualityEngineTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C42B /* ForensicReportV4Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForensicReportV4Tests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvestigationReviewPackageTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000034 /* CheckPhotosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosUI.swift; sourceTree = "<group>"; };
 		B10000000000000000000035 /* CheckPhotosTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000032 /* ScooterVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerificationTests.swift; sourceTree = "<group>"; };
@@ -590,6 +596,8 @@
 				B100000000000000000000E2 /* IntegrityResultChrome.swift */,
 				B1000000000000000000C31A /* ResultInvestigationViews.swift */,
 				B1000000000000000000C42A /* ForensicReportV4.swift */,
+				B1000000000000000000C43A /* InvestigationReviewPackage.swift */,
+				B1000000000000000000C43B /* HistoricalReanalysis.swift */,
 				B10000000000000000000012 /* SoftUnlockSettings.swift */,
 				B1000000000000000000001F /* SoftUnlockComboStore.swift */,
 				B10000000000000000000013 /* StockFirmwareCatalog.swift */,
@@ -670,6 +678,7 @@
 				B1000000000000000000C40A /* ParserValidationZT3Tests.swift */,
 				B1000000000000000000C41B /* InvestigationQualityEngineTests.swift */,
 				B1000000000000000000C42B /* ForensicReportV4Tests.swift */,
+				B1000000000000000000C43C /* InvestigationReviewPackageTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
 				B10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift */,
 				B10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift */,
@@ -921,6 +930,8 @@
 				A100000000000000000000E2 /* IntegrityResultChrome.swift in Sources */,
 				A1000000000000000000C31A /* ResultInvestigationViews.swift in Sources */,
 				A1000000000000000000C42A /* ForensicReportV4.swift in Sources */,
+				A1000000000000000000C43A /* InvestigationReviewPackage.swift in Sources */,
+				A1000000000000000000C43B /* HistoricalReanalysis.swift in Sources */,
 				A10000000000000000000034 /* CheckPhotosUI.swift in Sources */,
 				A100000000000000000000E1 /* AuslesenDeviceViews.swift in Sources */,
 				A100000000000000000000E3 /* ProtocolHistoryOverviewView.swift in Sources */,
@@ -995,6 +1006,7 @@
 				A1000000000000000000C40A /* ParserValidationZT3Tests.swift in Sources */,
 				A1000000000000000000C41B /* InvestigationQualityEngineTests.swift in Sources */,
 				A1000000000000000000C42B /* ForensicReportV4Tests.swift in Sources */,
+				A1000000000000000000C43C /* InvestigationReviewPackageTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,
 				A10000000000000000000FD1 /* FirmwarePackageLoaderTests.swift in Sources */,
 				A10000000000000000000FE6 /* FirmwareAnalysisJobUIStatusTests.swift in Sources */,

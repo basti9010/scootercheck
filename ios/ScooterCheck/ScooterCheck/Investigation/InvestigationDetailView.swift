@@ -213,6 +213,13 @@ struct InvestigationDetailView: View {
                                 }
 
                                 ScootSecondaryButton(
+                                    title: "Review-Paket kopieren",
+                                    systemImage: "tray.and.arrow.up"
+                                ) {
+                                    copyReviewPackage(record: rec)
+                                }
+
+                                ScootSecondaryButton(
                                     title: "Rohdaten exportieren",
                                     systemImage: "doc.zipper"
                                 ) {
@@ -326,6 +333,22 @@ struct InvestigationDetailView: View {
         }
         let report = ForensicReportV4.build(session: session, result: result)
         UIPasteboard.general.string = ForensicReportV4.plainText(report)
+        exportError = nil
+        exportStatus = .idle
+    }
+
+    /// Bereinigtes Cursor-/ChatGPT-Übergabepaket (kein Auto-Upload).
+    private func copyReviewPackage(record rec: InvestigationRecord) {
+        var plain: String? = nil
+        if let pn = rec.readout?.protocolNumber,
+           let entry = history.entries.first(where: { $0.protocolNumber == pn }),
+           let session = history.loadSession(id: entry.id),
+           let result = session.result {
+            plain = ForensicReportV4.plainText(ForensicReportV4.build(session: session, result: result))
+        }
+        let package = InvestigationReviewPackage.build(record: rec, reportPlainText: plain)
+        _ = store.writeReviewPackage(package, for: rec.id)
+        UIPasteboard.general.string = InvestigationReviewPackage.plainHandoffText(package)
         exportError = nil
         exportStatus = .idle
     }
