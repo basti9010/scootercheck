@@ -89,15 +89,16 @@ enum CustomFirmwareDiff {
             }
         }
 
-        // --- Geschwindigkeit vs. Typgenehmigung / Serie ---
-        let rated = profile.ratedMaxKmh
-        let ratedText = Format.kmh.format(Optional(rated))
+        // --- Geschwindigkeit vs. Serien-Internlimit (nicht Typzahl allein) ---
+        let stockCeiling = profile.stockInternalLimitKmh
+        let stockText = Format.kmh.format(Optional(stockCeiling))
+        let legalText = Format.kmh.format(Optional(profile.ratedMaxKmh))
         appendSpeedDiff(
             id: "diff.speed.limit",
             title: "Geschwindigkeitslimit",
             value: reading.speedLimitKmh,
-            rated: rated,
-            ratedText: ratedText,
+            ceiling: stockCeiling,
+            ceilingText: stockText,
             profile: profile,
             into: &diffs,
             suspected: &suspected,
@@ -107,8 +108,8 @@ enum CustomFirmwareDiff {
             id: "diff.speed.max",
             title: "Maximalgeschwindigkeit (gespeichert)",
             value: reading.speedMaxKmh,
-            rated: rated,
-            ratedText: ratedText,
+            ceiling: stockCeiling,
+            ceilingText: stockText,
             profile: profile,
             into: &diffs,
             suspected: &suspected,
@@ -118,20 +119,20 @@ enum CustomFirmwareDiff {
             id: "diff.speed.peak",
             title: "Trip-Spitzengeschwindigkeit",
             value: reading.peakSpeedKmh,
-            rated: rated,
-            ratedText: ratedText,
+            ceiling: stockCeiling,
+            ceilingText: stockText,
             profile: profile,
             into: &diffs,
             suspected: &suspected,
             reasons: &reasons
         )
-        if let ratedObs = reading.speedRatedKmh, ratedObs > rated + 1 {
+        if let ratedObs = reading.speedRatedKmh, ratedObs > profile.ratedMaxKmh + 1 {
             suspected = true
             reasons.append("Rated-Speed über Typ (\(Format.kmh.format(Optional(ratedObs))))")
             diffs.append(DiffItem(
                 id: "diff.speed.rated",
                 title: "Nenngeschwindigkeit",
-                stockValue: ratedText,
+                stockValue: legalText,
                 observedValue: Format.kmh.format(Optional(ratedObs)),
                 severity: ratedObs >= profile.tuningClearKmh ? .erheblichAbweichend : .abweichend,
                 explanation: "Werkseitige Nenngeschwindigkeit laut Soll-Profil."
@@ -178,30 +179,22 @@ enum CustomFirmwareDiff {
             ))
         }
 
-        // --- Soft-Unlock nur über Tempo, nicht über Gänge ---
+        // --- Soft-Unlock: Peak/Session — nicht allein gespeichertes Limit (Doppelzählung) ---
         let threshold = SoftUnlockSettings.thresholdKmhSnapshot()
-        let unlockLimit = reading.speedLimitKmh ?? reading.speedMaxKmh
         let unlockPeak = reading.peakSpeedKmh
-        let tempoFromLimit = (unlockLimit ?? 0) >= threshold
         let tempoFromPeak = (unlockPeak ?? 0) >= threshold
-        let tempoUnlock = reading.hiddenTuningDetected == true || tempoFromLimit || tempoFromPeak
-        if tempoUnlock, tempoFromLimit || tempoFromPeak {
-            let evidenceKmh = max(unlockLimit ?? 0, unlockPeak ?? 0)
+        // Limit ≥ Schwelle wird bereits als speed.limit/diff.speed.limit gewertet — hier nur Peak.
+        if tempoFromPeak {
+            let evidenceKmh = unlockPeak ?? 0
             suspected = true
-            reasons.append(
-                tempoFromLimit
-                    ? "Tempo-Unlock Limit \(Format.kmh.format(unlockLimit))"
-                    : "Tempo-Unlock Trip-Peak \(Format.kmh.format(unlockPeak))"
-            )
+            reasons.append("Tempo-Unlock Trip-Peak \(Format.kmh.format(unlockPeak))")
             diffs.append(DiffItem(
                 id: "diff.softunlock",
-                title: "Soft-Unlock (Tempo)",
-                stockValue: "≤ \(Format.kmh.format(Optional(profile.ratedMaxKmh)))",
-                observedValue: tempoFromLimit
-                    ? "Limit \(Format.kmh.format(unlockLimit))"
-                    : "Trip-Peak \(Format.kmh.format(unlockPeak))",
+                title: "Soft-Unlock (Tempo / Peak)",
+                stockValue: "≤ \(Format.kmh.format(Optional(profile.stockInternalLimitKmh)))",
+                observedValue: "Trip-Peak \(Format.kmh.format(unlockPeak))",
                 severity: evidenceKmh >= profile.tuningClearKmh ? .erheblichAbweichend : .abweichend,
-                explanation: "Session-Unlock kann nach Panic verschwinden; gespeichertes Max-Limit oder Trip-Peak bleibt oft sichtbar."
+                explanation: "Peak über Schwelle — unabhängig vom gespeicherten Limit bewertet (keine Doppelzählung)."
             ))
         }
 
@@ -260,21 +253,21 @@ enum CustomFirmwareDiff {
         id: String,
         title: String,
         value: Double?,
-        rated: Double,
-        ratedText: String,
+        ceiling: Double,
+        ceilingText: String,
         profile: ScooterProfile,
         into diffs: inout [DiffItem],
         suspected: inout Bool,
         reasons: inout [String]
     ) {
-        guard let value, value > rated + 1 else { return }
+        guard let value, value > ceiling + 1 else { return }
         suspected = true
         let clear = value >= profile.tuningClearKmh
-        reasons.append("\(title) \(Format.kmh.format(Optional(value))) > Serie \(ratedText)")
+        reasons.append("\(title) \(Format.kmh.format(Optional(value))) > Serie \(ceilingText)")
         diffs.append(DiffItem(
             id: id,
             title: title,
-            stockValue: ratedText,
+            stockValue: ceilingText,
             observedValue: Format.kmh.format(Optional(value)),
             severity: clear ? .erheblichAbweichend : .abweichend,
             explanation: "Werkseitige Höchstgeschwindigkeit laut Soll-Profil (\(profile.shortLabel))."

@@ -18,6 +18,13 @@ final class PeakDisReportBugsTests: XCTestCase {
         XCTAssertEqual(RegisterScale.tripPeakKmh(0x140F) ?? -1, 20.0, accuracy: 0.01)
     }
 
+    func testTripPeakRejectsAmbiguous3643Pattern() {
+        // SC-20261130-4F93E7B5 / Peak-Bug: LE 0x4336 (Bytes 36 43) → früher still 67 km/h via High-Byte.
+        // Ohne Packed-Form (lo≈hi oder lo==0) kein gesicherter Peak.
+        XCTAssertNil(RegisterScale.tripPeakKmh(0x4336))
+        XCTAssertNil(RegisterScale.tripPeakKmh(0x3643))
+    }
+
     func testTripPeakWholeKmhNotMisreadAsTenths() {
         // Rohwert 25/45 = ganze km/h — nicht 2.5 / 4.5.
         XCTAssertEqual(RegisterScale.tripPeakKmh(25) ?? -1, 25.0, accuracy: 0.01)

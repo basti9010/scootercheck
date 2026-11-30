@@ -2,13 +2,18 @@ import Foundation
 
 // MARK: - Scooter Profile
 
-/// Marktvariante: DE/L1e-B 20 km/h vs. EU 25 km/h.
+/// Marktvariante: DE/L1e-B vs. EU 25 km/h vs. US.
+///
+/// **Wichtig:** `ratedMaxKmh` = typgenehmigte / rechtliche Bezugsgröße (Schild oft 20 km/h DE).
+/// `stockInternalLimitKmh` = werkseitiger interner Speed-Parameter (Ninebot DE oft 22 km/h).
+/// Manipulationsbewertung speicherter Limits nutzt die Serienreferenz, nicht pauschal die Typzahl.
 enum ScooterMarket: String, Codable, Sendable {
     case de20
     case eu25
     /// US-Max-G3 (SN 1CGC…), typ. bis ~23 mph ≈ 37 km/h.
     case us37
 
+    /// Typgenehmigung / bauartbedingte Höchstgeschwindigkeit (Schild / Recht).
     var ratedMaxKmh: Double {
         switch self {
         case .de20: return 20
@@ -17,17 +22,29 @@ enum ScooterMarket: String, Codable, Sendable {
         }
     }
 
-    var tuningSuspectKmh: Double {
+    /// Werkseitiges internes Max-Limit (gespeicherte Register), soweit für Ninebot-Familien bekannt.
+    /// DE: typisch 22 km/h in `vcu_g3_maxspd` — **kein** Manipulationsindiz allein.
+    var stockInternalLimitKmh: Double {
         switch self {
         case .de20: return 22
+        case .eu25: return 25
+        case .us37: return 37
+        }
+    }
+
+    /// Ab hier: verdächtig über Serien-Internlimit (nicht über Typ 20).
+    var tuningSuspectKmh: Double {
+        switch self {
+        case .de20: return 25
         case .eu25: return 27
         case .us37: return 40
         }
     }
 
+    /// Ab hier: technisch eindeutige Freigabe über Serie.
     var tuningClearKmh: Double {
         switch self {
-        case .de20: return 25
+        case .de20: return 28
         case .eu25: return 32
         case .us37: return 45
         }
@@ -171,6 +188,8 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     var ratedMaxKmh: Double { market.ratedMaxKmh }
+    /// Werkseitiges internes Speed-Limit (Manipulationsschwelle für gespeicherte Register).
+    var stockInternalLimitKmh: Double { market.stockInternalLimitKmh }
     var tuningSuspectKmh: Double { market.tuningSuspectKmh }
     var tuningClearKmh: Double { market.tuningClearKmh }
 

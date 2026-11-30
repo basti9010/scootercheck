@@ -518,14 +518,18 @@ enum EvidenceEngine {
     ) -> [EvidenceFact] {
         var facts: [EvidenceFact] = []
         let threshold = SoftUnlockSettings.thresholdKmhSnapshot()
-        let rated = profile.ratedMaxKmh
+        let stockCeiling = profile.stockInternalLimitKmh
         let region = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
         let custom = CustomFirmwareDiff.analyze(reading: reading, profile: profile)
         let limit = reading.speedLimitKmh ?? reading.speedMaxKmh
         let peak = reading.peakSpeedKmh
-        let sessionUnlock = reading.hiddenTuningDetected == true
-            || (limit ?? 0) >= threshold
-            || (peak ?? 0) >= threshold
+        // Session-Unlock: kein Doppelzählen des gespeicherten Limits (das ist speed.limit).
+        // Nur Peak über Schwelle oder verbleibendes Hidden-Flag ohne Limit-/Peak-Erklärung.
+        let peakTriggersSession = (peak ?? 0) >= threshold
+        let sessionUnlock = peakTriggersSession
+            || (reading.hiddenTuningDetected == true
+                && (limit ?? 0) < threshold
+                && (peak ?? 0) < threshold)
 
         if region == .us {
             let sn = reading.serialDisplay ?? reading.serialVcu ?? "—"
@@ -559,7 +563,8 @@ enum EvidenceEngine {
             ))
         }
 
-        if let limit, limit > rated + 1 {
+        // Manipulationsmarker nur über Serien-Internlimit — nicht Typ 20 vs. Serien-22.
+        if let limit, limit > stockCeiling + 1 {
             let overSuspect = limit > profile.tuningSuspectKmh
             let overClear = limit >= profile.tuningClearKmh
             facts.append(EvidenceFact(
@@ -570,19 +575,21 @@ enum EvidenceEngine {
                 rawValue: rawHex(forNames: ["vcu_g3_maxspd", "dis_limit", "vcu_g3_edmax"], in: reading)
                     ?? Format.kmh.format(Optional(limit)),
                 interpretedValue: Format.kmh.format(Optional(limit)),
-                expectedValue: "≤ \(Format.kmh.format(Optional(rated)))",
+                expectedValue: "≤ \(Format.kmh.format(Optional(stockCeiling))) (Serie; Typ \(Format.kmh.format(Optional(profile.ratedMaxKmh))))",
                 persistence: .persistent,
                 resetResistant: true,
                 confidence: overSuspect ? 0.95 : 0.88,
                 knowledgeSource: .referenceVehicle,
                 knownModMatchId: overClear
                     ? "speed.limit.over_clear"
-                    : (overSuspect ? "speed.limit.over_suspect" : "speed.limit.over_rated"),
+                    : (overSuspect ? "speed.limit.over_suspect" : "speed.limit.over_stock"),
                 knownStockMatch: false
             ))
         }
 
-        if let peak, peak > rated + 1 {
+        if let peak, peak > stockCeiling + 1 {
+            // Peak-Decode muss verifiziert sein — unsichere Peak-Werte (nil provenance) nicht stark gewichten.
+            let peakConfidence: Double = peak >= 80 ? 0.35 : 0.8
             facts.append(EvidenceFact(
                 markerID: "speed.peak",
                 title: "Trip-Spitze",
@@ -591,10 +598,10 @@ enum EvidenceEngine {
                 rawValue: rawHex(forNames: ["dis_trip_max", "tft_trip_max"], in: reading)
                     ?? Format.kmh.format(Optional(peak)),
                 interpretedValue: Format.kmh.format(Optional(peak)),
-                expectedValue: "≤ \(Format.kmh.format(Optional(rated)))",
+                expectedValue: "≤ \(Format.kmh.format(Optional(profile.ratedMaxKmh)))",
                 persistence: .semiPersistent,
                 resetResistant: false,
-                confidence: 0.8,
+                confidence: peakConfidence,
                 knowledgeSource: .heuristic,
                 knownModMatchId: peak >= profile.tuningClearKmh ? "speed.peak.over_clear" : "speed.peak.over_rated",
                 knownStockMatch: false
@@ -605,14 +612,16 @@ enum EvidenceEngine {
             facts.append(EvidenceFact(
                 markerID: "speed.session",
                 title: "Session-Unlock",
-                source: "VCU",
-                register: "Limit/Peak Session",
-                rawValue: rawHex(forNames: ["vcu_g3_maxspd", "dis_trip_max"], in: reading) ?? "session",
-                interpretedValue: "Session-Tempo ≥ \(Int(threshold)) km/h",
+                source: peakTriggersSession ? "DIS" : "VCU",
+                register: peakTriggersSession ? "rSigMaxSpeed / Peak" : "Session-Flag",
+                rawValue: rawHex(forNames: ["dis_trip_max", "tft_trip_max"], in: reading) ?? "session",
+                interpretedValue: peakTriggersSession
+                    ? "Trip-Peak ≥ \(Int(threshold)) km/h (nicht allein aus gespeichertem Limit)"
+                    : "Session-Hinweis ohne Persistenz-Limit",
                 expectedValue: "inaktiv nach Ausschalten",
                 persistence: .fleeting,
                 resetResistant: false,
-                confidence: 0.75,
+                confidence: peakTriggersSession ? 0.7 : 0.55,
                 knowledgeSource: .heuristic,
                 knownModMatchId: "speed.session.unlock",
                 knownStockMatch: nil
@@ -637,17 +646,19 @@ enum EvidenceEngine {
                 knownStockMatch: false
             ))
         case .suspected:
+            // Unbekannt im Katalog ≠ nachgewiesen manipuliert — besonders bei unsicherer Modellzuordnung.
+            let catalogThin = !StockFirmwareCatalog.analyze(reading: reading, profile: profile).hasCatalog
             facts.append(EvidenceFact(
                 markerID: "fw.unknown",
-                title: "Unbekannter Firmwarestand",
+                title: "Firmwareversion nicht zuverlässig zuordenbar",
                 source: "MCU/VCU",
                 register: "Versionsregister",
                 rawValue: fwRawCitation(reading),
                 interpretedValue: custom.summaryLine,
-                expectedValue: "Serienkatalog \(profile.shortLabel)",
+                expectedValue: "Serienkatalog \(profile.shortLabel) (falls vollständig)",
                 persistence: .persistent,
                 resetResistant: true,
-                confidence: 0.65,
+                confidence: catalogThin ? 0.35 : 0.55,
                 knowledgeSource: .heuristic,
                 knownModMatchId: nil,
                 knownStockMatch: false
@@ -722,10 +733,13 @@ enum EvidenceEngine {
             initial = profile.market == .de20 ? .indiz : .info
         case "speed.limit", "speed.peak":
             let value = readingSpeed(from: fact.interpretedValue)
-            if fact.markerID == "speed.limit", let v = value, v > profile.tuningSuspectKmh {
-                // Aktives gespeichertes Limit über Verdachtsschwelle (DE: >22 km/h) =
-                // technisch eindeutige Freigabe über Typ — nicht nur „Auffälligkeit“.
+            if fact.markerID == "speed.limit", let v = value, v >= profile.tuningSuspectKmh {
+                // Gespeichertes Limit ≥ Verdachtsschwelle (DE: ≥25 km/h Serien-Intern) =
+                // technisch eindeutige Freigabe — nicht Typ-20 vs. Serien-22.
                 initial = .starkerHinweis
+            } else if fact.markerID == "speed.peak", fact.confidence < 0.5 {
+                // Unsichere Peak-Dekodierung: keine starke Manipulationsklasse.
+                initial = .info
             } else if let v = value, v >= profile.tuningClearKmh {
                 initial = .indiz
             } else if fact.knownModMatchId?.contains("over_clear") == true
