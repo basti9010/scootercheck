@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings → Administration → Serverdiagnose (Admin only).
-/// Shows Server / TEA / Ghidra / Worker grades; refresh; admin selftest; local report export.
+/// Leichtgewichtiger Status vs. vollständige Funktionsdiagnose — Flags ≠ VERIFIED.
 struct FirmwareServerDiagnosticsView: View {
     @ObservedObject private var settings = AppSettings.shared
     @EnvironmentObject private var auth: AuthSessionStore
@@ -11,12 +11,15 @@ struct FirmwareServerDiagnosticsView: View {
     @State private var authOutcome: DiagnosticsAuthOutcome?
     @State private var lastSelftest: FirmwareDiagnosticsSelftest?
     @State private var isRefreshing = false
-    @State private var isStartingSelftest = false
+    @State private var isRunningFullDiagnostics = false
     @State private var banner: String?
     @State private var bannerIsError = false
     @State private var authHint: String?
     @State private var exportDocument = DiagnosticsJSONDocument(data: Data())
     @State private var showExporter = false
+    @State private var expandedComponent: FirmwareDiagnosticsComponent?
+    @State private var lastSuccessfulFunctionalTestAt: Date?
+    @State private var pollTask: Task<Void, Never>?
 
     private var clientSnapshot: FirmwareServerAnalysisClient {
         FirmwareServerAnalysisClient.fromAppSettings()
@@ -27,6 +30,26 @@ struct FirmwareServerDiagnosticsView: View {
         settings.isFirmwareDiagnosticsAdmin || (auth.isAdmin && auth.hasBearerToken)
     }
 
+    private var displayRows: [FirmwareDiagnosticsComponentStatus] {
+        if let selftestRows = lastSelftest?.components, !selftestRows.isEmpty,
+           isRunningFullDiagnostics || lastSelftest?.state == "completed" || lastSelftest?.overallGrade != nil {
+            // Prefer selftest component grades when a full run exists / is running.
+            let normalized = FirmwareDiagnosticsStatusMapper.normalizedComponents(
+                from: FirmwareDiagnosticsStatus(components: selftestRows)
+            )
+            // During early progress selftest may only have server — merge with status.
+            if normalized.contains(where: { $0.grade != .unknown }) {
+                return mergeRows(
+                    base: FirmwareDiagnosticsStatusMapper.normalizedComponents(from: status ?? FirmwareDiagnosticsStatus()),
+                    overlay: selftestRows
+                )
+            }
+        }
+        return FirmwareDiagnosticsStatusMapper.normalizedComponents(
+            from: status ?? FirmwareDiagnosticsStatus()
+        )
+    }
+
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
@@ -34,6 +57,9 @@ struct FirmwareServerDiagnosticsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.xxl) {
                     intro
+                    if isRunningFullDiagnostics {
+                        progressCard
+                    }
                     componentSection
                     actionsSection
                     lastSelftestSection
@@ -45,12 +71,12 @@ struct FirmwareServerDiagnosticsView: View {
                 .padding(.bottom, Theme.Space.xxl)
             }
         }
-        // Settings root hides the nav bar; restore system back only (kein zweiter Chevron).
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("Serverdiagnose")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
         .task { await refreshStatus(showBanner: false) }
+        .onDisappear { pollTask?.cancel() }
         .fileExporter(
             isPresented: $showExporter,
             document: exportDocument,
@@ -72,12 +98,12 @@ struct FirmwareServerDiagnosticsView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Status von Server, TEA, Ghidra und Worker. Flags allein sind nie VERIFIED — nur Selftest kann verifizieren.")
+            Text("Leichtgewichtiger Status aus Flags. Grün nur nach bestandenem Funktionstest — Installation oder /health allein reichen nicht.")
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let overall = status?.overallGrade {
+            if let overall = lastSelftest?.overallGrade ?? status?.overallGrade {
                 gradeBadge(overall, label: "Gesamt")
             }
 
@@ -87,7 +113,6 @@ struct FirmwareServerDiagnosticsView: View {
                     .foregroundStyle(
                         authOutcome == .diagnosticsAuthorized ? Theme.accent : Theme.warn
                     )
-                    .accessibilityLabel("Diagnose-Auth: \(authOutcome.rawValue)")
             }
 
             if let authHint {
@@ -95,6 +120,17 @@ struct FirmwareServerDiagnosticsView: View {
                     .font(Theme.caption)
                     .foregroundStyle(Theme.warn)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let lastSuccessfulFunctionalTestAt {
+                Text("Letzter erfolgreicher Funktionstest: \(Self.dateFormatter.string(from: lastSuccessfulFunctionalTestAt))")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                if isStale(lastSuccessfulFunctionalTestAt) {
+                    Text("Testergebnis veraltet — erneut vollständige Diagnose starten.")
+                        .font(Theme.meta.weight(.semibold))
+                        .foregroundStyle(Theme.hintOrange)
+                }
             }
 
             if let banner {
@@ -106,16 +142,40 @@ struct FirmwareServerDiagnosticsView: View {
         }
     }
 
+    private var progressCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text("Prüfung läuft")
+                .font(Theme.sectionTitle)
+                .foregroundStyle(Theme.textPrimary)
+            if let phase = lastSelftest?.phase ?? lastSelftest?.message {
+                Text(phase)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ProgressView(value: Double(lastSelftest?.progressPercent ?? 0), total: 100)
+                .tint(Theme.accent)
+            Text("\(lastSelftest?.progressPercent ?? 0) %")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+        }
+        .padding(Theme.Space.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+        )
+    }
+
     private var componentSection: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Text("Komponenten")
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            let rows = FirmwareDiagnosticsStatusMapper.normalizedComponents(
-                from: status ?? FirmwareDiagnosticsStatus()
-            )
-            ForEach(rows) { row in
+            ForEach(displayRows) { row in
                 componentRow(row)
             }
         }
@@ -127,25 +187,27 @@ struct FirmwareServerDiagnosticsView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            ScootPrimaryButton(
+            ScootSecondaryButton(
                 title: isRefreshing ? "Aktualisiere…" : "Status aktualisieren",
-                systemImage: "arrow.clockwise",
-                enabled: !(isRefreshing || isStartingSelftest),
-                busy: isRefreshing
+                systemImage: "arrow.clockwise"
             ) {
                 Task { await refreshStatus(showBanner: true) }
             }
+            .disabled(isRefreshing || isRunningFullDiagnostics)
 
             if isAdmin {
-                ScootSecondaryButton(
-                    title: isStartingSelftest ? "Selftest läuft…" : "Selftest starten",
-                    systemImage: "stethoscope"
+                ScootPrimaryButton(
+                    title: isRunningFullDiagnostics
+                        ? "Diagnose läuft…"
+                        : "Vollständige Serverdiagnose starten",
+                    systemImage: "stethoscope",
+                    enabled: !(isRefreshing || isRunningFullDiagnostics),
+                    busy: isRunningFullDiagnostics
                 ) {
-                    Task { await startSelftest() }
+                    Task { await startFullDiagnostics() }
                 }
-                .disabled(isRefreshing || isStartingSelftest)
             } else {
-                Text("Selftest nicht verfügbar — Admin-Anmeldung oder ADMIN_API_Token in den Einstellungen erforderlich. Keine Client-Umgehung.")
+                Text("Vollständige Diagnose nur mit Admin-Anmeldung oder ADMIN_API_Token. Keine Client-Umgehung.")
                     .font(Theme.meta)
                     .foregroundStyle(Theme.warn)
                     .fixedSize(horizontal: false, vertical: true)
@@ -155,7 +217,7 @@ struct FirmwareServerDiagnosticsView: View {
 
     private var lastSelftestSection: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Letzter Selftest")
+            Text("Letzter Funktionstest")
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
@@ -168,7 +230,7 @@ struct FirmwareServerDiagnosticsView: View {
                             Text("Note")
                                 .font(Theme.caption)
                                 .foregroundStyle(Theme.textMuted)
-                                .frame(width: 88, alignment: .leading)
+                                .frame(width: 96, alignment: .leading)
                             gradeBadge(grade)
                         }
                     }
@@ -194,7 +256,7 @@ struct FirmwareServerDiagnosticsView: View {
                         .stroke(Theme.border, lineWidth: Theme.Control.hairline)
                 )
             } else if isAdmin {
-                Text("Noch kein Selftest geladen. Status aktualisieren oder Selftest starten.")
+                Text("Noch kein Funktionstest. „Vollständige Serverdiagnose starten“ ausführen.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -202,7 +264,6 @@ struct FirmwareServerDiagnosticsView: View {
                 Text("Selftest-Historie nur mit Admin-Berechtigung.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -213,10 +274,9 @@ struct FirmwareServerDiagnosticsView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Text("Lokaler JSON-Export der angezeigten Statusdaten. Kein serverseitiger Diagnosebericht.")
+            Text("Lokaler JSON-Export. Keine Tokens, Secrets oder Serverpfade.")
                 .font(Theme.meta)
                 .foregroundStyle(Theme.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
 
             ScootSecondaryButton(
                 title: "Lokalen Status exportieren",
@@ -229,7 +289,7 @@ struct FirmwareServerDiagnosticsView: View {
     }
 
     private var footnote: some View {
-        Text("Kein Shell-API, kein Env-Dump, keine Keys. Diagnose-Routen `/v1/diagnostics/*` sind Admin-only. HTTP 401/403 bedeuten Authentifizierung — nicht zwingend Serverausfall.")
+        Text("Kein Shell-API, kein Env-Dump, keine Keys. `/v1/diagnostics/*` Admin-only. 401/403 = Auth, nicht zwingend Ausfall. Ghidra on-demand; Worker-Idle ≠ Fehler.")
             .font(Theme.meta)
             .foregroundStyle(Theme.textMuted)
             .fixedSize(horizontal: false, vertical: true)
@@ -238,24 +298,51 @@ struct FirmwareServerDiagnosticsView: View {
     // MARK: - Rows
 
     private func componentRow(_ row: FirmwareDiagnosticsComponentStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(row.component.labelDE)
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: Theme.Space.sm)
-                gradeBadge(row.grade)
+        let expanded = expandedComponent == row.component
+        return VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(Theme.Motion.reduced) {
+                    expandedComponent = expanded ? nil : row.component
+                }
+            } label: {
+                HStack(alignment: .center, spacing: Theme.Space.md) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.component.labelDE)
+                            .font(Theme.cardTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(row.grade.installationCaptionDE)
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.textMuted)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: Theme.Space.sm)
+                    gradeBadge(row.grade)
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                }
             }
-            if let checked = status?.checkedAt {
-                Text("Letzte Prüfung: \(checked.formatted(date: .abbreviated, time: .shortened))")
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-            }
-            if let detail = row.detail, !detail.isEmpty {
-                Text(detail)
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.plain)
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 4) {
+                    metaLine("Status", row.grade.labelDE)
+                    metaLine("Installation", installationLabel(row))
+                    metaLine("Funktionstest", functionalLabel(row))
+                    if let runtime = row.runtimeSec {
+                        metaLine("Laufzeit", String(format: "%.2f s", runtime))
+                    }
+                    if let checked = status?.checkedAt ?? lastSelftest?.finishedAt ?? lastSelftest?.startedAt {
+                        metaLine("Letzte Prüfung", Self.dateFormatter.string(from: checked))
+                    }
+                    if let detail = row.detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 4)
             }
         }
         .padding(.horizontal, Theme.Space.cardPadding)
@@ -265,7 +352,7 @@ struct FirmwareServerDiagnosticsView: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                .stroke(row.grade.color.opacity(0.35), lineWidth: Theme.Control.hairline)
+                .stroke(row.grade.color.opacity(0.4), lineWidth: Theme.Control.hairline)
         )
         .accessibilityElement(children: .combine)
     }
@@ -277,16 +364,16 @@ struct FirmwareServerDiagnosticsView: View {
                     .font(Theme.meta)
                     .foregroundStyle(Theme.textMuted)
             }
-            Text(grade.token)
-                .font(Theme.badgeFont)
-                .foregroundStyle(Theme.ink)
+            Circle()
+                .fill(grade.color)
+                .frame(width: 8, height: 8)
+            Text(grade.labelDE)
+                .font(Theme.meta.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(grade.color)
+                .background(grade.color.opacity(0.18))
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            Text(grade.labelDE)
-                .font(Theme.meta)
-                .foregroundStyle(Theme.textSecondary)
         }
         .accessibilityLabel("\(label ?? "Note"): \(grade.labelDE)")
     }
@@ -296,13 +383,55 @@ struct FirmwareServerDiagnosticsView: View {
             Text(title)
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textMuted)
-                .frame(width: 88, alignment: .leading)
+                .frame(width: 96, alignment: .leading)
             Text(value)
-                .font(.system(.caption, design: .monospaced))
+                .font(Theme.caption)
                 .foregroundStyle(Theme.textPrimary)
-                .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func installationLabel(_ row: FirmwareDiagnosticsComponentStatus) -> String {
+        if let installation = row.installation {
+            switch installation {
+            case "detected": return "Erkannt"
+            case "missing": return "Nicht gefunden"
+            default: return installation
+            }
+        }
+        return row.grade.installationCaptionDE
+    }
+
+    private func functionalLabel(_ row: FirmwareDiagnosticsComponentStatus) -> String {
+        switch row.functionalTest {
+        case "passed": return "Erfolgreich"
+        case "failed": return "Fehlgeschlagen"
+        case "ready_only": return "Nur Bereitschaft (kein Funktionstest)"
+        case "not_run": return "Nicht durchgeführt"
+        default:
+            if row.grade == .verified || row.grade == .endToEndVerified {
+                return "Erfolgreich"
+            }
+            if row.grade == .unknown {
+                return "Nicht durchgeführt"
+            }
+            return "Nicht als Funktionstest gewertet"
+        }
+    }
+
+    private func mergeRows(
+        base: [FirmwareDiagnosticsComponentStatus],
+        overlay: [FirmwareDiagnosticsComponentStatus]
+    ) -> [FirmwareDiagnosticsComponentStatus] {
+        FirmwareDiagnosticsComponent.allCases.map { comp in
+            overlay.first(where: { $0.component == comp })
+                ?? base.first(where: { $0.component == comp })
+                ?? FirmwareDiagnosticsComponentStatus(component: comp, grade: .unknown)
+        }
+    }
+
+    private func isStale(_ date: Date) -> Bool {
+        Date().timeIntervalSince(date) > 24 * 60 * 60
     }
 
     // MARK: - Actions
@@ -317,12 +446,11 @@ struct FirmwareServerDiagnosticsView: View {
             let detailed = try await client.diagnosticsStatusDetailed()
             status = detailed.status
             authOutcome = detailed.auth
-            // /health-Erreichbarkeit ≠ autorisierte Diagnose
             if detailed.auth != .diagnosticsAuthorized {
                 authHint = detailed.status.message
             }
             if showBanner {
-                banner = detailed.status.message ?? "Status aktualisiert."
+                banner = detailed.status.message ?? "Status aktualisiert (Flags, kein Funktionstest)."
                 bannerIsError = detailed.auth == .diagnosticsForbidden
                     || detailed.auth == .serverUnreachable
             }
@@ -342,37 +470,81 @@ struct FirmwareServerDiagnosticsView: View {
 
         guard isAdmin, authOutcome == .diagnosticsAuthorized else { return }
         do {
-            lastSelftest = try await client.diagnosticsLastSelftest()
+            if let latest = try await client.diagnosticsLastSelftest() {
+                lastSelftest = latest
+                rememberSuccessfulTest(latest)
+            }
         } catch FirmwareServerAnalysisError.routeNotAvailable {
-            // Expected until routes wired.
+            // Expected until routes wired on older deploys.
         } catch FirmwareServerAnalysisError.adminRequired {
             authHint = "Selftest-Historie erfordert Admin-Rechte."
         } catch {
-            if banner == nil {
-                banner = error.localizedDescription
-                bannerIsError = true
-            }
+            // Non-fatal for status refresh.
         }
     }
 
     @MainActor
-    private func startSelftest() async {
+    private func startFullDiagnostics() async {
         guard isAdmin else {
-            banner = "Selftest nur mit Admin-Berechtigung."
+            banner = "Vollständige Diagnose nur mit Admin-Berechtigung."
             bannerIsError = true
             return
         }
-        isStartingSelftest = true
-        defer { isStartingSelftest = false }
+        pollTask?.cancel()
+        isRunningFullDiagnostics = true
+        banner = nil
         let client = clientSnapshot
         do {
             let started = try await client.diagnosticsStartSelftest()
             lastSelftest = started
-            banner = "Selftest gestartet · \(started.id)"
+            banner = "Vollständige Serverdiagnose gestartet."
             bannerIsError = false
+            pollTask = Task { await pollSelftest(jobId: started.id) }
         } catch {
+            isRunningFullDiagnostics = false
             banner = error.localizedDescription
             bannerIsError = true
+        }
+    }
+
+    @MainActor
+    private func pollSelftest(jobId: String) async {
+        let client = clientSnapshot
+        defer { isRunningFullDiagnostics = false }
+        for _ in 0..<180 {
+            if Task.isCancelled { return }
+            do {
+                let snap = try await client.diagnosticsSelftest(jobId: jobId)
+                lastSelftest = snap
+                let state = (snap.state ?? "").lowercased()
+                if state == "completed" || state == "failed" || state == "refused" {
+                    rememberSuccessfulTest(snap)
+                    banner = state == "completed"
+                        ? "Vollständige Serverdiagnose abgeschlossen."
+                        : (snap.message ?? "Diagnose beendet mit Status \(state).")
+                    bannerIsError = state != "completed"
+                    // Refresh light status afterwards (does not overwrite VERIFIED from selftest display).
+                    await refreshStatus(showBanner: false)
+                    return
+                }
+            } catch {
+                banner = error.localizedDescription
+                bannerIsError = true
+                return
+            }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        banner = "Diagnose-Timeout beim Warten auf Ergebnis — bitte Status prüfen."
+        bannerIsError = true
+    }
+
+    private func rememberSuccessfulTest(_ selftest: FirmwareDiagnosticsSelftest) {
+        let grade = selftest.overallGrade
+        let anyVerified = selftest.components.contains {
+            $0.grade == .verified || $0.grade == .endToEndVerified || $0.functionalTest == "passed"
+        }
+        if grade == .verified || grade == .endToEndVerified || anyVerified {
+            lastSuccessfulFunctionalTestAt = selftest.finishedAt ?? selftest.startedAt ?? Date()
         }
     }
 

@@ -460,7 +460,7 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
         return .serverUnreachable
     }
 
-    /// Start synthetic TEA/Ghidra selftest — admin only.
+    /// Start full functional selftest (async on server) — admin only.
     func diagnosticsStartSelftest() async throws -> FirmwareDiagnosticsSelftest {
         guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
         guard isDiagnosticsAdmin else { throw FirmwareServerAnalysisError.adminRequired }
@@ -473,6 +473,17 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
         } catch FirmwareServerAnalysisError.httpStatus(let code, let body) where code == 404 {
             throw FirmwareServerAnalysisError.routeNotAvailable("POST /v1/diagnostics/selftest — \(body)")
         }
+    }
+
+    /// Poll one selftest job by id.
+    func diagnosticsSelftest(jobId: String) async throws -> FirmwareDiagnosticsSelftest {
+        guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
+        guard isDiagnosticsAdmin else { throw FirmwareServerAnalysisError.adminRequired }
+        let endpoint = baseURL
+            .appendingPathComponent("v1/diagnostics/selftest")
+            .appendingPathComponent(jobId)
+        let data = try await diagnosticsGET(endpoint, requireAdmin: true)
+        return try decode(FirmwareDiagnosticsSelftest.self, from: data)
     }
 
     /// Last completed / in-flight selftest summary — admin preferred; 404 → nil-friendly error.

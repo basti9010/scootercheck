@@ -15,6 +15,7 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
     case unknown = "UNKNOWN"
     case notConfigured = "NOT_CONFIGURED"
     case routeMissing = "ROUTE_MISSING"
+    case degraded = "DEGRADED"
 
     /// Parse wire / JSON strings; unknown tokens → `.unknown`.
     static func parse(_ raw: String?) -> FirmwareDiagnosticsGrade {
@@ -33,6 +34,8 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
             return .notConfigured
         case "ROUTE_MISSING", "ROUTEMISSING", "NOT_FOUND", "404":
             return .routeMissing
+        case "DEGRADED", "LIMITED", "PARTIAL":
+            return .degraded
         case "UNKNOWN", "UNAVAILABLE", "NOT_ASSESSED", "NOT_CHECKED", "":
             return .unknown
         default: return .unknown
@@ -43,32 +46,61 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
 
     var labelDE: String {
         switch self {
-        case .configured: return "Installation erkannt"
-        case .available: return "Funktionsfähig"
-        case .verified: return "Funktionstest erfolgreich"
-        case .endToEndVerified: return "E2E verifiziert"
+        // Blau — Installation/Konfiguration erkannt, KEIN Funktionstest
+        case .configured: return "Bereit"
+        case .available: return "Bereit"
+        // Grün — nur nach bestandenem Funktionstest
+        case .verified: return "Funktionsfähig"
+        case .endToEndVerified: return "Funktionsfähig"
         case .failed: return "Fehler"
+        // Gelb — nicht geprüft
         case .unknown: return "Nicht geprüft"
+        // Orange — eingeschränkt
+        case .degraded: return "Eingeschränkt"
         case .notConfigured: return "Nicht konfiguriert"
+        // Grau — nicht erreichbar
         case .routeMissing: return "Nicht erreichbar"
         }
     }
 
-    /// UI color for status badges (Theme-aligned).
+    /// Semantic UI colors (spec): green=functional, blue=ready, yellow=unchecked,
+    /// orange=limited, red=error, grey=unreachable. Never green without VERIFIED.
     var color: Color {
         switch self {
         case .endToEndVerified, .verified:
-            return Theme.accent
-        case .available:
-            return Color(red: 0.45, green: 0.78, blue: 0.55)
-        case .configured:
+            return Color(red: 0.32, green: 0.78, blue: 0.48)
+        case .configured, .available:
+            return Color(red: 0.35, green: 0.62, blue: 0.92)
+        case .unknown:
             return Theme.warn
+        case .degraded, .notConfigured:
+            return Theme.hintOrange
         case .failed:
             return Theme.danger
-        case .notConfigured, .routeMissing:
-            return Theme.hintOrange
-        case .unknown:
+        case .routeMissing:
             return Theme.textMuted
+        }
+    }
+
+    /// Short installation/config caption for diagnostics rows.
+    var installationCaptionDE: String {
+        switch self {
+        case .verified, .endToEndVerified:
+            return "Funktionstest erfolgreich"
+        case .available:
+            return "Dienst erreichbar / Installation erkannt"
+        case .configured:
+            return "Konfiguration vorhanden"
+        case .degraded:
+            return "Eingeschränkte Funktionsfähigkeit"
+        case .notConfigured:
+            return "Nicht konfiguriert"
+        case .failed:
+            return "Fehler"
+        case .routeMissing:
+            return "Nicht erreichbar"
+        case .unknown:
+            return "Funktionstest nicht durchgeführt"
         }
     }
 }
@@ -125,19 +157,30 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
     var component: FirmwareDiagnosticsComponent
     var grade: FirmwareDiagnosticsGrade
     var detail: String?
+    /// `passed` | `failed` | `not_run` | `ready_only` (wire from full selftest).
+    var functionalTest: String?
+    var runtimeSec: Double?
+    var installation: String?
 
     enum CodingKeys: String, CodingKey {
         case component, grade, detail, status, name, id, label
+        case functionalTest, runtimeSec, installation
     }
 
     init(
         component: FirmwareDiagnosticsComponent,
         grade: FirmwareDiagnosticsGrade,
-        detail: String? = nil
+        detail: String? = nil,
+        functionalTest: String? = nil,
+        runtimeSec: Double? = nil,
+        installation: String? = nil
     ) {
         self.component = component
         self.grade = grade
         self.detail = detail
+        self.functionalTest = functionalTest
+        self.runtimeSec = runtimeSec
+        self.installation = installation
     }
 
     init(from decoder: Decoder) throws {
@@ -155,6 +198,9 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
             ?? c.decodeIfPresent(String.self, forKey: .status)
         grade = FirmwareDiagnosticsGrade.parse(gradeRaw)
         detail = try c.decodeIfPresent(String.self, forKey: .detail)
+        functionalTest = try c.decodeIfPresent(String.self, forKey: .functionalTest)
+        runtimeSec = try c.decodeIfPresent(Double.self, forKey: .runtimeSec)
+        installation = try c.decodeIfPresent(String.self, forKey: .installation)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -162,6 +208,9 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
         try c.encode(component.rawValue, forKey: .component)
         try c.encode(grade.rawValue, forKey: .grade)
         try c.encodeIfPresent(detail, forKey: .detail)
+        try c.encodeIfPresent(functionalTest, forKey: .functionalTest)
+        try c.encodeIfPresent(runtimeSec, forKey: .runtimeSec)
+        try c.encodeIfPresent(installation, forKey: .installation)
     }
 
     private static func mapAlias(_ raw: String) -> FirmwareDiagnosticsComponent {
@@ -307,10 +356,13 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
     var components: [FirmwareDiagnosticsComponentStatus]
     var message: String?
     var syntheticOnly: Bool?
+    var progressPercent: Int?
+    var phase: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, selftestId, state, status, startedAt, finishedAt
+        case id, selftestId, jobId, state, status, startedAt, finishedAt
         case overallGrade, components, message, syntheticOnly
+        case progressPercent, phase, result
     }
 
     init(
@@ -321,7 +373,9 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         overallGrade: FirmwareDiagnosticsGrade? = nil,
         components: [FirmwareDiagnosticsComponentStatus] = [],
         message: String? = nil,
-        syntheticOnly: Bool? = true
+        syntheticOnly: Bool? = true,
+        progressPercent: Int? = nil,
+        phase: String? = nil
     ) {
         self.id = id
         self.state = state
@@ -331,25 +385,44 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         self.components = components
         self.message = message
         self.syntheticOnly = syntheticOnly
+        self.progressPercent = progressPercent
+        self.phase = phase
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id)
             ?? c.decodeIfPresent(String.self, forKey: .selftestId)
+            ?? c.decodeIfPresent(String.self, forKey: .jobId)
             ?? UUID().uuidString
         state = try c.decodeIfPresent(String.self, forKey: .state)
             ?? c.decodeIfPresent(String.self, forKey: .status)
-        startedAt = try c.decodeIfPresent(Date.self, forKey: .startedAt)
-        finishedAt = try c.decodeIfPresent(Date.self, forKey: .finishedAt)
+        if let dated = try? c.decode(Date.self, forKey: .startedAt) {
+            startedAt = dated
+        } else {
+            startedAt = Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .startedAt))
+        }
+        if let dated = try? c.decode(Date.self, forKey: .finishedAt) {
+            finishedAt = dated
+        } else {
+            finishedAt = Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .finishedAt))
+        }
         if let g = try c.decodeIfPresent(String.self, forKey: .overallGrade) {
             overallGrade = FirmwareDiagnosticsGrade.parse(g)
         } else {
             overallGrade = nil
         }
-        components = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        var comps = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        if comps.isEmpty,
+           let result = try c.decodeIfPresent(SelftestResultEnvelope.self, forKey: .result) {
+            comps = result.components
+            if overallGrade == nil { overallGrade = result.overallGrade }
+        }
+        components = comps
         message = try c.decodeIfPresent(String.self, forKey: .message)
         syntheticOnly = try c.decodeIfPresent(Bool.self, forKey: .syntheticOnly)
+        progressPercent = try c.decodeIfPresent(Int.self, forKey: .progressPercent)
+        phase = try c.decodeIfPresent(String.self, forKey: .phase)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -362,6 +435,34 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         try c.encode(components, forKey: .components)
         try c.encodeIfPresent(message, forKey: .message)
         try c.encodeIfPresent(syntheticOnly, forKey: .syntheticOnly)
+        try c.encodeIfPresent(progressPercent, forKey: .progressPercent)
+        try c.encodeIfPresent(phase, forKey: .phase)
+    }
+
+    private static func parseFlexibleDate(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = iso.date(from: raw) { return d }
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw)
+    }
+}
+
+private struct SelftestResultEnvelope: Decodable {
+    var components: [FirmwareDiagnosticsComponentStatus]
+    var overallGrade: FirmwareDiagnosticsGrade?
+
+    enum CodingKeys: String, CodingKey { case components, overallGrade }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        components = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        if let g = try c.decodeIfPresent(String.self, forKey: .overallGrade) {
+            overallGrade = FirmwareDiagnosticsGrade.parse(g)
+        } else {
+            overallGrade = nil
+        }
     }
 }
 
@@ -369,7 +470,7 @@ struct FirmwareDiagnosticsSelftestStartResponse: Equatable, Codable, Sendable {
     var selftest: FirmwareDiagnosticsSelftest?
 
     enum CodingKeys: String, CodingKey {
-        case selftest, id, selftestId, state, message
+        case selftest, id, selftestId, jobId, state, message, progressPercent, phase
     }
 
     init(selftest: FirmwareDiagnosticsSelftest?) {
@@ -381,11 +482,14 @@ struct FirmwareDiagnosticsSelftestStartResponse: Equatable, Codable, Sendable {
         if let nested = try c.decodeIfPresent(FirmwareDiagnosticsSelftest.self, forKey: .selftest) {
             selftest = nested
         } else if let id = try c.decodeIfPresent(String.self, forKey: .id)
-            ?? c.decodeIfPresent(String.self, forKey: .selftestId) {
+            ?? c.decodeIfPresent(String.self, forKey: .selftestId)
+            ?? c.decodeIfPresent(String.self, forKey: .jobId) {
             selftest = FirmwareDiagnosticsSelftest(
                 id: id,
                 state: try c.decodeIfPresent(String.self, forKey: .state),
-                message: try c.decodeIfPresent(String.self, forKey: .message)
+                message: try c.decodeIfPresent(String.self, forKey: .message),
+                progressPercent: try c.decodeIfPresent(Int.self, forKey: .progressPercent),
+                phase: try c.decodeIfPresent(String.self, forKey: .phase)
             )
         } else {
             selftest = nil

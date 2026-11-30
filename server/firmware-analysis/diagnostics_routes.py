@@ -94,46 +94,119 @@ def enforce_diagnostics_admin(auth: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> None:
-    """Existence-level selftest. TEA/Ghidra VERIFIED probes belong to Agents B/C.
+def _component_rows_from_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Map selftest steps → primary UI component rows (server/tea/ghidra/worker)."""
+    by_id = {str(s.get("id") or ""): s for s in steps}
+    rows: list[dict[str, Any]] = []
+    mapping = (
+        ("status_snapshot", "server"),
+        ("tea", "tea"),
+        ("ghidra", "ghidra"),
+        ("workers", "worker"),
+    )
+    for step_id, component in mapping:
+        step = by_id.get(step_id)
+        if not step:
+            continue
+        rows.append(
+            {
+                "id": component,
+                "component": component,
+                "grade": step.get("grade") or "UNKNOWN",
+                "detail": step.get("detail") or "",
+                "runtimeSec": step.get("runtimeSec"),
+                "functionalTest": step.get("functionalTest"),
+                "installation": step.get("installation"),
+            }
+        )
+    return rows
 
-    Optional hooks (lazy import) when diagnostics_tea / diagnostics_ghidra exist:
-      try: from diagnostics_tea import run_tea_selftest
-      try: from diagnostics_ghidra import run_ghidra_selftest
+
+def _overall_from_steps(steps: list[dict[str, Any]]) -> str:
+    grades = [str(s.get("grade") or "UNKNOWN") for s in steps if s.get("id") in ("tea", "ghidra", "workers")]
+    if not grades:
+        return "UNKNOWN"
+    if any(g == "FAILED" for g in grades):
+        return "FAILED"
+    if any(g == "DEGRADED" for g in grades):
+        return "DEGRADED"
+    if all(g == "VERIFIED" for g in grades):
+        return "VERIFIED"
+    if any(g == "VERIFIED" for g in grades) and any(g in ("AVAILABLE", "CONFIGURED") for g in grades):
+        return "DEGRADED"
+    if all(g in ("AVAILABLE", "CONFIGURED", "VERIFIED") for g in grades):
+        return "AVAILABLE"
+    return "UNKNOWN"
+
+
+def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> None:
+    """Full admin selftest: status snapshot + TEA/Ghidra/Worker functional probes.
+
+    Flags alone never become VERIFIED. Worker health alone never becomes VERIFIED.
+    Ghidra may take up to DEFAULT_TIMEOUT — job progress is updated between phases.
     """
     global _ACTIVE_SELFTEST_ID
     job_id = job["jobId"]
     steps: list[dict[str, Any]] = []
     try:
         job["state"] = "running"
-        job["progressPercent"] = 10
-        job["message"] = "assembling status probes"
+        job["progressPercent"] = 5
+        job["message"] = "Phase: Status-Snapshot"
+        job["phase"] = "status"
         job["updatedAt"] = _utc_now_iso()
+        job["startedAt"] = job.get("startedAt") or _utc_now_iso()
 
         status = assemble_diagnostics_status()
         steps.append(
             {
                 "id": "status_snapshot",
-                "grade": "AVAILABLE",
-                "ok": True,
-                "components": len(status.components),
+                "grade": "AVAILABLE" if status.ok else "FAILED",
+                "ok": bool(status.ok),
+                "detail": f"{len(status.components)} Komponenten (Flags ≠ Funktionstest)",
+                "functionalTest": "not_run",
+                "installation": "detected" if status.ok else "unknown",
             }
         )
-        job["progressPercent"] = 40
+        job["progressPercent"] = 15
+        job["result"] = {"steps": steps, "components": _component_rows_from_steps(steps)}
+        job["updatedAt"] = _utc_now_iso()
 
         if body.includeTea:
+            job["message"] = "Phase: NinebotTEA-Funktionstest"
+            job["phase"] = "tea"
+            job["updatedAt"] = _utc_now_iso()
             tea = next((c for c in status.components if c.id == "decrypt"), None)
             try:
                 from diagnostics_tea import diagnose_tea
 
-                tea_result = diagnose_tea()
+                tea_started = datetime.now(timezone.utc)
+                tea_result = diagnose_tea(run_probe=True)
+                tea_runtime = (
+                    datetime.now(timezone.utc) - tea_started
+                ).total_seconds()
                 grade = str(tea_result.get("grade") or "UNKNOWN")
+                # AVAILABLE from path alone is readiness — not a green functional pass.
+                functional = "passed" if grade == "VERIFIED" else (
+                    "failed" if grade == "FAILED" else "not_run" if grade == "UNKNOWN" else "ready_only"
+                )
                 steps.append(
                     {
                         "id": "tea",
                         "grade": grade,
-                        "ok": grade in ("AVAILABLE", "VERIFIED"),
-                        "detail": tea_result.get("summary") or tea_result.get("notes"),
+                        "ok": grade in ("AVAILABLE", "CONFIGURED", "VERIFIED", "DEGRADED"),
+                        "detail": tea_result.get("summary")
+                        or tea_result.get("notes")
+                        or tea_result.get("detail"),
+                        "runtimeSec": round(tea_runtime, 3),
+                        "functionalTest": functional,
+                        "installation": "detected"
+                        if grade in ("CONFIGURED", "AVAILABLE", "VERIFIED", "DEGRADED")
+                        else "missing",
+                        "meta": {
+                            k: tea_result.get(k)
+                            for k in ("wrapper", "probe", "version")
+                            if tea_result.get(k) is not None
+                        },
                     }
                 )
             except Exception as tea_exc:
@@ -143,16 +216,25 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                         "grade": tea.grade.value if tea else "FAILED",
                         "ok": False,
                         "detail": f"tea diagnose error: {type(tea_exc).__name__}",
+                        "functionalTest": "failed",
+                        "installation": "unknown",
                     }
                 )
-            job["progressPercent"] = 60
+            job["progressPercent"] = 40
+            job["result"] = {"steps": steps, "components": _component_rows_from_steps(steps)}
+            job["updatedAt"] = _utc_now_iso()
 
         if body.includeGhidra:
+            job["message"] = "Phase: Ghidra-Headless-Funktionstest (synthetische Fixture)"
+            job["phase"] = "ghidra"
+            job["updatedAt"] = _utc_now_iso()
             ghidra = next((c for c in status.components if c.id == "ghidra"), None)
             try:
                 from diagnostics_ghidra import run_ghidra_diagnostics_selftest
 
+                g_started = datetime.now(timezone.utc)
                 g_result = run_ghidra_diagnostics_selftest()
+                g_runtime = (datetime.now(timezone.utc) - g_started).total_seconds()
                 g_grades = g_result.get("grades") if isinstance(g_result.get("grades"), dict) else {}
                 grade = str(
                     (g_grades or {}).get("overall")
@@ -160,17 +242,29 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                     or g_result.get("grade")
                     or "UNKNOWN"
                 )
+                verified = grade == "VERIFIED" or bool((g_grades or {}).get("verified"))
+                functional = "passed" if verified else (
+                    "failed" if grade == "FAILED" else "ready_only" if grade in ("AVAILABLE", "CONFIGURED") else "not_run"
+                )
                 steps.append(
                     {
                         "id": "ghidra",
                         "grade": grade,
-                        "ok": grade == "VERIFIED" or bool((g_grades or {}).get("verified")),
+                        "ok": grade in ("AVAILABLE", "CONFIGURED", "VERIFIED", "DEGRADED"),
                         "detail": g_result.get("exactMissingCause")
                         or g_result.get("overallCode")
-                        or g_result.get("reason"),
+                        or g_result.get("reason")
+                        or g_result.get("summary"),
+                        "runtimeSec": round(g_runtime, 3),
+                        "functionalTest": functional,
+                        "installation": "detected"
+                        if grade in ("CONFIGURED", "AVAILABLE", "VERIFIED", "DEGRADED")
+                        else "missing",
                         "executionVerified": bool(
-                            g_result.get("executed") and (g_grades or {}).get("verified")
+                            g_result.get("executed") and verified
                         ),
+                        # On-demand process: idle/absent process is not itself a failure.
+                        "onDemand": True,
                     }
                 )
             except Exception as g_exc:
@@ -180,36 +274,85 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                         "grade": ghidra.grade.value if ghidra else "FAILED",
                         "ok": False,
                         "detail": f"ghidra selftest error: {type(g_exc).__name__}",
+                        "functionalTest": "failed",
+                        "installation": "unknown",
+                        "onDemand": True,
                     }
                 )
-            job["progressPercent"] = 80
+            job["progressPercent"] = 75
+            job["result"] = {"steps": steps, "components": _component_rows_from_steps(steps)}
+            job["updatedAt"] = _utc_now_iso()
 
         if body.includeWorkers:
-            workers = next((c for c in status.components if c.id == "workers"), None)
-            steps.append(
-                {
-                    "id": "workers",
-                    "grade": workers.grade.value if workers else "UNKNOWN",
-                    "ok": True,
-                    "detail": workers.detail if workers else "",
-                }
-            )
+            job["message"] = "Phase: Worker-Funktionstest (synthetischer Job)"
+            job["phase"] = "workers"
+            job["updatedAt"] = _utc_now_iso()
+            try:
+                from diagnostics_worker import run_worker_diagnostics_selftest
 
+                w_result = run_worker_diagnostics_selftest(cleanup=True)
+                grade = str(w_result.get("grade") or "UNKNOWN")
+                functional = "passed" if w_result.get("verified") else (
+                    "failed" if grade == "FAILED" else "ready_only"
+                )
+                steps.append(
+                    {
+                        "id": "workers",
+                        "grade": grade,
+                        "ok": bool(w_result.get("ok")),
+                        "detail": w_result.get("detail") or w_result.get("summary"),
+                        "runtimeSec": w_result.get("runtimeSec"),
+                        "functionalTest": functional,
+                        "installation": "detected",
+                        "steps": w_result.get("steps"),
+                    }
+                )
+            except Exception as w_exc:
+                steps.append(
+                    {
+                        "id": "workers",
+                        "grade": "FAILED",
+                        "ok": False,
+                        "detail": f"worker selftest error: {type(w_exc).__name__}",
+                        "functionalTest": "failed",
+                        "installation": "unknown",
+                    }
+                )
+
+        overall = _overall_from_steps(steps)
         job["state"] = "completed"
         job["progressPercent"] = 100
-        job["message"] = "selftest completed (TEA/Ghidra grades from safe probes; flags≠VERIFIED)"
+        job["phase"] = "done"
+        job["message"] = (
+            "Vollständige Serverdiagnose abgeschlossen. "
+            "VERIFIED nur nach erfolgreichem Funktionstest — Flags allein zählen nicht."
+        )
+        job["overallGrade"] = overall
+        job["finishedAt"] = _utc_now_iso()
         job["result"] = {
             "auth": status.auth.model_dump(mode="json"),
             "steps": steps,
-            "notes": status.notes,
+            "components": _component_rows_from_steps(steps),
+            "overallGrade": overall,
+            "notes": list(status.notes) + [
+                "Vollständige Diagnose: Installation ≠ Funktionstest.",
+                "Grün/VERIFIED nur bei bestandenem Funktionstest.",
+            ],
+            "syntheticOnly": True,
         }
         job["updatedAt"] = _utc_now_iso()
     except Exception as exc:
         job["state"] = "failed"
         job["errorCode"] = "SELFTEST_FAILED"
         job["message"] = f"selftest error: {type(exc).__name__}"
+        job["phase"] = "failed"
+        job["finishedAt"] = _utc_now_iso()
         job["updatedAt"] = _utc_now_iso()
-        job["result"] = {"steps": steps}
+        job["result"] = {
+            "steps": steps,
+            "components": _component_rows_from_steps(steps),
+            "overallGrade": "FAILED",
+        }
     finally:
         with _SELFTEST_LOCK:
             if _ACTIVE_SELFTEST_ID == job_id:
@@ -233,18 +376,39 @@ def create_diagnostics_router(*, require_auth: Callable[..., Any]) -> APIRouter:
         # Cheap read — still admin-only. Prefer edge rate limit (see module docstring).
         return JSONResponse(status_as_dict())
 
+    def _job_public_payload(job: dict[str, Any]) -> dict[str, Any]:
+        """Shape for iOS + API clients (id aliases, components, overallGrade)."""
+        result = job.get("result") if isinstance(job.get("result"), dict) else {}
+        components = result.get("components") if isinstance(result, dict) else None
+        return {
+            "jobId": job["jobId"],
+            "id": job["jobId"],
+            "selftestId": job["jobId"],
+            "state": job.get("state"),
+            "status": job.get("state"),
+            "progressPercent": job.get("progressPercent", 0),
+            "message": job.get("message") or "",
+            "errorCode": job.get("errorCode"),
+            "phase": job.get("phase"),
+            "createdAt": job.get("createdAt"),
+            "startedAt": job.get("startedAt") or job.get("createdAt"),
+            "finishedAt": job.get("finishedAt"),
+            "updatedAt": job.get("updatedAt"),
+            "overallGrade": job.get("overallGrade") or (result or {}).get("overallGrade"),
+            "components": components or [],
+            "result": result,
+            "syntheticOnly": True,
+        }
+
     @router.post("/selftest")
     def diagnostics_selftest_create(
         body: SelftestRequest | None = None,
         _: dict[str, Any] = Depends(require_diagnostics_admin),
     ) -> JSONResponse:
-        """Enqueue lightweight selftest.
+        """Enqueue full functional selftest (async thread; poll GET /selftest/{id}).
 
         Single-flight: rejects with 429 if another selftest is active.
         Soft interval: rejects with 429 if created < _MIN_SELFTEST_INTERVAL_SEC ago.
-
-        Draft runs inline. PM may wrap with BackgroundTasks.add_task when wiring:
-          background_tasks.add_task(_run_lightweight_selftest, job, body)
         """
         import time
 
@@ -277,26 +441,62 @@ def create_diagnostics_router(*, require_auth: Callable[..., Any]) -> APIRouter:
                 "jobId": job_id,
                 "state": "queued",
                 "progressPercent": 0,
-                "message": "queued",
+                "message": "Vollständige Serverdiagnose in Warteschlange",
+                "phase": "queued",
                 "errorCode": None,
                 "createdAt": now_iso,
+                "startedAt": None,
+                "finishedAt": None,
                 "updatedAt": now_iso,
                 "result": None,
+                "overallGrade": None,
             }
             _SELFTEST_JOBS[job_id] = job
             _ACTIVE_SELFTEST_ID = job_id
             _LAST_SELFTEST_CREATE_MONO = now
 
-        # Draft: run inline (no BackgroundTasks import from app — wire in PM).
-        _run_lightweight_selftest(job, body)
+        # Async so iOS can poll progress without blocking the HTTP request (Ghidra can be slow).
+        thread = threading.Thread(
+            target=_run_lightweight_selftest,
+            args=(job, body),
+            name=f"diagnostics-selftest-{job_id[:8]}",
+            daemon=True,
+        )
+        thread.start()
 
         return JSONResponse(
-            SelftestCreateResponse(
-                jobId=job_id,
-                state=job["state"],
-                message=job.get("message") or "",
-            ).model_dump()
+            {
+                **SelftestCreateResponse(
+                    jobId=job_id,
+                    state=job["state"],
+                    message=job.get("message") or "",
+                ).model_dump(),
+                "id": job_id,
+                "selftestId": job_id,
+                "phase": job.get("phase"),
+                "progressPercent": 0,
+                "syntheticOnly": True,
+            }
         )
+
+    @router.get("/selftest/latest")
+    def diagnostics_selftest_latest(
+        _: dict[str, Any] = Depends(require_diagnostics_admin),
+    ) -> JSONResponse:
+        if not _SELFTEST_JOBS:
+            raise HTTPException(status_code=404, detail="not found")
+        # Prefer active, else most recently updated.
+        active = None
+        with _SELFTEST_LOCK:
+            active_id = _ACTIVE_SELFTEST_ID
+        if active_id and active_id in _SELFTEST_JOBS:
+            active = _SELFTEST_JOBS[active_id]
+        if active is None:
+            active = max(
+                _SELFTEST_JOBS.values(),
+                key=lambda j: str(j.get("updatedAt") or j.get("createdAt") or ""),
+            )
+        return JSONResponse(_job_public_payload(active))
 
     @router.get("/selftest/{job_id}")
     def diagnostics_selftest_get(
@@ -307,8 +507,7 @@ def create_diagnostics_router(*, require_auth: Callable[..., Any]) -> APIRouter:
         if not job:
             # Opaque 404 — no existence oracle beyond admin auth.
             raise HTTPException(status_code=404, detail="not found")
-        payload = {k: job[k] for k in SelftestJobStatus.model_fields}
-        return JSONResponse(SelftestJobStatus(**payload).model_dump())
+        return JSONResponse(_job_public_payload(job))
 
     return router
 

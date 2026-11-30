@@ -94,9 +94,20 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
         XCTAssertEqual(FirmwareDiagnosticsGrade.parse("UNAVAILABLE"), .unknown)
         XCTAssertEqual(FirmwareDiagnosticsGrade.parse("NOT_CHECKED"), .unknown)
         XCTAssertNotEqual(FirmwareDiagnosticsGrade.unknown.labelDE.lowercased(), "unavailable")
-        XCTAssertEqual(FirmwareDiagnosticsGrade.configured.labelDE, "Installation erkannt")
-        XCTAssertEqual(FirmwareDiagnosticsGrade.available.labelDE, "Funktionsfähig")
-        XCTAssertEqual(FirmwareDiagnosticsGrade.verified.labelDE, "Funktionstest erfolgreich")
+        XCTAssertEqual(FirmwareDiagnosticsGrade.configured.labelDE, "Bereit")
+        XCTAssertEqual(FirmwareDiagnosticsGrade.available.labelDE, "Bereit")
+        XCTAssertEqual(FirmwareDiagnosticsGrade.verified.labelDE, "Funktionsfähig")
+        XCTAssertEqual(FirmwareDiagnosticsGrade.degraded.labelDE, "Eingeschränkt")
+        // False-positive prevention: green label only for verified.
+        XCTAssertNotEqual(FirmwareDiagnosticsGrade.available.labelDE, "Funktionsfähig")
+        XCTAssertNotEqual(FirmwareDiagnosticsGrade.configured.color, FirmwareDiagnosticsGrade.verified.color)
+    }
+
+    func testDiagnosticsViewHasFullDiagnosticsButton() throws {
+        let src = try contents("FirmwareForensics/FirmwareServerDiagnosticsView.swift")
+        XCTAssertTrue(src.contains("Vollständige Serverdiagnose starten"))
+        XCTAssertTrue(src.contains("pollSelftest"))
+        XCTAssertTrue(src.contains("isRunningFullDiagnostics"))
     }
 
     func testHealthFallbackNeverClaimsVerified() {
@@ -131,7 +142,11 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
         XCTAssertEqual(status.grade(for: .ghidra), .configured)
         XCTAssertEqual(status.grade(for: .worker), .available)
         XCTAssertNotEqual(status.grade(for: .tea), .verified)
-        XCTAssertTrue(status.components.first(where: { $0.component == .tea })?.detail?.contains("Selftest") == true)
+        let teaDetail = status.components.first(where: { $0.component == .tea })?.detail ?? ""
+        XCTAssertTrue(
+            teaDetail.contains("Selftest") || teaDetail.contains("Funktionstest"),
+            "health fallback must clarify no functional verification: \(teaDetail)"
+        )
     }
 
     func testNilHealthFlagsMapToNichtGeprueft() {
