@@ -85,7 +85,7 @@ Ablauf A→B mit gleicher SN, getrennten Session-IDs, Autofill und Historien-Sch
 - **Branch:** `cursor/result-integrity-recog-b100`
 - **Basis:** `cursor/hetzner-deploy-cd-c12-b100`
 - **Tests:** `ResultIntegrityP0Tests`, erweiterte `LiveTelemetryTests`
-- **CI:** nach Push
+- **CI:** Build & XCTest (iOS Simulator) — success @ `fa433c6`
 - **Risiken:** Temp-Heuristik modell-/firmwareabhängig; iPhone-Feldverifikation ausstehend
 - **TestFlight:** nicht freigegeben / nicht ready ohne Device-Gate
 
@@ -110,8 +110,8 @@ Ablauf A→B mit gleicher SN, getrennten Session-IDs, Autofill und Historien-Sch
 | CROSS_USER_DATA_PROTECTION_VERIFIED | partial (lokal, kein Multi-Account-Server) |
 | REPEATED_INVESTIGATION_FLOW_VERIFIED | true (Unit) |
 | FEATURE_PARITY_VERIFIED | true (keine Feature-Entfernung) |
-| IOS_BUILD_PASSED | not_verified (CI nach Push) |
-| IOS_TESTS_PASSED | not_verified (CI nach Push) |
+| IOS_BUILD_PASSED | true (CI: Build & XCTest iOS Simulator, `fa433c6`) |
+| IOS_TESTS_PASSED | true (CI: Build & XCTest iOS Simulator, `fa433c6`) |
 | IPHONE_DEVICE_VERIFIED | blocked |
 | TESTFLIGHT_READY | false |
 | PRODUCTION_DEPLOYED | false |
