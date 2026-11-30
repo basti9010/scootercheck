@@ -584,13 +584,40 @@ enum IntegrityAnalyzer {
 
     private static func buildTemperatureFacts(reading: IntegrityReading) -> [MeasuredFact] {
         var facts: [MeasuredFact] = []
+        let mcu = reading.mcuTempC
         for (id, title, value) in [
             ("temp.battery", "Batterietemperatur", reading.batteryTempC),
             ("temp.mcu", "MCU-Temperatur", reading.mcuTempC),
             ("temp.motor", "Motortemperatur", reading.motorTempC)
         ] {
             guard let value else { continue }
-            let status: FactStatus = value > 70 ? .erheblichAbweichend : (value > 55 ? .abweichend : .regelkonform)
+            var status: FactStatus = value > 70 ? .erheblichAbweichend : (value > 55 ? .abweichend : .regelkonform)
+            var bewertung = status == .regelkonform ? "Normal" : "Erhöht"
+            var erlaeuterung = "Temperaturauslesewert zum Prüfzeitpunkt."
+
+            // Batterie vs. MCU: große Spreizung → keine uneingeschränkt positive Bewertung.
+            if id == "temp.battery", let mcu, abs(value - mcu) > 15 {
+                status = .nichtFeststellbar
+                bewertung = "Messwert nicht verifiziert"
+                erlaeuterung = """
+                Batterietemperatur \(String(format: "%.1f", value)) °C weicht um mehr als 15 K von der MCU-Temperatur (\(String(format: "%.1f", mcu)) °C) ab. \
+                Mögliche Ursachen: Sensorposition, veralteter BMS-Wert, modell-/firmwareabhängige Skalierung. \
+                Kein automatischer Tausch mit dem MCU-Wert. Rohwert unverändert; Evidenzqualität eingeschränkt.
+                """
+            } else if id == "temp.battery", value < 10, mcu.map({ $0 >= 18 }) == true {
+                status = .nichtFeststellbar
+                bewertung = "Messwert nicht verifiziert"
+                erlaeuterung = """
+                Batterietemperatur \(String(format: "%.1f", value)) °C wirkt bei warmer MCU (\(String(format: "%.1f", mcu ?? 0)) °C) ungewöhnlich niedrig. \
+                Parser nutzt BMS-Dekodierung mit Provenienz (byte−20 / Absolutbyte / i16/10) — siehe technische Details. \
+                Wert nicht uneingeschränkt bestätigt.
+                """
+            } else if value < -20 || value > 90 {
+                status = .nichtFeststellbar
+                bewertung = "Messwert nicht verifiziert"
+                erlaeuterung = "Außerhalb physikalischer Plausibilität (−20…90 °C) für Betriebssensoren."
+            }
+
             facts.append(MeasuredFact(
                 id: id,
                 group: .temperature,
@@ -598,8 +625,8 @@ enum IntegrityAnalyzer {
                 auslesewert: String(format: "%.1f °C", value),
                 sollwert: "< 55 °C (Betrieb)",
                 status: status,
-                bewertung: status == .regelkonform ? "Normal" : "Erhöht",
-                erlaeuterung: "Temperaturauslesewert zum Prüfzeitpunkt.",
+                bewertung: bewertung,
+                erlaeuterung: erlaeuterung,
                 raw: String(value)
             ))
         }

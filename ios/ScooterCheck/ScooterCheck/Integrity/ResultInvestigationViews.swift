@@ -306,7 +306,7 @@ struct ResultFindingsListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.sm) {
-                PageTitle(text: "Technische Befunde")
+                // Seitentitel nur in der Nav-Bar — kein doppeltes PageTitle (Header-Überlagerung).
                 Text(findings.isEmpty
                      ? "Keine urteilsrelevanten Befunde."
                      : "IDs entsprechen Prüfbericht 2.0 (F-01…). Tippen öffnet die Begründung.")
@@ -328,7 +328,7 @@ struct ResultFindingsListView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Befunde")
+        .navigationTitle("Technische Befunde")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
     }
@@ -426,7 +426,7 @@ struct ResultExtendedHubView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                PageTitle(text: "Erweiterte technische Daten")
+                // Titel nur via navigationTitle — vermeidet Überlagerung mit App-Brand/Chrome.
                 Text("Alle vorhandenen Messwerte und Metadaten. Fehlende Daten werden nicht erfunden.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textSecondary)
@@ -489,7 +489,7 @@ struct ResultExtendedHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Technik")
+        .navigationTitle("Erweiterte technische Daten")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
     }
@@ -565,7 +565,6 @@ struct ResultKeyValueListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.sm) {
-                PageTitle(text: title)
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.key)
@@ -602,8 +601,6 @@ struct ResultFactGroupView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                PageTitle(text: group.rawValue)
-                    .padding(.bottom, Theme.Space.md)
                 ForEach(Array(facts.enumerated()), id: \.element.id) { index, fact in
                     if index > 0 { Divider().overlay(Theme.border) }
                     FactRow(fact: fact)
@@ -625,7 +622,6 @@ struct ResultDataQualityListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.sm) {
-                PageTitle(text: "Datenqualität")
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.topic)
@@ -649,7 +645,7 @@ struct ResultDataQualityListView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Qualität")
+        .navigationTitle("Datenqualität")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
     }
@@ -661,7 +657,6 @@ struct ResultMethodologyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                PageTitle(text: "Methodik & Integrität")
                 labeledList("Schnittstelle", [document.methodology.interface])
                 labeledList("Schritte", document.methodology.stepsPerformed)
                 labeledList("Rohdatenarten", document.methodology.rawDataKinds)
@@ -687,7 +682,7 @@ struct ResultMethodologyView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Methodik")
+        .navigationTitle("Methodik & Integrität")
         .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(.dark)
     }

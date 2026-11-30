@@ -319,6 +319,108 @@ final class ProtocolHistoryStore: ObservableObject {
         return nil
     }
 
+    // MARK: - Fahrzeugwiedererkennung (Zuordnung)
+
+    /// Sichere SN-basierte Trefferqualität — nie nur Modell oder BLE-Name.
+    enum VehicleIdentityMatch: String, Equatable, Sendable {
+        /// Bestätigte Seriennummer (≥8, Prefix-Match).
+        case confirmedSerial
+        /// Unsicher — keine automatische Personenübernahme.
+        case uncertain
+    }
+
+    struct PriorAssignment: Equatable, Sendable {
+        let sessionId: UUID
+        let protocolNumber: String
+        let createdAt: Date
+        let subject: ProtocolSubject
+        let match: VehicleIdentityMatch
+    }
+
+    enum PriorAssignmentResolution: Equatable, Sendable {
+        case none
+        case single(PriorAssignment)
+        /// Mehrere widersprüchliche Personen — keine stille Übernahme.
+        case conflicting([PriorAssignment])
+    }
+
+    /// Frühere Zuordnungen derselben bestätigten Fahrzeug-SN (neueste zuerst).
+    func priorAssignments(
+        forSerial serial: String?,
+        excludingSessionId: UUID? = nil,
+        limit: Int = 8
+    ) -> [PriorAssignment] {
+        guard let serial else { return [] }
+        let needle = Self.normalizeSerial(serial)
+        guard needle.count >= 8 else { return [] }
+
+        var found: [PriorAssignment] = []
+        for entry in entries {
+            if found.count >= limit { break }
+            if let excludingSessionId, entry.id == excludingSessionId { continue }
+            guard ScooterVerification.qualifiesAsKnownScooter(entry) else { continue }
+            guard let entrySN = entry.serialDisplay, Self.serialsMatch(needle, entrySN) else { continue }
+            guard let session = loadSession(id: entry.id) else { continue }
+            let subject = session.subject.sanitized()
+            guard !subject.isEmpty else { continue }
+            found.append(
+                PriorAssignment(
+                    sessionId: session.id,
+                    protocolNumber: session.protocolNumber,
+                    createdAt: session.createdAt,
+                    subject: subject,
+                    match: .confirmedSerial
+                )
+            )
+        }
+        return found
+    }
+
+    /// Auflösung für Autofill: ein Treffer → übernehmen; widersprüchliche Namen → Bestätigung nötig.
+    func resolvePriorAssignment(
+        forSerial serial: String?,
+        excludingSessionId: UUID? = nil
+    ) -> PriorAssignmentResolution {
+        let list = priorAssignments(forSerial: serial, excludingSessionId: excludingSessionId)
+        guard let first = list.first else { return .none }
+        let signatures = Set(list.map { Self.assignmentSignature($0.subject) })
+        if signatures.count > 1 {
+            return .conflicting(list)
+        }
+        return .single(first)
+    }
+
+    /// Autofill-Kandidat nur bei eindeutiger SN-Identität und konsistenter Zuordnung.
+    func suggestedSubjectForNewInvestigation(
+        serial: String?,
+        excludingSessionId: UUID? = nil
+    ) -> (subject: ProtocolSubject, provenance: String)? {
+        switch resolvePriorAssignment(forSerial: serial, excludingSessionId: excludingSessionId) {
+        case .none, .conflicting:
+            return nil
+        case let .single(prior):
+            let df = DateFormatter()
+            df.locale = Locale(identifier: "de_DE")
+            df.dateStyle = .medium
+            df.timeStyle = .none
+            let dateText = df.string(from: prior.createdAt)
+            let provenance = "Zuordnung aus vorheriger Untersuchung übernommen (\(prior.protocolNumber), \(dateText))"
+            return (prior.subject, provenance)
+        }
+    }
+
+    private static func assignmentSignature(_ subject: ProtocolSubject) -> String {
+        let s = subject.sanitized()
+        let name = s.displayName ?? ""
+        let plate = s.licensePlate ?? ""
+        let birth: String = {
+            guard let d = s.birthDate else { return "" }
+            let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+            return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+        }()
+        return "\(name)|\(plate)|\(birth)".uppercased()
+    }
+
     private static func normalizeSerial(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }

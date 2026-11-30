@@ -29,6 +29,14 @@ final class LiveTelemetryTests: XCTestCase {
         let data = Data([45, 48, 0, 0]) // 25 °C / 28 °C
         // decodeBmsTempC → Double?; accuracy overload requires non-optional Double (Xcode 26)
         XCTAssertEqual(DiagnosticMap.decodeBmsTempC(data) ?? -1, 25, accuracy: 0.1)
+        XCTAssertEqual(DiagnosticMap.decodeBmsTempDetailed(data)?.method, .offsetMinus20)
+    }
+
+    func testBmsTempDecodeAbsoluteWhenOffsetCold() {
+        // Rohbyte 24 als Absolut-°C (nicht 24−20=4) — siehe ResultIntegrityP0.
+        let data = Data([24, 0])
+        XCTAssertEqual(DiagnosticMap.decodeBmsTempC(data) ?? -1, 24, accuracy: 0.1)
+        XCTAssertEqual(DiagnosticMap.decodeBmsTempDetailed(data)?.method, .absoluteByte)
     }
 
     func testLiveSnapshotAppliesCurrentAndPower() {
