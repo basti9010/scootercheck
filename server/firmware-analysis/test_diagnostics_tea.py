@@ -168,8 +168,8 @@ class DiagnoseGradeTests(unittest.TestCase):
         self.assertTrue(probe.get("isolatedNoSiblingExpected"))
         self.assertFalse(probe.get("passed"), probe)
 
-    def test_functional_selftest_verified_with_real_wrapper_path(self) -> None:
-        """KAT + non-shim ready wrapper → VERIFIED (help alone still insufficient)."""
+    def test_kat_plus_help_wrapper_is_available_not_verified(self) -> None:
+        """KAT + --help-ready wrapper ≠ installed NinebotTEA VERIFIED."""
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "ninebottea"
             path.write_text(
@@ -180,12 +180,42 @@ class DiagnoseGradeTests(unittest.TestCase):
             result = tea.run_tea_functional_selftest(
                 decrypt_cmd=str(path), cleanup=True, timeout_sec=5.0, allow_test_shim=False
             )
-            self.assertEqual(result["grade"], tea.GRADE_VERIFIED)
-            self.assertTrue(result["verified"])
-            self.assertEqual(result["functionalTest"], "passed")
-            self.assertIn("tea_kat", result["provenance"])
+            self.assertEqual(result["grade"], tea.GRADE_AVAILABLE)
+            self.assertFalse(result["verified"])
+            self.assertEqual(result["functionalTest"], "ready_only")
+            self.assertTrue(result["katAloneNeverInstalledVerified"])
+            self.assertTrue(result["kat"]["verified"])
+            self.assertIn("wrapper_ready_not_installed_verified", result["provenance"])
             self.assertFalse(result["testShimDetected"])
             self.assertTrue(result["helpNeverVerified"])
+
+    def test_installed_decrypt_success_can_verify(self) -> None:
+        """Non-shim wrapper that decrypts isolated fixture + KAT → VERIFIED."""
+        with tempfile.TemporaryDirectory() as td:
+            # Wrapper XOR-decodes body after marker line (matches ensure_tea fixtures).
+            path = Path(td) / "real-decrypt.sh"
+            path.write_text(
+                "#!/bin/sh\n"
+                "IN=\"$1\"; OUT=\"$2\"\n"
+                "if [ \"$IN\" = \"--help\" ] || [ \"$1\" = \"--help\" ]; then exit 0; fi\n"
+                "python3 - <<'PY' \"$IN\" \"$OUT\"\n"
+                "import sys\n"
+                "inp, out = sys.argv[1], sys.argv[2]\n"
+                "raw = open(inp,'rb').read()\n"
+                "nl = raw.find(b'\\n')\n"
+                "body = raw[nl+1:]\n"
+                "open(out,'wb').write(bytes(b^0x5A for b in body))\n"
+                "PY\n",
+                encoding="utf-8",
+            )
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = tea.run_tea_functional_selftest(
+                decrypt_cmd=str(path), cleanup=True, timeout_sec=10.0, allow_test_shim=False
+            )
+            self.assertEqual(result["grade"], tea.GRADE_VERIFIED, result)
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["functionalTest"], "passed")
+            self.assertIn("installed_decrypt_cmd", result["provenance"])
 
     def test_functional_selftest_help_only_without_kat_path_still_needs_kat(self) -> None:
         """Broken KAT would fail; with working KAT, help-ready wrapper verifies via KAT."""
