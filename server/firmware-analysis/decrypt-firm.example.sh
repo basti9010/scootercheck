@@ -2,9 +2,10 @@
 # Wrapper: decrypt-firm.sh <input.enc> <output.bin>
 # Tries tea then xtea unless VARIANT is fixed in decrypt.env.
 #
-# C13 diagnostics: if input contains SYNTH_TEA_DIAG_C13_NOT_SCOOTER_FW and a sibling
-# synthetic_tea_diag.expected.bin exists, copy it (functional selftest path).
-# This is NOT a claim that ninebottea decrypted real scooter firmware.
+# C13.1: NO diagnostics marker passthrough here. A copy/passthrough must never
+# satisfy production VERIFIED. Functional proof uses an in-process TEA KAT
+# (diagnostics_tea.run_tea_known_answer_test) and/or real ninebottea decrypt.
+# The unit-only shim testdata/diagnostics/tea_diag_passthrough.sh is NOT for prod.
 set -euo pipefail
 
 IN="${1:?usage: decrypt-firm.sh input.enc output.bin}"
@@ -13,19 +14,6 @@ OUT="${2:?usage: decrypt-firm.sh input.enc output.bin}"
 if [[ ! -f "$IN" ]]; then
   echo "input missing: $IN" >&2
   exit 2
-fi
-
-MARKER="SYNTH_TEA_DIAG_C13_NOT_SCOOTER_FW"
-if grep -a -q "$MARKER" "$IN" 2>/dev/null; then
-  EXPECTED="$(CDPATH= cd -- "$(dirname -- "$IN")" && pwd)/synthetic_tea_diag.expected.bin"
-  if [[ -f "$EXPECTED" ]]; then
-    mkdir -p "$(dirname "$OUT")"
-    cp "$EXPECTED" "$OUT"
-    echo "diagnostics fixture passthrough $(wc -c < "$OUT") bytes -> $OUT"
-    exit 0
-  fi
-  echo "diagnostics marker present but expected plaintext missing: $EXPECTED" >&2
-  exit 3
 fi
 
 if [[ -f /etc/scootercheck/decrypt.env ]]; then

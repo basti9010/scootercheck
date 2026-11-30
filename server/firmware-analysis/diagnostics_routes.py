@@ -172,7 +172,7 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
         job["updatedAt"] = _utc_now_iso()
 
         if body.includeTea:
-            job["message"] = "Phase: NinebotTEA-Funktionstest (synthetischer Roundtrip)"
+            job["message"] = "Phase: NinebotTEA-Funktionstest (TEA-KAT, kein Passthrough)"
             job["phase"] = "tea"
             job["updatedAt"] = _utc_now_iso()
             tea = next((c for c in status.components if c.id == "decrypt"), None)
@@ -180,8 +180,10 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                 from diagnostics_tea import run_tea_functional_selftest
 
                 tea_started = datetime.now(timezone.utc)
-                # C13: --help alone never VERIFIED; require synthetic decrypt roundtrip.
-                tea_result = run_tea_functional_selftest(cleanup=True)
+                # C13.1: --help ≠ VERIFIED; shim/passthrough ≠ prod VERIFIED; KAT required.
+                tea_result = run_tea_functional_selftest(
+                    cleanup=True, allow_test_shim=False
+                )
                 tea_runtime = tea_result.get("runtimeSec")
                 if tea_runtime is None:
                     tea_runtime = (
@@ -218,15 +220,17 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                         in ("CONFIGURED", "AVAILABLE", "VERIFIED")
                         else "missing",
                         "helpNeverVerified": True,
+                        "passthroughCannotVerifyProduction": True,
+                        "provenance": tea_result.get("provenance"),
                         "meta": {
                             k: tea_result.get(k)
                             for k in (
-                                "exitCode",
                                 "errorCode",
-                                "expectedSha256Prefix",
-                                "outputSha256Prefix",
                                 "readinessGrade",
                                 "syntheticOnly",
+                                "testShimDetected",
+                                "provenance",
+                                "kat",
                             )
                             if tea_result.get(k) is not None
                         },

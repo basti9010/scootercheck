@@ -73,7 +73,7 @@ Vorhanden und zu nutzen (keine zweite Architektur):
 | Feld | Wert |
 |------|------|
 | SSH von diesem Agent | **nicht verfügbar** (`~/.ssh/hetzner_scootercheck` absent) |
-| Öffentliches `https://api.tuningscanner.de/health` | **404** (nginx) — Live-Version von außen nicht lesbar ohne SSH/Tunnel |
+| Öffentliches Health | **Korrekt:** `https://api.tuningscanner.de/scootercheck-fw/health` (200, ok=true). Root `/health` = 404 (falscher Pfad, kein Ausfall). Siehe C13.1. |
 | RAM-Limit Design | 4 GB; Worker-Selftest setzt `ENABLE_GHIDRA=False`; Ghidra Single-Flight-Lock vorhanden |
 | Tarifänderung | **nicht** vorgenommen |
 
@@ -93,8 +93,8 @@ SERVER_MEMORY_USAGE_VERIFIED=not_verified
 SERVER_TIMEOUTS_VERIFIED=partial                 # timeouts in TEA/Ghidra/Worker code
 DIAGNOSTICS_CLEANUP_VERIFIED=partial             # Unit cleanup; Prod not_verified
 DIAGNOSTICS_FALSE_POSITIVE_PREVENTION_VERIFIED=true
-PRODUCTION_VERSION_VERIFIED=not_verified         # public /health 404; no SSH
-PRODUCTION_HEALTH_VERIFIED=not_verified
+PRODUCTION_VERSION_VERIFIED=partial              # public health ok; gitSha not in payload
+PRODUCTION_HEALTH_VERIFIED=true                  # /scootercheck-fw/health ok=true
 PRODUCTION_DEPLOYMENT_SUCCESSFUL=false
 PRODUCTION_ADMIN_AUTH_VERIFIED=partial           # Unit routes; Prod live not_verified
 PRODUCTION_NONADMIN_DENIAL_VERIFIED=partial
