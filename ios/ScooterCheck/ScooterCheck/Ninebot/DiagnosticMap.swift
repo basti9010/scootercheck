@@ -810,18 +810,88 @@ enum DiagnosticMap {
         reading.peakPowerW = max(reading.peakPowerW ?? 0, watts)
     }
 
-    /// BMS 0x96: typisch zwei Sensoren. Prefer (byte−20)°C, sonst LE16/10.
-    static func decodeBmsTempC(_ data: Data) -> Double? {
+    /// Ergebnis der BMS-Temperaturdekodierung inkl. Provenienz (forensisch nachvollziehbar).
+    struct BmsTempDecode: Equatable, Sendable {
+        enum Method: String, Equatable, Sendable {
+            /// DarknessBot / ältere Maps: `byte − 20`.
+            case offsetMinus20 = "byte-20"
+            /// Rohbyte bereits in °C (ohne Offset) — wenn Offset-Pfad unplausibel kalt wirkt.
+            case absoluteByte = "absolute-byte"
+            /// LE int16 / 10 (°C in Zehnteln).
+            case tenthsI16 = "i16/10"
+        }
+
+        enum Confidence: String, Equatable, Sendable {
+            case high
+            case uncertain
+        }
+
+        let celsius: Double
+        let method: Method
+        let confidence: Confidence
+        let rawHex: String
+        let note: String
+    }
+
+    /// BMS 0x96: zwei Sensorbytes üblich.
+    /// Reihenfolge (nachgewiesen gegen Fixture + Feldbeobachtung):
+    /// 1. `(byte−20)` wenn Ergebnis im Betriebsbereich und nicht „unplausibel kalt“ bei warmem Absolutbyte
+    /// 2. Absolutbyte, wenn `(byte−20)` unter 15 °C und Absolutbyte 15…45 °C (Offset-Artefakt-Hypothese)
+    /// 3. sonst LE16/10
+    /// Kein pauschaler MCU-Austausch, kein fester Offset-Hack ohne Heuristik.
+    static func decodeBmsTempDetailed(_ data: Data) -> BmsTempDecode? {
         guard !data.isEmpty else { return nil }
-        if data.count >= 1 {
-            let t0 = Double(data[0]) - 20.0
-            if t0 >= -10, t0 <= 80 { return t0 }
+        let hex = Nb.hex(Data(data.prefix(min(4, data.count))))
+        let absolute = Double(data[0])
+        let offset = absolute - 20.0
+
+        // Tenths candidate (nur wenn hi-byte ≠ 0 oder |raw| groß — sonst kollidiert mit [24,0]).
+        let tenths: Double? = {
+            guard data.count >= 2, let raw = Nb.i16(Data(data.prefix(2))) else { return nil }
+            let t = RegisterScale.celsius(raw)
+            guard t >= -20, t <= 90 else { return nil }
+            // [45, 48] → i16=12333 → absurd; [24,0] → 2.4 — nur nutzen wenn hi≠0 und plausibel.
+            if data[1] == 0 { return nil }
+            return t
+        }()
+
+        // Offset-Pfad „unplausibel kalt“, Absolutbyte wirkt wie Raum-/Betriebtemp.
+        if offset >= -10, offset < 15, absolute >= 15, absolute <= 45 {
+            return BmsTempDecode(
+                celsius: absolute,
+                method: .absoluteByte,
+                confidence: .uncertain,
+                rawHex: hex,
+                note: "Offset (byte−20)=\(String(format: "%.1f", offset))°C wirkte unplausibel kalt; Absolutbyte \(String(format: "%.1f", absolute))°C gewählt. Messwert nicht uneingeschränkt verifiziert."
+            )
         }
-        if let raw = Nb.i16(Data(data.prefix(2))) {
-            let tenths = RegisterScale.celsius(raw)
-            if tenths >= -20, tenths <= 90 { return tenths }
+
+        if offset >= -10, offset <= 80 {
+            return BmsTempDecode(
+                celsius: offset,
+                method: .offsetMinus20,
+                confidence: .high,
+                rawHex: hex,
+                note: "Interpretation byte−20 (DarknessBot/BMS-Map)."
+            )
         }
+
+        if let tenths {
+            return BmsTempDecode(
+                celsius: tenths,
+                method: .tenthsI16,
+                confidence: .uncertain,
+                rawHex: hex,
+                note: "Interpretation LE int16/10 °C."
+            )
+        }
+
         return nil
+    }
+
+    /// BMS 0x96: typisch zwei Sensoren. Siehe `decodeBmsTempDetailed`.
+    static func decodeBmsTempC(_ data: Data) -> Double? {
+        decodeBmsTempDetailed(data)?.celsius
     }
 
     /// Fahrzeug-SN (z. B. 1CGB…) vs. Modul-/MCU-Hardware-IDs (Z07…, Hex-MAC).

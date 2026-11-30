@@ -53,6 +53,18 @@ struct ContentView: View {
     /// Nach der Auswertung: Kennzeichen/Nutzer erfassen, bevor das Protokoll erscheint.
     @State private var showSubjectPrompt = false
     @State private var pendingUnlockRescanAfterSubject = false
+    /// Hinweis nach SN-basierter Übernahme vorhandener Zuordnung (nicht flüchtig löschen bei Tippen).
+    @State private var assignmentAutofillHint: String?
+    /// Widersprüchliche frühere Zuordnungen — Benutzerwahl statt stiller Übernahme.
+    @State private var conflictingPriorAssignments: [ProtocolHistoryStore.PriorAssignment] = []
+    /// Speichern-Feedback (nur nach bestätigter Persistenz bzw. Fehler).
+    @State private var saveFeedback: SaveFeedback?
+    @State private var saveBusy = false
+
+    private enum SaveFeedback: Equatable {
+        case success(String)
+        case failure(String)
+    }
     /// Scooter gewählt → Profil bestätigen, dann auslesen.
     @State private var showProfileConfirm = false
     @State private var pendingDevice: ScannedDevice? = nil
@@ -134,7 +146,10 @@ struct ContentView: View {
             rootChromeWithModals
         }
         .overlay {
-            FloatingAppBrandWordmark(menuProgress: menuProgress)
+            // Ergebnis-Unterseiten: System-Nav-Titel + PageTitle — Brand-Wordmark würde überlagern.
+            if screen != .result {
+                FloatingAppBrandWordmark(menuProgress: menuProgress)
+            }
         }
         .animation(menuDragStartProgress == nil ? Theme.Motion.drawer : nil, value: menuProgress)
         .preferredColorScheme(.dark)
@@ -340,6 +355,8 @@ struct ContentView: View {
                 .padding(.bottom, scrollBottomPadding)
             }
             .background(Theme.bg.ignoresSafeArea())
+            // Root: Nav-Bar aus (Chrome-X). Gepushte Ziele setzen eigenen inline-Titel + Back.
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
@@ -818,9 +835,16 @@ struct ContentView: View {
                     }
                 }
                 if let summary = session?.subject.summaryLine {
-                    Section {
+                    Section("Vorschau") {
                         Text(summary)
                             .font(.footnote.weight(.medium))
+                    }
+                }
+                if let hint = assignmentAutofillHint {
+                    Section {
+                        Text(hint)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.accent)
                     }
                 }
             }
@@ -869,6 +893,36 @@ struct ContentView: View {
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if let hint = assignmentAutofillHint {
+                Text(hint)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(hint)
+            }
+
+            if conflictingPriorAssignments.count > 1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Mehrere frühere Zuordnungen — bitte bestätigen:")
+                        .font(.caption)
+                        .foregroundStyle(Theme.warn)
+                    ForEach(Array(conflictingPriorAssignments.enumerated()), id: \.element.sessionId) { _, prior in
+                        Button {
+                            applyPriorAssignment(prior)
+                        } label: {
+                            Text(prior.subject.summaryLine ?? prior.protocolNumber)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(Theme.Space.sm)
+                .background(Theme.surfaceSecondary)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+            }
+
             TextField("Kennzeichen", text: subjectStringBinding(\.licensePlate))
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -884,27 +938,22 @@ struct ContentView: View {
                 .textInputAutocapitalization(.words)
                 .scootField()
 
-            HStack {
+            // Geburtsdatum: eigener State — kein summaryLine darunter (wirkte wie falscher Feldinhalt).
+            HStack(alignment: .center, spacing: Theme.Space.sm) {
                 Toggle("Geburtsdatum", isOn: birthDateEnabledBinding)
                     .font(.footnote)
                     .foregroundStyle(.white)
                 if session?.subject.birthDate != nil {
                     DatePicker(
-                        "",
+                        "Geburtsdatum",
                         selection: birthDateValueBinding,
                         in: ...Date(),
                         displayedComponents: .date
                     )
                     .labelsHidden()
                     .colorScheme(.dark)
+                    .accessibilityLabel("Geburtsdatum")
                 }
-            }
-
-            if let summary = session?.subject.summaryLine {
-                Text(summary)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(Theme.accent)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.top, 4)
@@ -962,7 +1011,8 @@ struct ContentView: View {
                 updateSubject { subject in
                     if enabled {
                         if subject.birthDate == nil {
-                            subject.birthDate = Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
+                            let fallback = Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
+                            subject.birthDate = Calendar.current.startOfDay(for: fallback)
                         }
                     } else {
                         subject.birthDate = nil
@@ -980,7 +1030,8 @@ struct ContentView: View {
                     ?? Date()
             },
             set: { date in
-                updateSubject { $0.birthDate = date }
+                // Kalendertag ohne Uhrzeit-Drift (Timezone).
+                updateSubject { $0.birthDate = Calendar.current.startOfDay(for: date) }
             }
         )
     }
@@ -990,15 +1041,33 @@ struct ContentView: View {
         mutate(&current.subject)
         current.subject = current.subject.sanitized()
         session = current
-        persistSession(current)
+        // Manuelle Änderung → Autofill-Hinweis bleibt (Herkunft), Konfliktliste schließen wenn gewählt.
+        _ = persistSession(current, announce: false)
+    }
+
+    private func applyPriorAssignment(_ prior: ProtocolHistoryStore.PriorAssignment) {
+        guard var current = session else { return }
+        current.subject = prior.subject.sanitized()
+        session = current
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "de_DE")
+        df.dateStyle = .medium
+        df.timeStyle = .none
+        assignmentAutofillHint = "Zuordnung aus vorheriger Untersuchung übernommen (\(prior.protocolNumber), \(df.string(from: prior.createdAt)))"
+        conflictingPriorAssignments = []
+        _ = persistSession(current, announce: false)
     }
 
     /// Speichert Protokoll; BLE-Wiedererkennung nur nach verifizierter Scooter-Auslese.
-    private func persistSession(_ current: CheckSession) {
+    /// `announce`: true nur für explizites „Speichern“ — Feedback nur nach bestätigter Persistenz.
+    @discardableResult
+    private func persistSession(_ current: CheckSession, announce: Bool = false) -> Bool {
         let reading = current.result?.reading ?? current.reading
         guard ScooterVerification.isVerifiedScooterReading(reading) else {
-            // Fehlversuch / Fremd-BLE: kein Protokoll, kein „bekannter Scooter“.
-            return
+            if announce {
+                presentSaveFeedback(.failure("Kein unterstützter Scooter — Speicherung nicht möglich."))
+            }
+            return false
         }
         // lastConnectedDevice kann nach einem späteren Fehlversuch (TV o.ä.) auf ein
         // Fremdgerät zeigen — UUID nur verknüpfen, wenn die Session noch authentifiziert
@@ -1016,7 +1085,28 @@ struct ContentView: View {
             if let power = powerCycleDevice, power.id == candidate.id { return candidate }
             return nil
         }()
-        try? history.save(current, scannedDevice: device)
+        do {
+            _ = try history.save(current, scannedDevice: device)
+            if announce {
+                presentSaveFeedback(.success("Untersuchung gespeichert"))
+            }
+            return true
+        } catch {
+            if announce {
+                presentSaveFeedback(.failure(error.localizedDescription))
+            }
+            return false
+        }
+    }
+
+    private func presentSaveFeedback(_ feedback: SaveFeedback) {
+        saveFeedback = feedback
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_400_000_000)
+            if saveFeedback == feedback {
+                saveFeedback = nil
+            }
+        }
     }
 
     /// Livedaten-Streifen (DarknessBot-Parität) nach erfolgreicher Enc2-Auslese.
@@ -1166,14 +1256,18 @@ struct ContentView: View {
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
             } else {
+                if let saveFeedback {
+                    saveFeedbackBanner(saveFeedback)
+                }
+
                 HStack(spacing: Theme.Space.sm) {
                     ScootActionPrimaryButton(
                         title: "Speichern",
                         systemImage: "square.and.arrow.down",
-                        enabled: primaryEnabled,
-                        busy: busy && !isComparisonFlowActive
+                        enabled: primaryEnabled && !saveBusy,
+                        busy: saveBusy || (busy && !isComparisonFlowActive)
                     ) {
-                        persistCurrentSession()
+                        persistCurrentSession(announce: true)
                     }
 
                     Menu {
@@ -1183,7 +1277,8 @@ struct ContentView: View {
                             Label("Prüftext kopieren", systemImage: "doc.on.doc")
                         }
                         Button {
-                            persistCurrentSession()
+                            // Teilen ≠ Speichern — Persistenz vorher, aber ohne Erfolgs-Toast-Spam.
+                            _ = persistCurrentSession(announce: false)
                             showShare = true
                         } label: {
                             Label("Teilen", systemImage: "square.and.arrow.up")
@@ -1275,13 +1370,39 @@ struct ContentView: View {
         }
     }
 
-    private func persistCurrentSession() {
-        guard let result else { return }
+    @ViewBuilder
+    private func saveFeedbackBanner(_ feedback: SaveFeedback) -> some View {
+        switch feedback {
+        case let .success(msg):
+            Text(msg)
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(msg)
+        case let .failure(msg):
+            Text(msg)
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.danger)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(msg)
+        }
+    }
+
+    @discardableResult
+    private func persistCurrentSession(announce: Bool = false) -> Bool {
+        guard let result else {
+            if announce {
+                presentSaveFeedback(.failure("Keine Untersuchung zum Speichern."))
+            }
+            return false
+        }
+        if announce { saveBusy = true }
+        defer { if announce { saveBusy = false } }
         if var current = session {
             current.result = result
             current.subject = current.subject.sanitized()
             session = current
-            persistSession(current)
+            return persistSession(current, announce: announce)
         } else {
             let newSession = CheckSession(
                 id: result.sessionId,
@@ -1290,7 +1411,7 @@ struct ContentView: View {
                 result: result
             )
             session = newSession
-            persistSession(newSession)
+            return persistSession(newSession, announce: announce)
         }
     }
 
@@ -1306,6 +1427,9 @@ struct ContentView: View {
         discoveredUnlockCombo = nil
         result = nil
         session = nil
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        saveFeedback = nil
         historySelecting = false
         selectedHistoryIds = []
         historyShelf = .active
@@ -1316,6 +1440,9 @@ struct ContentView: View {
     private func startNewCheck() {
         result = nil
         session = nil
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        saveFeedback = nil
         cancelComparisonTest()
         discoveredUnlockCombo = nil
         ble.disconnect()
@@ -1795,10 +1922,46 @@ struct ContentView: View {
             priorProtocolNumber: snapshot?.protocolNumber
         )
         result = analyzed
-        let newSession = CheckSession(id: analyzed.sessionId, profile: profile, reading: reading, result: analyzed)
+        // Fahrzeugwiedererkennung: nur bestätigte SN (≥8), nie nur Modell/BLE-Name.
+        let prefill = history.suggestedSubjectForNewInvestigation(
+            serial: serial,
+            excludingSessionId: analyzed.sessionId
+        )
+        let conflictResolution = history.resolvePriorAssignment(
+            forSerial: serial,
+            excludingSessionId: analyzed.sessionId
+        )
+        var subject = ProtocolSubject.empty
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        switch conflictResolution {
+        case .none:
+            break
+        case let .single(prior):
+            if let prefill {
+                subject = prefill.subject
+                assignmentAutofillHint = prefill.provenance
+            } else {
+                subject = prior.subject
+                assignmentAutofillHint = "Zuordnung aus vorheriger Untersuchung übernommen"
+            }
+        case let .conflicting(list):
+            conflictingPriorAssignments = list
+            // Keine stille Übernahme personenbezogener Daten bei Widerspruch.
+            assignmentAutofillHint = "Mehrere frühere Zuordnungen — bitte bestätigen"
+        }
+        let newSession = CheckSession(
+            id: analyzed.sessionId,
+            profile: profile,
+            reading: reading,
+            result: analyzed,
+            subject: subject
+        )
         session = newSession
-        persistSession(newSession)
-        presentResultWithSubjectPrompt(triggerUnlockRescan: true)
+        _ = persistSession(newSession, announce: false)
+        // Bei eindeutiger Übernahme kein zusätzliches Popup — Hinweis in der Zuordnungskarte.
+        let needsPrompt = subject.isEmpty || !conflictingPriorAssignments.isEmpty
+        presentResultWithSubjectPrompt(triggerUnlockRescan: true, forcePrompt: needsPrompt)
     }
 
     /// Wenn Tuning erkannt wurde: geführten Vergleichstest (Aktivierung + Persistenz) starten.
@@ -2278,6 +2441,10 @@ struct ContentView: View {
         profile = stored.profile
         session = stored
         result = storedResult
+        // Historische Session öffnen — kein Autofill-Hinweis einer neuen Auslese.
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        saveFeedback = nil
         cancelComparisonTest()
         discoveredUnlockCombo = nil
         historySelecting = false
