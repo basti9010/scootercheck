@@ -293,6 +293,9 @@ enum IntegrityAnalyzer {
             }
         }()
         let regionAssessment: String = {
+            if region == .unknown {
+                return "Nicht feststellbar"
+            }
             switch (profile.market, region) {
             case (.de20, .us):
                 return "US-Region (1CGC) bei DE-Sollprofil — Region-Unlock prüfen"
@@ -301,7 +304,9 @@ enum IntegrityAnalyzer {
             case (.us37, _):
                 return "Region \(region.label) weicht vom US-Sollprofil ab"
             default:
-                return region.label
+                return regionStatus == .regelkonform
+                    ? "Region zuordenbar"
+                    : region.label
             }
         }()
         facts.append(MeasuredFact(
@@ -363,28 +368,59 @@ enum IntegrityAnalyzer {
     }
 
     private static func buildSpeedFacts(reading: IntegrityReading, profile: ScooterProfile) -> [MeasuredFact] {
-        let rated = profile.ratedMaxKmh
+        let legalRated = profile.ratedMaxKmh
+        let stockCeiling = profile.stockInternalLimitKmh
         var facts: [MeasuredFact] = []
 
-        for (id, title, value, fmt) in [
+        // speed.max weglassen, wenn identisch mit speed.limit (gleiche Rohquelle maxspd).
+        let maxDistinct: Double? = {
+            guard let max = reading.speedMaxKmh else { return nil }
+            if let lim = reading.speedLimitKmh, abs(max - lim) < 0.05 { return nil }
+            return max
+        }()
+        var speedRows: [(String, String, Double?, Format)] = [
             ("speed.limit", "Geschwindigkeitslimit", reading.speedLimitKmh, Format.kmh),
-            ("speed.max", "Maximale Geschwindigkeit (gespeichert)", reading.speedMaxKmh, Format.kmh),
             ("speed.peak", "Trip-Spitzengeschwindigkeit (Peak)", reading.peakSpeedKmh, Format.kmh),
             ("speed.rated", "Bauartbedingte Höchstgeschwindigkeit", reading.speedRatedKmh, Format.kmh)
-        ] as [(String, String, Double?, Format)] {
-            let status = speedStatus(value: value, profile: profile)
-            let peakNote = id == "speed.peak"
-                ? "Höchstwert der aktuellen/letzten Fahrt (rSigMaxSpeed), nicht das konfigurierte Limit."
-                : "Vergleich mit typgenehmigter Höchstgeschwindigkeit (\(profile.shortLabel))."
+        ]
+        if let maxDistinct {
+            speedRows.insert(
+                ("speed.max", "Maximale Geschwindigkeit (gespeichert)", maxDistinct, Format.kmh),
+                at: 1
+            )
+        }
+        for (id, title, value, fmt) in speedRows {
+            let useStockCeiling = id == "speed.limit" || id == "speed.max"
+            let status = speedStatus(value: value, profile: profile, againstStockCeiling: useStockCeiling)
+            let soll: Double = {
+                switch id {
+                case "speed.rated": return legalRated
+                case "speed.peak": return legalRated
+                default: return stockCeiling
+                }
+            }()
+            let note: String = {
+                switch id {
+                case "speed.peak":
+                    return "Höchstwert der aktuellen/letzten Fahrt (rSigMaxSpeed), nicht das konfigurierte Limit. Vergleich mit Typ \(fmt.format(Optional(legalRated)))."
+                case "speed.rated":
+                    return "Bauartbedingte / typgenehmigte Höchstgeschwindigkeit (\(profile.shortLabel))."
+                default:
+                    return """
+                    Gespeicherter Firmware-Parameter. Serien-Internlimit \(fmt.format(Optional(stockCeiling))) \
+                    (Typgenehmigung oft \(fmt.format(Optional(legalRated)))). Werte ≤ Serien-Internlimit sind kein Manipulationsindiz.
+                    """
+                }
+            }()
             facts.append(MeasuredFact(
                 id: id,
                 group: .speed,
                 title: title,
                 auslesewert: fmt.format(value),
-                sollwert: fmt.format(rated),
+                sollwert: fmt.format(Optional(soll)),
                 status: status,
-                bewertung: speedBewertung(value: value, profile: profile),
-                erlaeuterung: peakNote,
+                bewertung: speedBewertung(value: value, profile: profile, againstStockCeiling: useStockCeiling),
+                erlaeuterung: note,
                 raw: value.map { String($0) }
             ))
         }
@@ -392,18 +428,32 @@ enum IntegrityAnalyzer {
         return facts
     }
 
-    private static func speedStatus(value: Double?, profile: ScooterProfile) -> FactStatus {
+    private static func speedStatus(
+        value: Double?,
+        profile: ScooterProfile,
+        againstStockCeiling: Bool
+    ) -> FactStatus {
         guard let value else { return .nichtFeststellbar }
         if value >= profile.tuningClearKmh { return .erheblichAbweichend }
         if value > profile.tuningSuspectKmh { return .abweichend }
-        if value > profile.ratedMaxKmh + 1 { return .abweichend }
+        let ceiling = againstStockCeiling ? profile.stockInternalLimitKmh : profile.ratedMaxKmh
+        if value > ceiling + 1 { return .abweichend }
         return .regelkonform
     }
 
-    private static func speedBewertung(value: Double?, profile: ScooterProfile) -> String {
+    private static func speedBewertung(
+        value: Double?,
+        profile: ScooterProfile,
+        againstStockCeiling: Bool
+    ) -> String {
         guard let value else { return "Nicht feststellbar" }
         if value >= profile.tuningClearKmh { return "Deutlich über Soll" }
         if value > profile.tuningSuspectKmh { return "Verdächtig erhöht" }
+        let ceiling = againstStockCeiling ? profile.stockInternalLimitKmh : profile.ratedMaxKmh
+        if value > ceiling + 1 { return "Über Serienreferenz" }
+        if againstStockCeiling, value > profile.ratedMaxKmh, value <= profile.stockInternalLimitKmh + 0.05 {
+            return "Serienmäßiger Internparameter"
+        }
         return "Im Sollbereich"
     }
 

@@ -417,12 +417,22 @@ enum TrackClassifier {
         }
 
         let confidence = min(1.0, best.value / maxScore(for: best.key))
-        let explanation = makeExplanation(trackId: best.key, patterns: matchesByTrack[best.key] ?? [])
+        let patterns = matchesByTrack[best.key] ?? []
+        // Niedrige Konfidenz → keine konkrete Werkzeugzuordnung (z. B. „SHU-Tuning“) im Haupturteil.
+        if confidence < 0.35, best.key == .shu || best.key == .shuDump || best.key == .webapp {
+            return TrackMatch(
+                trackId: .unknown,
+                confidence: confidence,
+                matchedPatterns: patterns,
+                explanation: "Mögliche technische Abweichung — Methode nicht bestimmbar (Konfidenz \(String(format: "%.0f", confidence * 100)) %). \(patterns.prefix(3).joined(separator: "; "))"
+            )
+        }
+        let explanation = makeExplanation(trackId: best.key, patterns: patterns)
 
         return TrackMatch(
             trackId: best.key,
             confidence: confidence,
-            matchedPatterns: matchesByTrack[best.key] ?? [],
+            matchedPatterns: patterns,
             explanation: explanation
         )
     }

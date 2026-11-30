@@ -43,7 +43,9 @@ enum StockFirmwareCatalog {
     static let ninebotF3 = Entry(
         mcu: ["2.4.0", "2.3.0", "2.2.0"],
         vcu: [
-            "1.6.1", "1.5.7", "1.5.0",
+            "1.6.1", "1.5.7",
+            // SC-20261130-4F93E7B5 / Register 22-17 `5501` → 1.5.5 (2-Byte-Decode).
+            "1.5.5", "1.5.0",
             // 4-Nibble-Decodierung aus BLE-Rohwerten (z. B. 61015701 → 97.1.87.1)
             "97.1.87.1"
         ],

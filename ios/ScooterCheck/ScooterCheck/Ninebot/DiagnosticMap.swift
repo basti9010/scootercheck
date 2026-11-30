@@ -35,11 +35,15 @@ enum RegisterScale {
 
     /// Trip-Spitze (rSigMaxSpeed): klassisch ×0.1 km/h; G3 oft High-Byte oder ganze km/h.
     /// Wichtig: Rohwerte wie `25`/`45` nicht als 2.5/4.5 km/h lesen (Ganzzahl-km/h bzw. G3).
+    /// Packed High-Byte nur wenn Low-Byte 0, ≈ High (|Δ|≤5), oder Padding — sonst kein stilles 0x4336→67.
     static func tripPeakKmh(_ raw: UInt16) -> Double? {
         guard raw > 0 else { return nil }
         let hi = Int((raw >> 8) & 0xFF)
+        let lo = Int(raw & 0xFF)
         // G3 packed: High-Byte = km/h (0x2D00→45, 0x1616→22, 0x140F→20).
-        if hi >= 5, hi <= 80 {
+        // Toleranz ≤5 deckt beobachtetes 0x140F (hi=20, lo=15); 0x4336/0x3643 (Δ=13) bleiben raus.
+        let packedShape = lo == 0 || lo == hi || abs(lo - hi) <= 5
+        if hi >= 5, hi <= 80, packedShape {
             return Double(hi)
         }
         let tenths = Double(raw) / 10.0
@@ -54,6 +58,7 @@ enum RegisterScale {
         if tenths >= 1, tenths < 5 {
             return tenths
         }
+        // z. B. 0x4336 / 0x3643-LE ohne Packed-Form → nicht als gesicherte Spitze.
         return nil
     }
 
@@ -128,8 +133,16 @@ enum RegisterScale {
     }
 
     /// Vier Bytes → a.b.c.d (längere G3-Versionen wie VCU 10.10.0.3).
+    /// Wenn die Bytes wie zwei LE-Firmware-Wörter wirken (z. B. `55 01 52 01` → 1.5.5 + 1.5.2),
+    /// wird das klassische 2-Byte-Format der ersten Wortgruppe bevorzugt — nicht 85.1.82.1.
     static func firmwareBytes(_ data: Data) -> String? {
         guard data.count >= 4 else { return nil }
+        let components = [Int(data[0]), Int(data[1]), Int(data[2]), Int(data[3])]
+        // Ninebot-Semver-Komponenten sind typisch klein; Byte-als-Dezimal > 32 ist verdächtig.
+        if components.contains(where: { $0 > 32 }),
+           let raw = Nb.u16(Data(data.prefix(2))) {
+            return firmware(raw)
+        }
         return "\(data[0]).\(data[1]).\(data[2]).\(data[3])"
     }
 }
@@ -543,8 +556,7 @@ enum DiagnosticMap {
                 let kmh = RegisterScale.kmhWhole(raw)
                 if kmh > 0 {
                     reading.speedLimitKmh = max(reading.speedLimitKmh ?? 0, kmh)
-                    // Limit ≠ Trip-Peak — Peak nur aus rSigMaxSpeed / Live-Speed.
-                    markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
+                    // Persistentes Limit ≠ Session-Unlock-Flag (kein markSoftUnlock).
                 }
             }
 
@@ -552,7 +564,7 @@ enum DiagnosticMap {
             if let raw = Nb.u16(data), let kmh = RegisterScale.g3StoredSpeedKmh(raw) {
                 reading.speedMaxKmh = max(reading.speedMaxKmh ?? 0, kmh)
                 reading.speedLimitKmh = max(reading.speedLimitKmh ?? 0, kmh)
-                markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
+                // Gespeichertes Limit allein setzt kein flüchtiges Session-Flag.
             }
 
         case "vcu_g3_edmax":
@@ -560,7 +572,6 @@ enum DiagnosticMap {
             if let raw = Nb.u16(data), let kmh = RegisterScale.g3StoredSpeedKmh(raw), kmh >= 15 {
                 reading.speedMaxKmh = max(reading.speedMaxKmh ?? 0, kmh)
                 reading.speedLimitKmh = max(reading.speedLimitKmh ?? 0, kmh)
-                markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
             }
 
         case "vcu_g3_startspd":
@@ -572,7 +583,6 @@ enum DiagnosticMap {
                let kmh = RegisterScale.decodePlausibleKmhTenths(raw),
                kmh > 0 {
                 reading.speedRatedKmh = max(reading.speedRatedKmh ?? 0, kmh)
-                markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
             }
 
         case "dis_trip_max", "tft_trip_max":

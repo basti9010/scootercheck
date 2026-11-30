@@ -476,42 +476,46 @@ enum EvidenceExplanationEngine {
 
         if !ids.contains("region.sn") {
             let region = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
-            facts.append(MeasuredFact(
-                id: "positive.region.stock",
-                group: .evidence,
-                title: "Region entspricht dem Serienprofil",
-                auslesewert: region.label,
-                sollwert: {
-                    switch profile.market {
-                    case .de20: return "DE-Profil"
-                    case .eu25: return "EU-Profil"
-                    case .us37: return "US-Profil"
-                    }
-                }(),
-                status: .regelkonform,
-                bewertung: "unauffällig",
-                erlaeuterung: "Die interne Regionseinstellung passt zum erwarteten Serienprofil. (\(TechnicalGlossary.explanation(for: .region)))",
-                raw: nil,
-                volatility: .persistent,
-                evidenceClass: .info
-            ))
+            // Nicht zuordenbar ≠ positiver Seriennachweis.
+            if region != .unknown {
+                facts.append(MeasuredFact(
+                    id: "positive.region.stock",
+                    group: .evidence,
+                    title: "Region entspricht dem Serienprofil",
+                    auslesewert: region.label,
+                    sollwert: {
+                        switch profile.market {
+                        case .de20: return "DE-Profil"
+                        case .eu25: return "EU-Profil"
+                        case .us37: return "US-Profil"
+                        }
+                    }(),
+                    status: .regelkonform,
+                    bewertung: "unauffällig",
+                    erlaeuterung: "Die interne Regionseinstellung passt zum erwarteten Serienprofil. (\(TechnicalGlossary.explanation(for: .region)))",
+                    raw: nil,
+                    volatility: .persistent,
+                    evidenceClass: .info
+                ))
+            }
         }
 
-        // Nur wenn ein Limit tatsächlich ausgelesen wurde und im Serienrahmen liegt —
+        // Nur wenn ein Limit tatsächlich ausgelesen wurde und im Serien-Internrahmen liegt —
         // fehlende Limit-Register nicht als „entspricht dem Soll“ verkaufen.
+        // DE: 22 km/h Internparameter ist Serie (nicht Typ 20).
         if !ids.contains("speed.limit"),
            let limit = reading.speedLimitKmh ?? reading.speedMaxKmh,
            limit > 0,
-           limit <= profile.ratedMaxKmh + 1 {
+           limit <= profile.stockInternalLimitKmh + 1 {
             facts.append(MeasuredFact(
                 id: "positive.limit.stock",
                 group: .evidence,
                 title: "Geschwindigkeitslimit entspricht dem Soll",
                 auslesewert: Format.kmh.format(Optional(limit)),
-                sollwert: "≤ \(Format.kmh.format(Optional(profile.ratedMaxKmh)))",
+                sollwert: "≤ \(Format.kmh.format(Optional(profile.stockInternalLimitKmh))) (Serie)",
                 status: .regelkonform,
                 bewertung: "unauffällig",
-                erlaeuterung: "Das aktuell gespeicherte Geschwindigkeitslimit entspricht dem erwarteten Serienwert. Dieser Wert liefert aktuell keinen Hinweis auf eine Abweichung vom Serienzustand.",
+                erlaeuterung: "Das gespeicherte Limit liegt im werkseitigen Internrahmen (DE oft 22 km/h; Typgenehmigung oft \(Format.kmh.format(Optional(profile.ratedMaxKmh)))). Kein Manipulationsindiz.",
                 raw: nil,
                 volatility: .persistent,
                 evidenceClass: .info
@@ -521,7 +525,7 @@ enum EvidenceExplanationEngine {
         if !ids.contains("speed.peak"),
            let peak = reading.peakSpeedKmh,
            peak > 0,
-           peak <= profile.ratedMaxKmh + 1 {
+           peak <= profile.stockInternalLimitKmh + 1 {
             facts.append(MeasuredFact(
                 id: "positive.peak.stock",
                 group: .evidence,
