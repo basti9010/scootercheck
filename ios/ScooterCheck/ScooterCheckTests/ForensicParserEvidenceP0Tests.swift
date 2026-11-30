@@ -153,6 +153,32 @@ final class ForensicParserEvidenceP0Tests: XCTestCase {
         XCTAssertNotEqual(reading.fwVcu, "85.1.82.1")
     }
 
+    func testF3CatalogListsDecodedVcu155() {
+        let entry = try XCTUnwrap(StockFirmwareCatalog.entry(for: .ninebotF3D))
+        XCTAssertTrue(entry.vcu.contains("1.5.5"))
+        var reading = applyF3Reading()
+        reading.fwMcu = "2.4.0"
+        reading.fwBle = "0.4.5"
+        let custom = CustomFirmwareDiff.analyze(reading: reading, profile: .ninebotF3D)
+        XCTAssertFalse(
+            custom.diffs.contains { $0.title.lowercased().contains("vcu") && $0.observedValue == "1.5.5" },
+            "1.5.5 darf nach Decode nicht als Katalog-Miss gelten"
+        )
+    }
+
+    func testNoDuplicateSpeedMaxWhenEqualToLimit() {
+        let reading = IntegrityReading(
+            serialDisplay: "1EFHE2515C0555",
+            speedLimitKmh: 22,
+            speedMaxKmh: 22,
+            fwVcu: "1.5.5",
+            bleStack: BleStack.ninebotEnc2.rawValue
+        )
+        let analyzed = IntegrityAnalyzer.analyze(reading: reading, profile: .ninebotF3D)
+        XCTAssertNotNil(analyzed.facts.first { $0.id == "speed.limit" })
+        XCTAssertNil(analyzed.facts.first { $0.id == "speed.max" })
+    }
+
     // MARK: 12.8 Region consistency
 
     func testUnknownRegionNotPositiveStockFinding() {

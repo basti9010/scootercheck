@@ -372,12 +372,24 @@ enum IntegrityAnalyzer {
         let stockCeiling = profile.stockInternalLimitKmh
         var facts: [MeasuredFact] = []
 
-        for (id, title, value, fmt) in [
+        // speed.max weglassen, wenn identisch mit speed.limit (gleiche Rohquelle maxspd).
+        let maxDistinct: Double? = {
+            guard let max = reading.speedMaxKmh else { return nil }
+            if let lim = reading.speedLimitKmh, abs(max - lim) < 0.05 { return nil }
+            return max
+        }()
+        var speedRows: [(String, String, Double?, Format)] = [
             ("speed.limit", "Geschwindigkeitslimit", reading.speedLimitKmh, Format.kmh),
-            ("speed.max", "Maximale Geschwindigkeit (gespeichert)", reading.speedMaxKmh, Format.kmh),
             ("speed.peak", "Trip-Spitzengeschwindigkeit (Peak)", reading.peakSpeedKmh, Format.kmh),
             ("speed.rated", "Bauartbedingte Höchstgeschwindigkeit", reading.speedRatedKmh, Format.kmh)
-        ] as [(String, String, Double?, Format)] {
+        ]
+        if let maxDistinct {
+            speedRows.insert(
+                ("speed.max", "Maximale Geschwindigkeit (gespeichert)", maxDistinct, Format.kmh),
+                at: 1
+            )
+        }
+        for (id, title, value, fmt) in speedRows {
             let useStockCeiling = id == "speed.limit" || id == "speed.max"
             let status = speedStatus(value: value, profile: profile, againstStockCeiling: useStockCeiling)
             let soll: Double = {

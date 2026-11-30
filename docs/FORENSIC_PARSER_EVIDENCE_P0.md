@@ -104,7 +104,7 @@ Es wurden **keine Rohdaten erfunden**. Regressionstests nutzen ausschließlich d
 | TRIP_PEAK_DECODING_VERIFIED | partial (heuristisch; Original-PDF fehlt) |
 | BATTERY_TEMPERATURE_DECODING_VERIFIED | partial (Absolutbyte; OEM-Spec fehlt) |
 | VCU_FIRMWARE_DECODING_VERIFIED | true (55015201→1.5.5) |
-| MODEL_REFERENCE_COMPATIBILITY_VERIFIED | partial |
+| MODEL_REFERENCE_COMPATIBILITY_VERIFIED | partial (F3-Katalog um beobachtetes VCU 1.5.5 ergänzt) |
 | UNKNOWN_FIRMWARE_CLASSIFICATION_FIXED | true |
 | REGION_EVIDENCE_CONSISTENCY_VERIFIED | true |
 | SHU_ATTRIBUTION_VALIDATED | partial (Konfidenz-Gate; Werkzeugzuordnung abgeschwächt) |
