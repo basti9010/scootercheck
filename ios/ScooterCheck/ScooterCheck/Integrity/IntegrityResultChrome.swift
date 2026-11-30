@@ -23,29 +23,35 @@ struct FactRow: View {
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 6) {
                 Text(fact.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.textPrimary)
                 if showsExplanation {
                     Text(fact.erlaeuterung)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.muted)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if fact.status != .regelkonform && fact.status != .nichtFeststellbar {
+                // UX 3.0: Status auch bei nichtFeststellbar sichtbar
+                // (kein stilles „Unauffällig“ bei unvollständiger Bewertung).
+                if fact.status == .nichtFeststellbar {
                     Text(statusPhrase)
-                        .font(.footnote.weight(.semibold))
+                        .font(Theme.caption.weight(.semibold))
+                        .foregroundStyle(Theme.fact(fact.status))
+                } else if fact.status != .regelkonform {
+                    Text(statusPhrase)
+                        .font(Theme.caption.weight(.semibold))
                         .foregroundStyle(Theme.fact(fact.status))
                 } else if let evidenceClass = fact.evidenceClass, evidenceClass != .info {
                     Text(evidenceClass.label)
-                        .font(.footnote.weight(.semibold))
+                        .font(Theme.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
                 Text("Gefunden: \(fact.auslesewert)")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textPrimary.opacity(0.85))
                 Text("Ab Werk erwartet: \(fact.sollwert)")
-                    .font(.caption)
-                    .foregroundStyle(Theme.muted)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
 
                 if fact.raw != nil || fact.sourceBoard != nil || fact.volatility != nil {
                     Button {
@@ -124,8 +130,8 @@ struct ScoreRing: View {
                     .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
                     .foregroundStyle(.white)
                 Text("Seriennähe")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
+                    .font(Theme.badgeFont)
+                    .foregroundStyle(Theme.textMuted)
             }
         }
         .frame(width: 84, height: 84)

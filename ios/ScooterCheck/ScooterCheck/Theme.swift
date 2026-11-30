@@ -104,6 +104,8 @@ enum Theme {
         static let standard: CGFloat = 18
         static let nav: CGFloat = 18
         static let function: CGFloat = 20
+        /// Chevron / Mikro-Icons in Listen
+        static let chevron: CGFloat = 12
     }
 
     enum Control {

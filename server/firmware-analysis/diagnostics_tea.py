@@ -297,13 +297,18 @@ def _overall_grade(
     available: bool,
     probe: dict[str, Any],
 ) -> str:
+    """Readiness grade only. --help/dry success ⇒ AVAILABLE (never VERIFIED).
+
+    VERIFIED requires `run_tea_functional_selftest()` with synthetic roundtrip.
+    """
     if not configured:
         # Env unset on this host — not a hard failure; readiness unknown here.
         return GRADE_UNKNOWN
     if not available:
         return GRADE_FAILED
     if probe.get("attempted") and probe.get("ok"):
-        return GRADE_VERIFIED
+        # Startable / help OK — Bereit, not Funktionsfähig.
+        return GRADE_AVAILABLE
     if probe.get("attempted") and not probe.get("ok"):
         # Path exists but documented help/dry failed → FAILED (broken binary).
         return GRADE_FAILED
@@ -325,8 +330,8 @@ def diagnose_tea(
       CONFIGURED — reserved for callers that only checked the flag (see
                    `grade_from_configured_flag`); full diagnose escalates past it
       AVAILABLE  — wrapper path exists / which() hit; no verified probe
-      VERIFIED   — documented --help / dry flag ran exit 0
-      FAILED     — configured but missing, or probe attempted and failed
+      VERIFIED   — never from --help; only from run_tea_functional_selftest()
+      FAILED     — configured but missing, or help probe attempted and failed
     """
     cmd = (decrypt_cmd if decrypt_cmd is not None else _env_get(environ, "DECRYPT_CMD")).strip()
     configured = bool(cmd)
@@ -397,8 +402,9 @@ def diagnose_tea(
         },
         "safeProbe": {
             "ok": bool(probe.get("ok")),
+            # --help success is readiness only — never VERIFIED.
             "grade": (
-                GRADE_VERIFIED
+                GRADE_AVAILABLE
                 if probe.get("attempted") and probe.get("ok")
                 else (
                     GRADE_FAILED
@@ -412,6 +418,7 @@ def diagnose_tea(
             ),
             "attempted": bool(probe.get("attempted")),
             "skippedReason": probe.get("skippedReason"),
+            "helpNeverVerified": True,
         },
     }
 
@@ -421,7 +428,7 @@ def diagnose_tea(
         "grades": {
             "CONFIGURED": configured,
             "AVAILABLE": available,
-            "VERIFIED": bool(probe.get("attempted") and probe.get("ok")),
+            "VERIFIED": False,  # only functional selftest may set VERIFIED
             "FAILED": grade == GRADE_FAILED,
             "UNKNOWN": grade == GRADE_UNKNOWN,
         },
@@ -429,11 +436,13 @@ def diagnose_tea(
         "wrapper": resolution,
         "probe": probe,
         "checks": checks,
+        "summary": ( _notes(grade=grade, configured=configured, available=available, probe=probe) or [""])[0],
         "policy": {
             "decryptRealPacks": False,
             "inventKeys": False,
             "echoEnvSecrets": False,
             "safeFlagsOnly": True,
+            "helpNeverVerified": True,
         },
         "notes": _notes(grade=grade, configured=configured, available=available, probe=probe),
     }
@@ -497,7 +506,10 @@ def _notes(
     elif not available:
         notes.append("DECRYPT_CMD set but wrapper path/which() miss — grade FAILED.")
     elif probe.get("attempted") and probe.get("ok"):
-        notes.append("Documented safe probe (--help/dry) exited 0 — grade VERIFIED.")
+        notes.append(
+            "Documented safe probe (--help/dry) exited 0 — grade AVAILABLE "
+            "(startbar/Bereit). --help is never VERIFIED."
+        )
     elif probe.get("attempted"):
         notes.append("Documented safe probe failed — grade FAILED.")
     else:
@@ -507,7 +519,468 @@ def _notes(
             "(flags alone never equal VERIFIED)."
         )
     notes.append("Never decrypts real ZT3/ENC packs; never invents keys.")
+    notes.append("VERIFIED requires run_tea_functional_selftest() synthetic roundtrip.")
     return notes
+
+
+# ---------------------------------------------------------------------------
+# Functional selftest (C13.1) — --help / passthrough never equal VERIFIED
+# ---------------------------------------------------------------------------
+
+TEA_MARKER = b"SYNTH_TEA_DIAG_C13_NOT_SCOOTER_FW"
+# Legacy XOR fixture retained for unit-only shim exercises (never prod VERIFIED).
+EXPECTED_PLAINTEXT = (
+    TEA_MARKER + b"\n" + bytes(range(64)) + b"\nEND_TEA_DIAG\n"
+)
+EXPECTED_PLAINTEXT_SHA256 = __import__("hashlib").sha256(EXPECTED_PLAINTEXT).hexdigest()
+
+# Published diagnostic test key — NOT a vehicle/firmware secret (KAT only).
+_KAT_KEY = bytes(range(1, 17))  # 16 bytes for 4× uint32 TEA key
+_KAT_PLAIN = b"TEAKAT01"  # exactly one TEA block (8 bytes)
+_TEST_SHIM_BASENAMES = frozenset(
+    {
+        "tea_diag_passthrough.sh",
+        "tea_diag_passthrough",
+    }
+)
+
+
+def _tea_encrypt_block(v0: int, v1: int, key: tuple[int, int, int, int]) -> tuple[int, int]:
+    """Classic TEA encrypt, 32 cycles (Wheeler/Needham)."""
+    sum_v = 0
+    delta = 0x9E3779B9
+    k0, k1, k2, k3 = key
+    for _ in range(32):
+        sum_v = (sum_v + delta) & 0xFFFFFFFF
+        v0 = (v0 + (((v1 << 4) + k0) ^ (v1 + sum_v) ^ ((v1 >> 5) + k1))) & 0xFFFFFFFF
+        v1 = (v1 + (((v0 << 4) + k2) ^ (v0 + sum_v) ^ ((v0 >> 5) + k3))) & 0xFFFFFFFF
+    return v0, v1
+
+
+def _tea_decrypt_block(v0: int, v1: int, key: tuple[int, int, int, int]) -> tuple[int, int]:
+    """Classic TEA decrypt, 32 cycles."""
+    sum_v = (0x9E3779B9 * 32) & 0xFFFFFFFF
+    delta = 0x9E3779B9
+    k0, k1, k2, k3 = key
+    for _ in range(32):
+        v1 = (v1 - (((v0 << 4) + k2) ^ (v0 + sum_v) ^ ((v0 >> 5) + k3))) & 0xFFFFFFFF
+        v0 = (v0 - (((v1 << 4) + k0) ^ (v1 + sum_v) ^ ((v1 >> 5) + k1))) & 0xFFFFFFFF
+        sum_v = (sum_v - delta) & 0xFFFFFFFF
+    return v0, v1
+
+
+def _bytes_to_u32_pair(block: bytes) -> tuple[int, int]:
+    if len(block) != 8:
+        raise ValueError("TEA block must be 8 bytes")
+    v0 = int.from_bytes(block[0:4], "big")
+    v1 = int.from_bytes(block[4:8], "big")
+    return v0, v1
+
+
+def _u32_pair_to_bytes(v0: int, v1: int) -> bytes:
+    return v0.to_bytes(4, "big") + v1.to_bytes(4, "big")
+
+
+def _key_to_u32s(key: bytes) -> tuple[int, int, int, int]:
+    if len(key) != 16:
+        raise ValueError("TEA key must be 16 bytes")
+    return (
+        int.from_bytes(key[0:4], "big"),
+        int.from_bytes(key[4:8], "big"),
+        int.from_bytes(key[8:12], "big"),
+        int.from_bytes(key[12:16], "big"),
+    )
+
+
+def _compute_kat_cipher() -> bytes:
+    key = _key_to_u32s(_KAT_KEY)
+    v0, v1 = _bytes_to_u32_pair(_KAT_PLAIN)
+    c0, c1 = _tea_encrypt_block(v0, v1, key)
+    return _u32_pair_to_bytes(c0, c1)
+
+
+# Freeze expected ciphertext (algorithm regression detector).
+_KAT_CIPHER = _compute_kat_cipher()
+# Pinned hex from first C13.1 implementation — must match _compute_kat_cipher().
+_KAT_CIPHER_HEX_PINNED = "f1754156d1d68fbf"
+if _KAT_CIPHER.hex() != _KAT_CIPHER_HEX_PINNED:  # pragma: no cover
+    raise RuntimeError("TEA KAT cipher drift — refuse to load diagnostics_tea")
+_KAT_PLAIN_SHA256 = __import__("hashlib").sha256(_KAT_PLAIN).hexdigest()
+_KAT_CIPHER_SHA256 = __import__("hashlib").sha256(_KAT_CIPHER).hexdigest()
+
+
+def is_tea_test_shim(decrypt_cmd: str | None) -> bool:
+    """True when DECRYPT_CMD points at the unit-only passthrough shim."""
+    cmd = (decrypt_cmd or "").strip()
+    if not cmd:
+        return False
+    tokens = _cmd_tokens(cmd)
+    if not tokens:
+        return False
+    base = Path(tokens[0]).name.lower()
+    if base in _TEST_SHIM_BASENAMES or "tea_diag_passthrough" in base:
+        return True
+    # Path under testdata/diagnostics with passthrough in name.
+    joined = " ".join(tokens).lower()
+    return "tea_diag_passthrough" in joined
+
+
+def run_tea_known_answer_test() -> dict[str, Any]:
+    """In-process classic TEA Known-Answer-Test (no DECRYPT_CMD, no firmware).
+
+    Provenance: in_process_tea_kat. A file-copy passthrough cannot satisfy this.
+    """
+    import hashlib
+    import time
+
+    started = time.monotonic()
+    started_at = __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc
+    ).isoformat()
+    error: str | None = None
+    try:
+        key = _key_to_u32s(_KAT_KEY)
+        # Encrypt path must match frozen cipher + pinned hex.
+        got_cipher = _compute_kat_cipher()
+        if got_cipher.hex() != _KAT_CIPHER_HEX_PINNED or got_cipher != _KAT_CIPHER:
+            error = "KAT_CIPHER_MISMATCH"
+        else:
+            # Decrypt path must recover plaintext.
+            c0, c1 = _bytes_to_u32_pair(got_cipher)
+            p0, p1 = _tea_decrypt_block(c0, c1, key)
+            got_plain = _u32_pair_to_bytes(p0, p1)
+            if got_plain != _KAT_PLAIN:
+                error = "KAT_PLAIN_MISMATCH"
+            elif hashlib.sha256(got_plain).hexdigest() != _KAT_PLAIN_SHA256:
+                error = "KAT_PLAIN_SHA_MISMATCH"
+            elif hashlib.sha256(got_cipher).hexdigest() != _KAT_CIPHER_SHA256:
+                error = "KAT_CIPHER_SHA_MISMATCH"
+    except Exception as exc:  # noqa: BLE001
+        error = type(exc).__name__
+
+    ok = error is None
+    grade = GRADE_VERIFIED if ok else GRADE_FAILED
+    detail = (
+        "TEA Known-Answer-Test bestanden (in-process, kein Passthrough)."
+        if ok
+        else f"TEA Known-Answer-Test fehlgeschlagen ({error})"
+    )
+    return {
+        "component": "ninebottea_crypto",
+        "grade": grade,
+        "detail": detail,
+        "summary": detail,
+        "ok": ok,
+        "verified": ok,
+        "functionalTest": "passed" if ok else "failed",
+        "provenance": "in_process_tea_kat",
+        "passthroughCannotSatisfy": True,
+        "syntheticOnly": True,
+        "errorCode": error,
+        "runtimeSec": round(time.monotonic() - started, 3),
+        "startedAt": started_at,
+        "finishedAt": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "kat": {
+            "algorithm": "TEA-32",
+            "blockBytes": 8,
+            "plainSha256Prefix": _KAT_PLAIN_SHA256[:16],
+            "cipherSha256Prefix": _KAT_CIPHER_SHA256[:16],
+            "testKeyKind": "published_diagnostic_not_vehicle_secret",
+        },
+        "notes": [
+            "KAT uses a published diagnostic test key — not a scooter KEY.",
+            "Passthrough/shim copy cannot satisfy this cryptographic check.",
+        ],
+    }
+
+
+def _tea_fixture_paths() -> tuple[Path, Path]:
+    here = Path(__file__).resolve().parent / "testdata" / "diagnostics"
+    return here / "synthetic_tea_diag.enc", here / "synthetic_tea_diag.expected.bin"
+
+
+def ensure_tea_functional_fixtures() -> tuple[Path, Path, str]:
+    """Write unit-only XOR fixtures (shim exercises). Not used for prod VERIFIED."""
+    enc_path, plain_path = _tea_fixture_paths()
+    enc_path.parent.mkdir(parents=True, exist_ok=True)
+    xor_key = 0x5A
+    body = bytes(b ^ xor_key for b in EXPECTED_PLAINTEXT)
+    enc_bytes = TEA_MARKER + b"\n" + body
+    if not enc_path.is_file() or enc_path.read_bytes() != enc_bytes:
+        enc_path.write_bytes(enc_bytes)
+    if not plain_path.is_file() or plain_path.read_bytes() != EXPECTED_PLAINTEXT:
+        plain_path.write_bytes(EXPECTED_PLAINTEXT)
+    digest = __import__("hashlib").sha256(EXPECTED_PLAINTEXT).hexdigest()
+    return enc_path, plain_path, digest
+
+
+def _run_shim_isolated_probe(
+    *,
+    decrypt_cmd: str,
+    timeout_sec: float,
+    cleanup: bool,
+) -> dict[str, Any]:
+    """Invoke shim against enc-only temp dir (no sibling expected.bin).
+
+    A true passthrough that only copies sibling expected.bin MUST fail here.
+    """
+    import hashlib
+    import shutil
+    import tempfile
+    import time
+
+    started = time.monotonic()
+    enc_src, _plain, expected_sha = ensure_tea_functional_fixtures()
+    work = Path(tempfile.mkdtemp(prefix="tea-shim-iso-"))
+    enc_only = work / "in.enc"
+    out_bin = work / "out.bin"
+    shutil.copy2(enc_src, enc_only)
+    # Deliberately do NOT copy expected.bin into work/.
+    tokens = _cmd_tokens(decrypt_cmd)
+    argv = [tokens[0], str(enc_only), str(out_bin)]
+    exit_code: int | None = None
+    out_sha: str | None = None
+    error = "SHIM_PROBE_FAILED"
+    passed = False
+    try:
+        proc = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+            env=_scrubbed_child_env(),
+        )
+        exit_code = proc.returncode
+        if proc.returncode == 0 and out_bin.is_file() and out_bin.stat().st_size > 0:
+            out_sha = hashlib.sha256(out_bin.read_bytes()).hexdigest()
+            if out_sha == expected_sha:
+                # Isolated dir had no expected.bin — if shim still matches, it
+                # invented plaintext or found another bypass → not trusted.
+                passed = True
+                error = None
+            else:
+                error = "SHA_MISMATCH"
+        elif proc.returncode != 0:
+            error = "DECRYPT_NONZERO"
+        else:
+            error = "EMPTY_OUTPUT"
+    except subprocess.TimeoutExpired:
+        error = "TIMEOUT"
+    except OSError:
+        error = "SPAWN_FAILED"
+    finally:
+        if cleanup:
+            shutil.rmtree(work, ignore_errors=True)
+    return {
+        "passed": passed,
+        "exitCode": exit_code,
+        "errorCode": error,
+        "outputSha256Prefix": (out_sha[:16] if out_sha else None),
+        "expectedSha256Prefix": expected_sha[:16],
+        "runtimeSec": round(time.monotonic() - started, 3),
+        "isolatedNoSiblingExpected": True,
+    }
+
+
+def run_tea_functional_selftest(
+    *,
+    decrypt_cmd: str | None = None,
+    timeout_sec: float = 30.0,
+    cleanup: bool = True,
+    allow_test_shim: bool = False,
+) -> dict[str, Any]:
+    """Production-safe TEA functional selftest (C13.1).
+
+    Layers:
+      1) In-process TEA Known-Answer-Test (required for VERIFIED)
+      2) Wrapper readiness via diagnose_tea (--help ⇒ AVAILABLE only)
+      3) Test-shim detection — shims never yield production VERIFIED
+
+    ``allow_test_shim=True`` is for unit tests only; even then verified stays
+    false when provenance is test_shim.
+    """
+    import time
+
+    started = time.monotonic()
+    started_at = __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc
+    ).isoformat()
+    cmd = (decrypt_cmd if decrypt_cmd is not None else os.environ.get("DECRYPT_CMD", "")).strip()
+    readiness = diagnose_tea(decrypt_cmd=cmd or None, run_probe=True)
+    kat = run_tea_known_answer_test()
+    shim = is_tea_test_shim(cmd)
+    shim_probe: dict[str, Any] | None = None
+
+    if shim and not allow_test_shim:
+        grade = GRADE_AVAILABLE if readiness.get("grade") == GRADE_AVAILABLE else (
+            readiness.get("grade") or GRADE_FAILED
+        )
+        # Cap: shim present → never VERIFIED even if KAT ok.
+        if grade == GRADE_VERIFIED:
+            grade = GRADE_AVAILABLE
+        detail = (
+            "Test-Shim als DECRYPT_CMD erkannt — kein produktives VERIFIED. "
+            f"KAT={kat.get('grade')}; readiness={readiness.get('grade')}"
+        )
+        return {
+            "component": "ninebottea",
+            "grade": grade if grade != GRADE_UNKNOWN else GRADE_AVAILABLE,
+            "detail": detail,
+            "summary": detail,
+            "ok": grade in (GRADE_AVAILABLE, GRADE_CONFIGURED),
+            "verified": False,
+            "functionalTest": "ready_only",
+            "helpNeverVerified": True,
+            "passthroughCannotVerifyProduction": True,
+            "provenance": "test_shim_rejected",
+            "testShimDetected": True,
+            "kat": kat,
+            "readinessGrade": readiness.get("grade"),
+            "runtimeSec": round(time.monotonic() - started, 3),
+            "startedAt": started_at,
+            "finishedAt": __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc
+            ).isoformat(),
+            "syntheticOnly": True,
+            "notes": [
+                "tea_diag_passthrough.sh is unit-only.",
+                "Production VERIFIED requires in-process TEA KAT + non-shim wrapper.",
+            ],
+        }
+
+    if shim and allow_test_shim:
+        shim_probe = _run_shim_isolated_probe(
+            decrypt_cmd=cmd, timeout_sec=timeout_sec, cleanup=cleanup
+        )
+        # Even with allow_test_shim: never claim production verified.
+        detail = (
+            "Unit-only shim probe "
+            f"{'matched unexpectedly' if shim_probe.get('passed') else 'failed as expected'} "
+            f"(isolated; production VERIFIED blocked). KAT={kat.get('grade')}"
+        )
+        return {
+            "component": "ninebottea",
+            "grade": GRADE_AVAILABLE,
+            "detail": detail,
+            "summary": detail,
+            "ok": True,
+            "verified": False,
+            "functionalTest": "ready_only",
+            "helpNeverVerified": True,
+            "passthroughCannotVerifyProduction": True,
+            "provenance": "test_shim",
+            "testShimDetected": True,
+            "shimProbe": shim_probe,
+            "kat": kat,
+            "readinessGrade": readiness.get("grade"),
+            "runtimeSec": round(time.monotonic() - started, 3),
+            "startedAt": started_at,
+            "finishedAt": __import__("datetime").datetime.now(
+                __import__("datetime").timezone.utc
+            ).isoformat(),
+            "syntheticOnly": True,
+            "notes": [
+                "allow_test_shim=True is unit-test only.",
+                "Shim success never maps to production VERIFIED.",
+            ],
+        }
+
+    # Production path (C13.1 honesty):
+    # - In-process TEA KAT proves algorithm layer only — NEVER alone = installed
+    #   NinebotTEA binary VERIFIED.
+    # - Wrapper --help / path ⇒ AVAILABLE (Bereit).
+    # - Component VERIFIED only if a non-shim DECRYPT_CMD decrypts an isolated
+    #   synthetic fixture with matching SHA (real installed tool). Without that,
+    #   cap at AVAILABLE even when KAT passes.
+    kat_ok = bool(kat.get("verified"))
+    ready_grade = str(readiness.get("grade") or GRADE_UNKNOWN)
+    wrapper_ready = ready_grade in (GRADE_AVAILABLE, GRADE_CONFIGURED)
+
+    installed_probe: dict[str, Any] | None = None
+    installed_ok = False
+    if cmd and wrapper_ready and not shim:
+        # Isolated enc-only probe against the configured DECRYPT_CMD.
+        # Passthrough without sibling expected.bin fails; real decrypt may also
+        # fail on synthetic XOR fixture — then we stay AVAILABLE (honest).
+        installed_probe = _run_shim_isolated_probe(
+            decrypt_cmd=cmd, timeout_sec=timeout_sec, cleanup=cleanup
+        )
+        installed_ok = bool(installed_probe.get("passed"))
+
+    if installed_ok and kat_ok and not shim:
+        grade = GRADE_VERIFIED
+        detail = (
+            "Installiertes DECRYPT_CMD verarbeitete synthetische Fixture (SHA ok) "
+            f"+ TEA-KAT bestanden. readiness={ready_grade}"
+        )
+        functional = "passed"
+        provenance = "installed_decrypt_cmd+in_process_tea_kat"
+        error = None
+    elif kat_ok and wrapper_ready and not shim:
+        # KAT + wrapper ready is NOT full NinebotTEA VERIFIED.
+        grade = GRADE_AVAILABLE
+        detail = (
+            "Wrapper bereit + TEA-KAT bestanden — installiertes NinebotTEA/"
+            "DECRYPT_CMD nicht gegen synthetische Fixture verifiziert "
+            f"(probe={((installed_probe or {}).get('errorCode') or 'n/a')}). "
+            "Kein kosmetisches VERIFIED."
+        )
+        functional = "ready_only"
+        provenance = "in_process_tea_kat+wrapper_ready_not_installed_verified"
+        error = None
+    elif kat_ok and not cmd:
+        grade = GRADE_AVAILABLE
+        detail = "TEA-KAT bestanden; DECRYPT_CMD unset — Wrapper nicht verfügbar"
+        functional = "ready_only"
+        provenance = "in_process_tea_kat"
+        error = None
+    elif kat_ok and not wrapper_ready:
+        grade = ready_grade if ready_grade in (GRADE_FAILED, GRADE_UNKNOWN) else GRADE_FAILED
+        detail = f"TEA-KAT bestanden; Wrapper nicht bereit ({ready_grade})"
+        functional = "failed" if grade == GRADE_FAILED else "ready_only"
+        provenance = "in_process_tea_kat"
+        error = "WRAPPER_NOT_READY"
+    else:
+        grade = GRADE_FAILED
+        detail = f"TEA-KAT fehlgeschlagen ({kat.get('errorCode')})"
+        functional = "failed"
+        provenance = "in_process_tea_kat"
+        error = str(kat.get("errorCode") or "KAT_FAILED")
+
+    return {
+        "component": "ninebottea",
+        "grade": grade,
+        "detail": detail,
+        "summary": detail,
+        "ok": grade in (GRADE_VERIFIED, GRADE_AVAILABLE, GRADE_CONFIGURED),
+        "verified": grade == GRADE_VERIFIED,
+        "functionalTest": functional,
+        "helpNeverVerified": True,
+        "passthroughCannotVerifyProduction": True,
+        "katAloneNeverInstalledVerified": True,
+        "provenance": provenance,
+        "testShimDetected": False,
+        "kat": kat,
+        "installedDecryptProbe": installed_probe,
+        "errorCode": error,
+        "readinessGrade": ready_grade,
+        "runtimeSec": round(time.monotonic() - started, 3),
+        "startedAt": started_at,
+        "finishedAt": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "syntheticOnly": True,
+        "argvBasename": Path(_cmd_tokens(cmd)[0]).name if cmd and _cmd_tokens(cmd) else None,
+        "notes": [
+            "--help allein begründet höchstens AVAILABLE/Bereit.",
+            "In-process TEA-KAT allein begründet kein VERIFIED für installiertes NinebotTEA.",
+            "VERIFIED nur bei erfolgreichem Decrypt der synthetischen Fixture durch DECRYPT_CMD.",
+            "Keine produktiven Firmwaredateien; kein Marker-Passthrough in Prod-Wrappern.",
+        ],
+    }
 
 
 if __name__ == "__main__":

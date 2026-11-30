@@ -117,7 +117,8 @@ class DiagnoseGradeTests(unittest.TestCase):
             self.assertFalse(report["probe"]["attempted"])
             self.assertEqual(report["probe"]["skippedReason"], "no_documented_safe_flag")
 
-    def test_verified_on_help_exit_zero(self) -> None:
+    def test_help_exit_zero_is_available_never_verified(self) -> None:
+        """C13: --help success ⇒ AVAILABLE/Bereit — never VERIFIED/Funktionsfähig."""
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "ninebottea"
             path.write_text(
@@ -126,10 +127,109 @@ class DiagnoseGradeTests(unittest.TestCase):
             )
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
             report = tea.diagnose_tea(decrypt_cmd=str(path), run_probe=True)
-            self.assertEqual(report["grade"], tea.GRADE_VERIFIED)
+            self.assertEqual(report["grade"], tea.GRADE_AVAILABLE)
+            self.assertFalse(report["grades"]["VERIFIED"])
+            self.assertTrue(report["policy"]["helpNeverVerified"])
             self.assertTrue(report["probe"]["attempted"])
             self.assertTrue(report["probe"]["ok"])
             self.assertEqual(report["probe"]["probeArgs"], ["--help"])
+
+    def test_kat_passes_and_passthrough_cannot_verify(self) -> None:
+        kat = tea.run_tea_known_answer_test()
+        self.assertTrue(kat["verified"])
+        self.assertEqual(kat["provenance"], "in_process_tea_kat")
+        self.assertTrue(kat["passthroughCannotSatisfy"])
+
+    def test_shim_never_production_verified(self) -> None:
+        shim = (
+            Path(__file__).resolve().parent
+            / "testdata"
+            / "diagnostics"
+            / "tea_diag_passthrough.sh"
+        )
+        self.assertTrue(shim.is_file())
+        self.assertTrue(tea.is_tea_test_shim(str(shim)))
+        # Production path: shim rejected for VERIFIED.
+        result = tea.run_tea_functional_selftest(
+            decrypt_cmd=str(shim), cleanup=True, timeout_sec=10.0, allow_test_shim=False
+        )
+        self.assertFalse(result["verified"])
+        self.assertNotEqual(result["grade"], tea.GRADE_VERIFIED)
+        self.assertTrue(result["passthroughCannotVerifyProduction"])
+        self.assertTrue(result["testShimDetected"])
+        # Unit-only allow still never sets verified=True.
+        allowed = tea.run_tea_functional_selftest(
+            decrypt_cmd=str(shim), cleanup=True, timeout_sec=10.0, allow_test_shim=True
+        )
+        self.assertFalse(allowed["verified"])
+        self.assertEqual(allowed["provenance"], "test_shim")
+        # Isolated probe: no sibling expected.bin → shim must not invent success.
+        probe = allowed.get("shimProbe") or {}
+        self.assertTrue(probe.get("isolatedNoSiblingExpected"))
+        self.assertFalse(probe.get("passed"), probe)
+
+    def test_kat_plus_help_wrapper_is_available_not_verified(self) -> None:
+        """KAT + --help-ready wrapper ≠ installed NinebotTEA VERIFIED."""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "ninebottea"
+            path.write_text(
+                "#!/bin/sh\nif [ \"$1\" = \"--help\" ]; then echo help; exit 0; fi\nexit 2\n",
+                encoding="utf-8",
+            )
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = tea.run_tea_functional_selftest(
+                decrypt_cmd=str(path), cleanup=True, timeout_sec=5.0, allow_test_shim=False
+            )
+            self.assertEqual(result["grade"], tea.GRADE_AVAILABLE)
+            self.assertFalse(result["verified"])
+            self.assertEqual(result["functionalTest"], "ready_only")
+            self.assertTrue(result["katAloneNeverInstalledVerified"])
+            self.assertTrue(result["kat"]["verified"])
+            self.assertIn("wrapper_ready_not_installed_verified", result["provenance"])
+            self.assertFalse(result["testShimDetected"])
+            self.assertTrue(result["helpNeverVerified"])
+
+    def test_installed_decrypt_success_can_verify(self) -> None:
+        """Non-shim wrapper that decrypts isolated fixture + KAT → VERIFIED."""
+        with tempfile.TemporaryDirectory() as td:
+            # Wrapper XOR-decodes body after marker line (matches ensure_tea fixtures).
+            path = Path(td) / "real-decrypt.sh"
+            path.write_text(
+                "#!/bin/sh\n"
+                "IN=\"$1\"; OUT=\"$2\"\n"
+                "if [ \"$IN\" = \"--help\" ] || [ \"$1\" = \"--help\" ]; then exit 0; fi\n"
+                "python3 - <<'PY' \"$IN\" \"$OUT\"\n"
+                "import sys\n"
+                "inp, out = sys.argv[1], sys.argv[2]\n"
+                "raw = open(inp,'rb').read()\n"
+                "nl = raw.find(b'\\n')\n"
+                "body = raw[nl+1:]\n"
+                "open(out,'wb').write(bytes(b^0x5A for b in body))\n"
+                "PY\n",
+                encoding="utf-8",
+            )
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = tea.run_tea_functional_selftest(
+                decrypt_cmd=str(path), cleanup=True, timeout_sec=10.0, allow_test_shim=False
+            )
+            self.assertEqual(result["grade"], tea.GRADE_VERIFIED, result)
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["functionalTest"], "passed")
+            self.assertIn("installed_decrypt_cmd", result["provenance"])
+
+    def test_functional_selftest_help_only_without_kat_path_still_needs_kat(self) -> None:
+        """Broken KAT would fail; with working KAT, help-ready wrapper verifies via KAT."""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "ninebottea"
+            path.write_text(
+                "#!/bin/sh\nif [ \"$1\" = \"--help\" ]; then exit 0; fi\nexit 2\n",
+                encoding="utf-8",
+            )
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            # diagnose alone remains AVAILABLE (never VERIFIED from help).
+            report = tea.diagnose_tea(decrypt_cmd=str(path), run_probe=True)
+            self.assertEqual(report["grade"], tea.GRADE_AVAILABLE)
+            self.assertFalse(report["grades"]["VERIFIED"])
 
     def test_failed_when_help_nonzero(self) -> None:
         with tempfile.TemporaryDirectory() as td:

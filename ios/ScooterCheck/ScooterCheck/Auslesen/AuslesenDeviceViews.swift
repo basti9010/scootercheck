@@ -41,41 +41,41 @@ struct ScooterDeviceCard: View {
     }
 
     var body: some View {
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.Space.md) {
             Group {
                 if device.looksLikeScooter || device.modelLabel != nil {
                     ScooterModelThumbnail(
                         assetName: thumbName,
-                        width: 78,
-                        height: 66,
-                        cornerRadius: 12
+                        width: 56,
+                        height: 48,
+                        cornerRadius: Theme.Radius.small
                     )
                 } else {
                     Image(systemName: "antenna.radiowaves.left.and.right")
-                        .font(.title2)
-                        .foregroundStyle(Theme.muted)
-                        .frame(width: 78, height: 66)
+                        .font(.body)
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(width: 56, height: 48)
                         .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
                                 .fill(Color.white.opacity(0.06))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Theme.line.opacity(0.7), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
                         )
                 }
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(displayId)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.white)
+                        .font(Theme.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     if let knownAlias, !knownAlias.isEmpty {
                         Text("· \(knownAlias)")
-                            .font(.subheadline.weight(.semibold))
+                            .font(Theme.caption.weight(.semibold))
                             .foregroundStyle(Theme.accent)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -83,7 +83,7 @@ struct ScooterDeviceCard: View {
                 }
 
                 Text(modelTitle)
-                    .font(.body.weight(.semibold))
+                    .font(Theme.secondary)
                     .foregroundStyle(Theme.accent)
                     .lineLimit(1)
 
@@ -146,13 +146,13 @@ struct ScooterDeviceCard: View {
                 }
             }
         }
-        .padding(12)
+        .padding(Theme.Space.cardPadding)
         .background(Theme.card)
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(knownAlias == nil ? Theme.line : Theme.accent.opacity(0.45), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(knownAlias == nil ? Theme.border : Theme.accent.opacity(0.45), lineWidth: Theme.Control.hairline)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             knownAlias.map { "\(modelTitle), \(displayId), \($0), \(device.signalLabel)" }

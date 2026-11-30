@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    @EnvironmentObject private var auth: AuthSessionStore
     @StateObject private var ble = BleClient()
     @ObservedObject private var history = ProtocolHistoryStore.shared
     @ObservedObject private var softUnlock = SoftUnlockSettings.shared
@@ -14,7 +15,6 @@ struct ContentView: View {
     /// Edge-Open-Geste aktiv — Streifen darf mittendrin nicht verschwinden.
     @State private var isEdgeOpeningMenu = false
     @State private var showFAQ = false
-    @State private var showPrivacy = false
     @State private var showSettings = false
     @State private var showFirmwareForensicsHub = false
     /// Investigation Hub detail sheet (P1-1 Hub/UI slice).
@@ -246,7 +246,6 @@ struct ContentView: View {
                 profileConfirmSheet
             }
             .sheet(isPresented: $showFAQ) { FAQView() }
-            .sheet(isPresented: $showPrivacy) { PrivacyView() }
             .sheet(isPresented: $showSettings) { settingsSheetContent }
             .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
             .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
@@ -285,6 +284,7 @@ struct ContentView: View {
                 onScooterOnly: { startScooterOnlyFromHub() },
                 onFirmwareOnly: { startFirmwareOnlyFromHub() },
                 onCombined: { startCombinedFromHub() },
+                onOpenSavedAnalyses: { navigateFromMenu(to: .overview) },
                 onOpenInvestigation: { rec in
                     investigationDetailId = rec.id
                     showInvestigationDetail = true
@@ -316,9 +316,30 @@ struct ContentView: View {
                 onOpen: { openHistoryEntry($0) }
             )
             .transition(.opacity)
+        } else if screen == .result {
+            resultNavigationStack
+                .transition(.opacity)
         } else {
             homeOrResultScroll
                 .transition(.opacity)
+        }
+    }
+
+    /// Eigenes NavigationStack für M3-Ebenen (Befunde / Erweiterte Daten), ohne Root-Zustand zu verlieren.
+    private var resultNavigationStack: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.section) {
+                    if let result {
+                        resultCard(result)
+                        subjectAssignmentCard
+                    }
+                }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
+                .padding(.bottom, scrollBottomPadding)
+            }
+            .background(Theme.bg.ignoresSafeArea())
         }
     }
 
@@ -329,12 +350,8 @@ struct ContentView: View {
                     errorBanner(err)
                 }
                 switch screen {
-                case .overview, .find, .pedelec, .investigate:
+                case .overview, .find, .pedelec, .investigate, .result:
                     EmptyView()
-                case .result:
-                    if let result {
-                        resultCard(result)
-                    }
                 case .home:
                     if isBusyPhase {
                         connectingCard
@@ -488,7 +505,7 @@ struct ContentView: View {
                 }
 
                 ScootSecondaryButton(
-                    title: "Prüfungen",
+                    title: "Gespeicherte Analysen",
                     systemImage: "doc.text",
                     showsChevron: true
                 ) {
@@ -539,17 +556,6 @@ struct ContentView: View {
                 hideNameless: $auslesenHideNameless,
                 showsHideNameless: !ble.showOnlyLikelyScooters
             )
-
-            Button {
-                openFirmwareForensicsHub(mode: .fileOnly)
-            } label: {
-                Label("Firmware-Forensik", systemImage: "doc.text.magnifyingglass")
-                    .font(Theme.buttonSecondary)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
-            .accessibilityHint("Firmwaredatei lokal und optional am Server auswerten — ohne zu flashen")
         }
     }
 
@@ -562,7 +568,8 @@ struct ContentView: View {
                 isScanning: scanning,
                 deviceCount: max(count, scanning ? 4 : 0),
                 discoveryFlash: sonarDiscoveryFlash,
-                size: count == 0 ? 220 : 168
+                // UX 3.0: bei Treffern Grafik weiter zurücknehmen → Liste dominant
+                size: count == 0 ? 220 : 132
             )
             if scanning {
                 Text(count == 0
@@ -717,139 +724,67 @@ struct ContentView: View {
         return list
     }
 
+    /// M3 Ergebnisübersicht (Ebene 1) — Befunde/Technik per Navigation (Ebene 2/3).
     private func resultCard(_ report: IntegrityResult) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 18) {
-                ScoreRing(score: report.score, color: Theme.verdict(report.verdict))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(report.verdict.label)
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.verdict(report.verdict))
-                    Text(scoreCaption(for: report.score))
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if report.trackMatch.trackId != .unknown && report.trackMatch.trackId != .stock {
-                        Text(report.trackMatch.trackId.label)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(Theme.accent)
+        let document = ResultReportDocumentFactory.make(session: session, result: report)
+        let photosId = session?.id ?? report.sessionId
+        return ResultOverviewView(
+            result: report,
+            document: document,
+            photosEntryId: photosId,
+            banners: {
+                Group {
+                    if powerCyclePhase == .awaitReboot {
+                        powerCycleBanner
                     }
-                    if let stackRaw = report.reading.bleStack,
-                       let stack = BleStack(rawValue: stackRaw),
-                       stack != .unknown {
-                        Text("BLE: \(stack.label)")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Theme.muted)
+                    if unlockRescanPhase == .awaitUnlock {
+                        unlockRescanBanner
                     }
-                    Text("Evidenz v\(report.evidence.catalogVersion) · FW \(StockFirmwareCatalog.provenanceLabel)")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.muted)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(report.verdict == .stock ? "Ergebnis in Klartext" : "Was ist aufgefallen?")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
-                        if report.evidence.problemBullets.isEmpty {
-                            Text(report.evidence.problemOverview)
-                                .font(.footnote)
-                                .foregroundStyle(.white.opacity(0.9))
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else {
-                            ForEach(Array(report.evidence.problemBullets.enumerated()), id: \.offset) { _, bullet in
-                                HStack(alignment: .top, spacing: 8) {
-                                    Text("•")
-                                        .foregroundStyle(Theme.accent)
-                                    Text(bullet)
-                                        .foregroundStyle(.white.opacity(0.92))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .font(.footnote)
-                            }
-                        }
+                    if let hint = powerCycleHint {
+                        Text(hint)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, 6)
-
-                    if let attr = report.evidence.attribution {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Vermutete Art der Veränderung")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Theme.accent)
-                            Text(attr.headline)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("Nur Einschätzung — kein Nachweis eines bestimmten Werkzeugs")
-                                .font(.caption2)
-                                .foregroundStyle(Theme.muted)
-                        }
-                        .padding(.top, 4)
+                    if let hint = unlockRescanHint {
+                        Text(hint)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.warn)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let reset = report.facts.first(where: {
                         $0.id == "flag.session.reset"
                             && ($0.status == .abweichend || $0.status == .erheblichAbweichend)
                     }) {
                         Text(reset.bewertung)
-                            .font(.footnote.weight(.semibold))
+                            .font(Theme.caption.weight(.semibold))
                             .foregroundStyle(Theme.accent)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-            }
-
-            if powerCyclePhase == .awaitReboot {
-                powerCycleBanner
-            }
-            if unlockRescanPhase == .awaitUnlock {
-                unlockRescanBanner
-            }
-            if let hint = powerCycleHint {
-                Text(hint)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let hint = unlockRescanHint {
-                Text(hint)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.warn)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if ble.liveTelemetry.hasAnyValue || ble.isLiveTelemetryActive {
-                liveTelemetryCard(ble.liveTelemetry, active: ble.isLiveTelemetryActive)
-            }
-
-            Text("Details zur Prüfung")
-                .font(Theme.sectionTitle)
-                .foregroundStyle(Theme.textPrimary)
-            Text("Oben die Kurzfassung. Darunter nur Messwerte und Zusatzinfos — ohne Wiederholung derselben Auffälligkeit.")
-                .font(Theme.body)
-                .foregroundStyle(Theme.textSecondary)
-
-            subjectAssignmentCard
-
-            let photosEntryId = session?.id ?? report.sessionId
-            if history.entries.contains(where: { $0.id == photosEntryId }) {
-                CheckPhotosSection(entryId: photosEntryId)
-            }
-
-            ForEach(detailFactGroups, id: \.self) { group in
-                let facts = compactDetailFacts(report.factGroups[group] ?? [])
-                if !facts.isEmpty {
-                    Text(group.rawValue)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.top, 8)
-                    VStack(spacing: 0) {
-                        ForEach(Array(facts.enumerated()), id: \.element.id) { index, fact in
-                            if index > 0 { Divider().overlay(Theme.line) }
-                            FactRow(fact: fact)
+                    if let attr = report.evidence.attribution {
+                        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                            Text("Vermutete Art der Veränderung")
+                                .font(Theme.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                            Text(attr.headline)
+                                .font(Theme.caption)
+                                .foregroundStyle(Theme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Nur Einschätzung — kein Nachweis eines bestimmten Werkzeugs")
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textMuted)
                         }
                     }
                 }
+            },
+            telemetry: {
+                Group {
+                    if ble.liveTelemetry.hasAnyValue || ble.isLiveTelemetryActive {
+                        liveTelemetryCard(ble.liveTelemetry, active: ble.isLiveTelemetryActive)
+                    }
+                }
             }
-        }
-        .scootCard()
+        )
     }
 
     /// Popup direkt nach der Auswertung — vor dem Protokoll.
@@ -1128,49 +1063,18 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Auffälligkeiten-Gruppe nur für Meta (Historie, Power-Cycle) — Klartext steht oben.
-    private var detailFactGroups: [FactGroup] {
-        [.evidence] + FactGroup.allCases.filter { $0 != .evidence }
-    }
-
-    /// Keine erneute Spiegelung von Kurzfassung / Attribution / redundanten Diffs.
-    private func compactDetailFacts(_ facts: [MeasuredFact]) -> [MeasuredFact] {
-        facts.filter { fact in
-            switch fact.id {
-            case "evidence.summary", "evidence.attribution":
-                return false
-            default:
-                if fact.id.hasPrefix("diff.speed.") || fact.id.hasPrefix("diff.gear.") {
-                    return false
-                }
-                // Positive Einzeiler nur in der Übersicht/PDF — Details bleiben Messwerte.
-                if fact.id.hasPrefix("positive.") {
-                    return false
-                }
-                return true
-            }
-        }
-    }
-
-    private func scoreCaption(for score: Int) -> String {
-        let band: String
-        switch score {
-        case 80...100: band = "eher seriennah"
-        case 50..<80: band = "gemischt / auffällig"
-        default: band = "viele Abweichungen"
-        }
-        return "Seriennähe \(score)/100 — \(band). Hoch = unauffällig, niedrig = eher getunt. Das Urteil folgt festen Regeln, nicht dem Score."
-    }
-
     private func errorBanner(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
             Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Theme.danger)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Fehler").font(.subheadline.weight(.semibold))
-                Text(message).font(.footnote)
+                Text("Fehler").font(Theme.cardTitle)
+                Text(message).font(Theme.caption)
             }
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
         .foregroundStyle(Theme.danger)
         .scootCard()
     }
@@ -1226,21 +1130,14 @@ struct ContentView: View {
         return 28
     }
 
-    /// Feste, deckende Bottom Action Bar für den Prüfbericht — kein schwebendes Modal.
+    /// Kompakte Ergebnis-Aktionsleiste (UX Redesign 3.0 / M2).
+    /// Idle: eine Primäraktion + Overflow-Menü (~72 pt Inhalt + Safe Area).
+    /// „Zur Übersicht“ entfällt — Header-X / goToOverview bleibt.
     private var resultActionPanel: some View {
-        VStack(spacing: 8) {
-            ScootActionPrimaryButton(
-                title: "Bericht speichern",
-                systemImage: "square.and.arrow.down",
-                enabled: primaryEnabled,
-                busy: busy && !isComparisonFlowActive
-            ) {
-                persistCurrentSession()
-            }
-
+        VStack(spacing: Theme.Space.sm) {
             if unlockRescanPhase == .awaitUnlock || unlockRescanPhase == .scanningB {
                 ScootActionPrimaryButton(
-                    title: "Kombination eingegeben — erneut auslesen",
+                    title: "Erneut auslesen",
                     systemImage: "arrow.triangle.2.circlepath",
                     enabled: !busy,
                     busy: busy || unlockRescanPhase == .scanningB
@@ -1255,7 +1152,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
             } else if powerCyclePhase == .awaitReboot || powerCyclePhase == .scanningB {
                 ScootActionPrimaryButton(
-                    title: "Scooter ist wieder an — weiter",
+                    title: "Weiter nach Neustart",
                     systemImage: "bolt.horizontal.circle",
                     enabled: !busy,
                     busy: busy || powerCyclePhase == .scanningB
@@ -1269,52 +1166,67 @@ struct ContentView: View {
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
             } else {
-                ScootActionFeatureCard(
-                    title: "Vergleichstest starten",
-                    subtitle: "Ohne und mit Geheimkombination",
-                    systemImage: "testtube.2",
-                    enabled: !busy
-                ) {
-                    startComparisonTest()
-                }
-            }
+                HStack(spacing: Theme.Space.sm) {
+                    ScootActionPrimaryButton(
+                        title: "Speichern",
+                        systemImage: "square.and.arrow.down",
+                        enabled: primaryEnabled,
+                        busy: busy && !isComparisonFlowActive
+                    ) {
+                        persistCurrentSession()
+                    }
 
-            HStack(spacing: 8) {
-                ScootActionChipButton(
-                    title: "Teilen",
-                    systemImage: "square.and.arrow.up"
-                ) {
-                    persistCurrentSession()
-                    showShare = true
-                }
-                ScootActionChipButton(
-                    title: "Zur Übersicht",
-                    systemImage: "list.bullet.rectangle"
-                ) {
-                    persistCurrentSession()
-                    goToOverview()
+                    Menu {
+                        Button {
+                            copyForensicReportV4Text()
+                        } label: {
+                            Label("Prüftext kopieren", systemImage: "doc.on.doc")
+                        }
+                        Button {
+                            persistCurrentSession()
+                            showShare = true
+                        } label: {
+                            Label("Teilen", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            startComparisonTest()
+                        } label: {
+                            Label("Vergleichstest starten", systemImage: "testtube.2")
+                        }
+                        .disabled(busy)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: Theme.Icon.function, weight: .medium))
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: Theme.Control.buttonMinHeight, height: Theme.Control.buttonMinHeight)
+                            .background(Theme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                            )
+                    }
+                    .accessibilityLabel("Weitere Aktionen")
+                    .disabled(busy && isComparisonFlowActive)
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.top, Theme.Space.md)
+        .padding(.bottom, Theme.Space.sm)
         .frame(maxWidth: .infinity)
         .background {
-            // Voll deckend inkl. Home-Indicator-Zone — kein Modal-/Blur-Look.
             Theme.bg
                 .ignoresSafeArea(edges: .bottom)
         }
         .overlay(alignment: .top) {
-            // Leichte Abrundung der oberen Kante ohne Inhalt dahinter sichtbar zu machen.
-            UnevenRoundedRectangle(
-                cornerRadii: .init(topLeading: 14, bottomLeading: 0, bottomTrailing: 0, topTrailing: 14),
-                style: .continuous
-            )
-            .stroke(Theme.border.opacity(0.65), lineWidth: 1)
-            .frame(height: 20)
-            .allowsHitTesting(false)
+            Rectangle()
+                .fill(Theme.border.opacity(0.65))
+                .frame(height: Theme.Control.hairline)
+                .allowsHitTesting(false)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Übersicht über Schließen im Kopfbereich")
     }
 
     private var primaryEnabled: Bool {
@@ -1380,6 +1292,13 @@ struct ContentView: View {
             session = newSession
             persistSession(newSession)
         }
+    }
+
+    /// Prüfbericht 4.0 — verständlicher Fließtext ohne Markdown in die Zwischenablage.
+    private func copyForensicReportV4Text() {
+        guard let result else { return }
+        let report = ForensicReportV4.build(session: session, result: result)
+        UIPasteboard.general.string = ForensicReportV4.plainText(report)
     }
 
     private func goToOverview() {
@@ -2079,118 +1998,71 @@ struct ContentView: View {
             .padding(.horizontal, Theme.Space.lg)
             .padding(.bottom, Theme.Space.md)
 
-            Text("Navigation")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textMuted)
-                .padding(.horizontal, Theme.Space.xl)
-                .padding(.bottom, Theme.Space.sm)
-
-            VStack(spacing: 4) {
-                sideNavRow(
-                    title: "E-Scooter untersuchen",
+            VStack(spacing: Theme.Space.sm) {
+                sideNavPrimaryRow(
+                    title: "E-Scooter-Analyse",
+                    subtitle: "Auslesen · Firmware · Berichte",
                     systemImage: "magnifyingglass.circle",
-                    selected: screen == .investigate
+                    selected: screen == .investigate || screen == .overview || screen == .home || screen == .result
                 ) {
                     navigateFromMenu(to: .investigate)
                 }
-                sideNavRow(
-                    title: "E-Scooter auslesen",
-                    systemImage: "antenna.radiowaves.left.and.right",
-                    selected: screen == .home
-                ) {
-                    navigateFromMenu(to: .home)
-                }
-                sideNavRow(
-                    title: "Firmware-Forensik",
-                    systemImage: "doc.text.magnifyingglass",
-                    selected: false
-                ) {
-                    setMenuOpen(false)
-                    openFirmwareForensicsHub(mode: nil)
-                }
-                if AppFeatureFlags.pedelecAuslesenVisible {
-                    sideNavRow(
-                        title: "Pedelec auslesen",
-                        systemImage: "bicycle",
-                        selected: screen == .pedelec
-                    ) {
-                        navigateFromMenu(to: .pedelec)
-                    }
-                }
-                sideNavRow(
-                    title: history.activeCount == 0
-                        ? "Prüfungen"
-                        : "Prüfungen (\(history.activeCount))",
-                    systemImage: "list.clipboard",
-                    selected: screen == .overview
-                ) {
-                    navigateFromMenu(to: .overview)
-                }
-                if result != nil {
-                    sideNavRow(
-                        title: "Aktueller Prüfbericht",
-                        systemImage: "doc.text",
-                        selected: screen == .result
-                    ) {
-                        navigateFromMenu(to: .result)
-                    }
-                }
-                sideNavRow(
+                sideNavPrimaryRow(
                     title: "E-Scooter finden",
-                    systemImage: "magnifyingglass",
+                    subtitle: "Radar · Gerätewächter · Signalfinder",
+                    systemImage: "location.magnifyingglass",
                     selected: screen == .find
                 ) {
                     navigateFromMenu(to: .find)
                 }
-                sideNavRow(
-                    title: "FAQ & Wissensbasis",
-                    systemImage: "questionmark.circle",
-                    selected: false
+            }
+            .padding(.horizontal, 12)
+
+            Text("Weitere Bereiche")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textMuted)
+                .padding(.horizontal, Theme.Space.xl)
+                .padding(.top, Theme.Space.xl)
+                .padding(.bottom, Theme.Space.sm)
+
+            VStack(spacing: 2) {
+                sideNavSecondaryRow(
+                    title: "Wissensbasis",
+                    systemImage: "questionmark.circle"
                 ) {
                     openFAQFromMenu()
                 }
-                sideNavRow(
-                    title: "Datenschutz",
-                    systemImage: "checkmark.shield",
-                    selected: false
-                ) {
-                    openPrivacyFromMenu()
-                }
-                sideNavRow(
+                sideNavSecondaryRow(
                     title: "Einstellungen",
-                    systemImage: "gearshape",
-                    selected: false
+                    systemImage: "gearshape"
                 ) {
                     openSettingsFromMenu()
                 }
             }
             .padding(.horizontal, 12)
 
-            Divider().overlay(Theme.line).padding(.vertical, 14)
+            Spacer(minLength: Theme.Space.md)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if ble.isConnectedToScooter {
-                        Button(role: .destructive) {
-                            ble.disconnect()
-                            result = nil
-                            session = nil
-                            navigateFromMenu(to: .home)
-                        } label: {
-                            Label("Trennen", systemImage: "xmark.circle")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .foregroundStyle(Theme.danger)
-                    }
-
-                    AppCopyrightFooter()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .padding(.bottom, 24)
+            if ble.isConnectedToScooter {
+                Button(role: .destructive) {
+                    ble.disconnect()
+                    result = nil
+                    session = nil
+                    navigateFromMenu(to: .home)
+                } label: {
+                    Label("Trennen", systemImage: "xmark.circle")
+                        .font(Theme.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Theme.Space.page)
+                        .padding(.vertical, Theme.Space.sm)
                 }
-                .padding(.horizontal, Theme.Space.page)
+                .foregroundStyle(Theme.danger)
             }
+
+            AppCopyrightFooter()
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.Space.page)
+                .padding(.bottom, 24)
         }
         .preferredColorScheme(.dark)
     }
@@ -2200,18 +2072,14 @@ struct ContentView: View {
         showFAQ = true
     }
 
-    private func openPrivacyFromMenu() {
-        setMenuOpen(false)
-        showPrivacy = true
-    }
-
     private func openSettingsFromMenu() {
         setMenuOpen(false)
         showSettings = true
     }
 
-    private func sideNavRow(
+    private func sideNavPrimaryRow(
         title: String,
+        subtitle: String,
         systemImage: String,
         selected: Bool,
         action: @escaping () -> Void
@@ -2219,23 +2087,55 @@ struct ContentView: View {
         Button(action: action) {
             HStack(spacing: Theme.Space.md) {
                 Image(systemName: systemImage)
-                    .font(.body.weight(.medium))
-                    .frame(width: 22)
-                Text(verbatim: title)
-                    .font(selected ? Theme.buttonSecondary : Theme.cardTitle)
-                Spacer()
+                    .font(.body.weight(.semibold))
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(selected ? Theme.buttonSecondary : Theme.cardTitle)
+                        .foregroundStyle(selected ? Theme.ink : Theme.textTitle)
+                    Text(verbatim: subtitle)
+                        .font(Theme.meta)
+                        .foregroundStyle(selected ? Theme.ink.opacity(0.72) : Theme.textMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 0)
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
                 }
             }
-            .foregroundStyle(selected ? Theme.ink : Theme.textTitle)
             .padding(.horizontal, 14)
-            .padding(.vertical, Theme.Space.md)
+            .padding(.vertical, 12)
             .background(selected ? Theme.accent : Theme.surfaceSecondary)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title). \(subtitle)")
+    }
+
+    private func sideNavSecondaryRow(
+        title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.medium))
+                    .frame(width: 20)
+                    .foregroundStyle(Theme.textMuted)
+                Text(verbatim: title)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func navigateFromMenu(to target: AppScreen) {
@@ -2389,4 +2289,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environmentObject(AuthSessionStore.shared)
 }

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Wrapper: decrypt-firm.sh <input.enc> <output.bin>
 # Tries tea then xtea unless VARIANT is fixed in decrypt.env.
+#
+# C13.1: NO diagnostics marker passthrough here. A copy/passthrough must never
+# satisfy production VERIFIED. Functional proof uses an in-process TEA KAT
+# (diagnostics_tea.run_tea_known_answer_test) and/or real ninebottea decrypt.
+# The unit-only shim testdata/diagnostics/tea_diag_passthrough.sh is NOT for prod.
 set -euo pipefail
 
 IN="${1:?usage: decrypt-firm.sh input.enc output.bin}"

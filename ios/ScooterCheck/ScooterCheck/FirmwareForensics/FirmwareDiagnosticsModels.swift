@@ -15,6 +15,7 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
     case unknown = "UNKNOWN"
     case notConfigured = "NOT_CONFIGURED"
     case routeMissing = "ROUTE_MISSING"
+    case degraded = "DEGRADED"
 
     /// Parse wire / JSON strings; unknown tokens → `.unknown`.
     static func parse(_ raw: String?) -> FirmwareDiagnosticsGrade {
@@ -33,7 +34,10 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
             return .notConfigured
         case "ROUTE_MISSING", "ROUTEMISSING", "NOT_FOUND", "404":
             return .routeMissing
-        case "UNKNOWN", "": return .unknown
+        case "DEGRADED", "LIMITED", "PARTIAL":
+            return .degraded
+        case "UNKNOWN", "UNAVAILABLE", "NOT_ASSESSED", "NOT_CHECKED", "":
+            return .unknown
         default: return .unknown
         }
     }
@@ -42,32 +46,89 @@ enum FirmwareDiagnosticsGrade: String, Equatable, Codable, Sendable, CaseIterabl
 
     var labelDE: String {
         switch self {
-        case .configured: return "Konfiguriert"
-        case .available: return "Erreichbar"
-        case .verified: return "Verifiziert"
-        case .endToEndVerified: return "E2E verifiziert"
-        case .failed: return "Fehlgeschlagen"
-        case .unknown: return "Unbekannt"
+        // Blau — Installation/Konfiguration erkannt, KEIN Funktionstest
+        case .configured: return "Bereit"
+        case .available: return "Bereit"
+        // Grün — nur nach bestandenem Funktionstest
+        case .verified: return "Funktionsfähig"
+        case .endToEndVerified: return "Funktionsfähig"
+        case .failed: return "Fehler"
+        // Gelb — nicht geprüft
+        case .unknown: return "Nicht geprüft"
+        // Orange — eingeschränkt
+        case .degraded: return "Eingeschränkt"
         case .notConfigured: return "Nicht konfiguriert"
-        case .routeMissing: return "API noch nicht verfügbar"
+        // Grau — nicht erreichbar
+        case .routeMissing: return "Nicht erreichbar"
         }
     }
 
-    /// UI color for status badges (Theme-aligned).
+    /// Semantic UI colors (spec): green=functional, blue=ready, yellow=unchecked,
+    /// orange=limited, red=error, grey=unreachable. Never green without VERIFIED.
     var color: Color {
         switch self {
         case .endToEndVerified, .verified:
-            return Theme.accent
-        case .available:
-            return Color(red: 0.45, green: 0.78, blue: 0.55)
-        case .configured:
+            return Color(red: 0.32, green: 0.78, blue: 0.48)
+        case .configured, .available:
+            return Color(red: 0.35, green: 0.62, blue: 0.92)
+        case .unknown:
             return Theme.warn
+        case .degraded, .notConfigured:
+            return Theme.hintOrange
         case .failed:
             return Theme.danger
-        case .notConfigured, .routeMissing:
-            return Theme.hintOrange
-        case .unknown:
+        case .routeMissing:
             return Theme.textMuted
+        }
+    }
+
+    /// Short installation/config caption for diagnostics rows.
+    var installationCaptionDE: String {
+        switch self {
+        case .verified, .endToEndVerified:
+            return "Funktionstest erfolgreich"
+        case .available:
+            return "Dienst erreichbar / Installation erkannt"
+        case .configured:
+            return "Konfiguration vorhanden"
+        case .degraded:
+            return "Eingeschränkte Funktionsfähigkeit"
+        case .notConfigured:
+            return "Nicht konfiguriert"
+        case .failed:
+            return "Fehler"
+        case .routeMissing:
+            return "Nicht erreichbar"
+        case .unknown:
+            return "Funktionstest nicht durchgeführt"
+        }
+    }
+}
+
+/// Auth/reachability outcome for Serverdiagnose — getrennt von Komponenten-Grades.
+/// `/health` allein darf nie DIAGNOSTICS_AUTHORIZED bedeuten.
+enum DiagnosticsAuthOutcome: String, Equatable, Sendable, CaseIterable {
+    case serverReachable = "SERVER_REACHABLE"
+    case diagnosticsAuthorized = "DIAGNOSTICS_AUTHORIZED"
+    case diagnosticsForbidden = "DIAGNOSTICS_FORBIDDEN"
+    case diagnosticsUnavailable = "DIAGNOSTICS_UNAVAILABLE"
+    case serverUnreachable = "SERVER_UNREACHABLE"
+    case notConfigured = "NOT_CONFIGURED"
+
+    var labelDE: String {
+        switch self {
+        case .serverReachable:
+            return "Server erreichbar (Diagnose nicht autorisiert)"
+        case .diagnosticsAuthorized:
+            return "Diagnose autorisiert"
+        case .diagnosticsForbidden:
+            return "Diagnose verweigert (401/403)"
+        case .diagnosticsUnavailable:
+            return "Diagnose-API nicht verfügbar"
+        case .serverUnreachable:
+            return "Server nicht erreichbar"
+        case .notConfigured:
+            return "Server nicht konfiguriert"
         }
     }
 }
@@ -84,7 +145,7 @@ enum FirmwareDiagnosticsComponent: String, Equatable, Codable, Sendable, CaseIte
     var labelDE: String {
         switch self {
         case .server: return "Server"
-        case .tea: return "TEA"
+        case .tea: return "NinebotTEA"
         case .ghidra: return "Ghidra"
         case .worker: return "Worker"
         }
@@ -96,25 +157,39 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
     var component: FirmwareDiagnosticsComponent
     var grade: FirmwareDiagnosticsGrade
     var detail: String?
+    /// `passed` | `failed` | `not_run` | `ready_only` (wire from full selftest).
+    var functionalTest: String?
+    var runtimeSec: Double?
+    var installation: String?
 
     enum CodingKeys: String, CodingKey {
-        case component, grade, detail, status, name
+        case component, grade, detail, status, name, id, label
+        case functionalTest, runtimeSec, installation
     }
 
     init(
         component: FirmwareDiagnosticsComponent,
         grade: FirmwareDiagnosticsGrade,
-        detail: String? = nil
+        detail: String? = nil,
+        functionalTest: String? = nil,
+        runtimeSec: Double? = nil,
+        installation: String? = nil
     ) {
         self.component = component
         self.grade = grade
         self.detail = detail
+        self.functionalTest = functionalTest
+        self.runtimeSec = runtimeSec
+        self.installation = installation
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        // Server Cycle-11 payload uses `id` (decrypt/ghidra/workers); older drafts used component/name.
         let name = try c.decodeIfPresent(String.self, forKey: .component)
+            ?? c.decodeIfPresent(String.self, forKey: .id)
             ?? c.decodeIfPresent(String.self, forKey: .name)
+            ?? c.decodeIfPresent(String.self, forKey: .label)
             ?? "server"
         let parsedComp = FirmwareDiagnosticsComponent(rawValue: name.lowercased())
             ?? Self.mapAlias(name)
@@ -123,6 +198,9 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
             ?? c.decodeIfPresent(String.self, forKey: .status)
         grade = FirmwareDiagnosticsGrade.parse(gradeRaw)
         detail = try c.decodeIfPresent(String.self, forKey: .detail)
+        functionalTest = try c.decodeIfPresent(String.self, forKey: .functionalTest)
+        runtimeSec = try c.decodeIfPresent(Double.self, forKey: .runtimeSec)
+        installation = try c.decodeIfPresent(String.self, forKey: .installation)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -130,13 +208,18 @@ struct FirmwareDiagnosticsComponentStatus: Equatable, Codable, Sendable, Identif
         try c.encode(component.rawValue, forKey: .component)
         try c.encode(grade.rawValue, forKey: .grade)
         try c.encodeIfPresent(detail, forKey: .detail)
+        try c.encodeIfPresent(functionalTest, forKey: .functionalTest)
+        try c.encodeIfPresent(runtimeSec, forKey: .runtimeSec)
+        try c.encodeIfPresent(installation, forKey: .installation)
     }
 
     private static func mapAlias(_ raw: String) -> FirmwareDiagnosticsComponent {
         let u = raw.lowercased()
-        if u.contains("tea") || u.contains("decrypt") { return .tea }
+        if u.contains("tea") || u.contains("decrypt") || u == "ninebottea" { return .tea }
         if u.contains("ghidra") { return .ghidra }
-        if u.contains("worker") || u.contains("health") { return .worker }
+        if u.contains("worker") || u == "workers" || u.contains("health") { return .worker }
+        if u.contains("auth") || u == "server" || u.contains("api") { return .server }
+        // Extra probe rows (r2, yara, …) are not primary UI rows — fold into server bucket.
         return .server
     }
 }
@@ -152,7 +235,7 @@ struct FirmwareDiagnosticsStatus: Equatable, Codable, Sendable {
     var lastSelftestId: String?
 
     enum CodingKeys: String, CodingKey {
-        case ok, service, checkedAt, components, overallGrade, message, lastSelftestId
+        case ok, service, checkedAt, generatedAt, components, overallGrade, message, notes, lastSelftestId
         case tea, ghidra, worker, server
         case teaGrade, ghidraGrade, workerGrade, serverGrade
     }
@@ -179,8 +262,22 @@ struct FirmwareDiagnosticsStatus: Equatable, Codable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ok = try c.decodeIfPresent(Bool.self, forKey: .ok)
         service = try c.decodeIfPresent(String.self, forKey: .service)
-        checkedAt = try c.decodeIfPresent(Date.self, forKey: .checkedAt)
-        message = try c.decodeIfPresent(String.self, forKey: .message)
+        if let dated = try? c.decode(Date.self, forKey: .checkedAt) {
+            checkedAt = dated
+        } else {
+            let checkedRaw = try c.decodeIfPresent(String.self, forKey: .checkedAt)
+            let generatedRaw = try c.decodeIfPresent(String.self, forKey: .generatedAt)
+            checkedAt = Self.parseFlexibleDate(checkedRaw) ?? Self.parseFlexibleDate(generatedRaw)
+        }
+        let notes = try c.decodeIfPresent([String].self, forKey: .notes)
+        let directMessage = try c.decodeIfPresent(String.self, forKey: .message)
+        if let directMessage, !directMessage.isEmpty {
+            message = directMessage
+        } else if let notes, !notes.isEmpty {
+            message = notes.prefix(2).joined(separator: " · ")
+        } else {
+            message = nil
+        }
         lastSelftestId = try c.decodeIfPresent(String.self, forKey: .lastSelftestId)
         if let g = try c.decodeIfPresent(String.self, forKey: .overallGrade) {
             overallGrade = FirmwareDiagnosticsGrade.parse(g)
@@ -190,7 +287,17 @@ struct FirmwareDiagnosticsStatus: Equatable, Codable, Sendable {
 
         if let list = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components),
            !list.isEmpty {
-            components = list
+            // Prefer first occurrence per primary component (server may send many probe rows).
+            var seen = Set<FirmwareDiagnosticsComponent>()
+            var preferred: [FirmwareDiagnosticsComponentStatus] = []
+            for row in list {
+                if seen.contains(row.component) { continue }
+                // Skip folding obscure tool rows into server when a real auth/server row exists later —
+                // keep first mapped row only.
+                seen.insert(row.component)
+                preferred.append(row)
+            }
+            components = preferred
         } else {
             // Flat grade fields (Agent A may propose either shape).
             var built: [FirmwareDiagnosticsComponentStatus] = []
@@ -228,6 +335,15 @@ struct FirmwareDiagnosticsStatus: Equatable, Codable, Sendable {
     func grade(for component: FirmwareDiagnosticsComponent) -> FirmwareDiagnosticsGrade {
         components.first(where: { $0.component == component })?.grade ?? .unknown
     }
+
+    private static func parseFlexibleDate(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = iso.date(from: raw) { return d }
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw)
+    }
 }
 
 /// Selftest job / summary from `/v1/diagnostics/selftest*`.
@@ -240,10 +356,13 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
     var components: [FirmwareDiagnosticsComponentStatus]
     var message: String?
     var syntheticOnly: Bool?
+    var progressPercent: Int?
+    var phase: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, selftestId, state, status, startedAt, finishedAt
+        case id, selftestId, jobId, state, status, startedAt, finishedAt
         case overallGrade, components, message, syntheticOnly
+        case progressPercent, phase, result
     }
 
     init(
@@ -254,7 +373,9 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         overallGrade: FirmwareDiagnosticsGrade? = nil,
         components: [FirmwareDiagnosticsComponentStatus] = [],
         message: String? = nil,
-        syntheticOnly: Bool? = true
+        syntheticOnly: Bool? = true,
+        progressPercent: Int? = nil,
+        phase: String? = nil
     ) {
         self.id = id
         self.state = state
@@ -264,25 +385,44 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         self.components = components
         self.message = message
         self.syntheticOnly = syntheticOnly
+        self.progressPercent = progressPercent
+        self.phase = phase
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id)
             ?? c.decodeIfPresent(String.self, forKey: .selftestId)
+            ?? c.decodeIfPresent(String.self, forKey: .jobId)
             ?? UUID().uuidString
         state = try c.decodeIfPresent(String.self, forKey: .state)
             ?? c.decodeIfPresent(String.self, forKey: .status)
-        startedAt = try c.decodeIfPresent(Date.self, forKey: .startedAt)
-        finishedAt = try c.decodeIfPresent(Date.self, forKey: .finishedAt)
+        if let dated = try? c.decode(Date.self, forKey: .startedAt) {
+            startedAt = dated
+        } else {
+            startedAt = Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .startedAt))
+        }
+        if let dated = try? c.decode(Date.self, forKey: .finishedAt) {
+            finishedAt = dated
+        } else {
+            finishedAt = Self.parseFlexibleDate(try c.decodeIfPresent(String.self, forKey: .finishedAt))
+        }
         if let g = try c.decodeIfPresent(String.self, forKey: .overallGrade) {
             overallGrade = FirmwareDiagnosticsGrade.parse(g)
         } else {
             overallGrade = nil
         }
-        components = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        var comps = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        if comps.isEmpty,
+           let result = try c.decodeIfPresent(SelftestResultEnvelope.self, forKey: .result) {
+            comps = result.components
+            if overallGrade == nil { overallGrade = result.overallGrade }
+        }
+        components = comps
         message = try c.decodeIfPresent(String.self, forKey: .message)
         syntheticOnly = try c.decodeIfPresent(Bool.self, forKey: .syntheticOnly)
+        progressPercent = try c.decodeIfPresent(Int.self, forKey: .progressPercent)
+        phase = try c.decodeIfPresent(String.self, forKey: .phase)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -295,6 +435,34 @@ struct FirmwareDiagnosticsSelftest: Equatable, Codable, Sendable, Identifiable {
         try c.encode(components, forKey: .components)
         try c.encodeIfPresent(message, forKey: .message)
         try c.encodeIfPresent(syntheticOnly, forKey: .syntheticOnly)
+        try c.encodeIfPresent(progressPercent, forKey: .progressPercent)
+        try c.encodeIfPresent(phase, forKey: .phase)
+    }
+
+    private static func parseFlexibleDate(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = iso.date(from: raw) { return d }
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw)
+    }
+}
+
+private struct SelftestResultEnvelope: Decodable {
+    var components: [FirmwareDiagnosticsComponentStatus]
+    var overallGrade: FirmwareDiagnosticsGrade?
+
+    enum CodingKeys: String, CodingKey { case components, overallGrade }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        components = try c.decodeIfPresent([FirmwareDiagnosticsComponentStatus].self, forKey: .components) ?? []
+        if let g = try c.decodeIfPresent(String.self, forKey: .overallGrade) {
+            overallGrade = FirmwareDiagnosticsGrade.parse(g)
+        } else {
+            overallGrade = nil
+        }
     }
 }
 
@@ -302,7 +470,7 @@ struct FirmwareDiagnosticsSelftestStartResponse: Equatable, Codable, Sendable {
     var selftest: FirmwareDiagnosticsSelftest?
 
     enum CodingKeys: String, CodingKey {
-        case selftest, id, selftestId, state, message
+        case selftest, id, selftestId, jobId, state, message, progressPercent, phase
     }
 
     init(selftest: FirmwareDiagnosticsSelftest?) {
@@ -314,11 +482,14 @@ struct FirmwareDiagnosticsSelftestStartResponse: Equatable, Codable, Sendable {
         if let nested = try c.decodeIfPresent(FirmwareDiagnosticsSelftest.self, forKey: .selftest) {
             selftest = nested
         } else if let id = try c.decodeIfPresent(String.self, forKey: .id)
-            ?? c.decodeIfPresent(String.self, forKey: .selftestId) {
+            ?? c.decodeIfPresent(String.self, forKey: .selftestId)
+            ?? c.decodeIfPresent(String.self, forKey: .jobId) {
             selftest = FirmwareDiagnosticsSelftest(
                 id: id,
                 state: try c.decodeIfPresent(String.self, forKey: .state),
-                message: try c.decodeIfPresent(String.self, forKey: .message)
+                message: try c.decodeIfPresent(String.self, forKey: .message),
+                progressPercent: try c.decodeIfPresent(Int.self, forKey: .progressPercent),
+                phase: try c.decodeIfPresent(String.self, forKey: .phase)
             )
         } else {
             selftest = nil
@@ -367,6 +538,8 @@ enum FirmwareDiagnosticsStatusMapper {
             detail: health.service ?? "scootercheck-fw"
         ))
 
+        // /health liefert nur Konfigurationsflags — kein Funktionstest.
+        // Früher wirkte das wie „Unavailable“; korrekt: Installation erkannt vs. nicht geprüft.
         let teaGrade: FirmwareDiagnosticsGrade = {
             guard let configured = health.decryptConfigured else { return .unknown }
             return configured ? .configured : .notConfigured
@@ -374,27 +547,29 @@ enum FirmwareDiagnosticsStatusMapper {
         components.append(.init(
             component: .tea,
             grade: teaGrade,
-            detail: "decryptConfigured=\(health.decryptConfigured.map(String.init(describing:)) ?? "?") — flag ≠ VERIFIED"
+            detail: teaHealthDetail(configured: health.decryptConfigured)
         ))
 
         let ghidraGrade: FirmwareDiagnosticsGrade = {
-            let configured = health.ghidraConfigured ?? false
-            let enabled = health.ghidraEnabled ?? false
-            if !configured { return .notConfigured }
-            if configured && enabled { return .configured }
-            return .configured
+            guard let configured = health.ghidraConfigured else { return .unknown }
+            return configured ? .configured : .notConfigured
         }()
         components.append(.init(
             component: .ghidra,
             grade: ghidraGrade,
-            detail: "ghidraConfigured=\(health.ghidraConfigured.map(String.init(describing:)) ?? "?"), enabled=\(health.ghidraEnabled.map(String.init(describing:)) ?? "?") — flag ≠ VERIFIED"
+            detail: ghidraHealthDetail(
+                configured: health.ghidraConfigured,
+                enabled: health.ghidraEnabled
+            )
         ))
 
         let workerGrade: FirmwareDiagnosticsGrade = health.ok ? .available : .failed
         components.append(.init(
             component: .worker,
             grade: workerGrade,
-            detail: "GET /health"
+            detail: health.ok
+                ? "Analyse-API antwortet (/health). Kein aktiver Job erforderlich — Worker gilt nicht als ausgefallen nur weil idle."
+                : "Analyse-API meldet Fehler — Worker-/Jobannahme nicht bestätigt."
         ))
 
         let overall: FirmwareDiagnosticsGrade = {
@@ -412,7 +587,7 @@ enum FirmwareDiagnosticsStatusMapper {
             checkedAt: Date(),
             components: components,
             overallGrade: overall,
-            message: "Abgeleitet aus /health (keine Selftest-Verifikation)."
+            message: "Leichtgewichtiger Status aus /health. Kein Selftest — daher kein VERIFIED. Admin kann Selftest bewusst starten."
         )
     }
 
@@ -420,7 +595,35 @@ enum FirmwareDiagnosticsStatusMapper {
     static func normalizedComponents(from status: FirmwareDiagnosticsStatus) -> [FirmwareDiagnosticsComponentStatus] {
         FirmwareDiagnosticsComponent.allCases.map { comp in
             status.components.first(where: { $0.component == comp })
-                ?? FirmwareDiagnosticsComponentStatus(component: comp, grade: .unknown, detail: nil)
+                ?? FirmwareDiagnosticsComponentStatus(
+                    component: comp,
+                    grade: .unknown,
+                    detail: "Keine Messdaten in der Antwort — Nicht geprüft (kein bestätigter Ausfall)."
+                )
         }
+    }
+
+    private static func teaHealthDetail(configured: Bool?) -> String {
+        switch configured {
+        case true:
+            return "NinebotTEA-/Decrypt-Integration laut Server konfiguriert. Kein Funktionstest — Selftest für Nachweis erforderlich."
+        case false:
+            return "Decrypt/TEA laut Server nicht konfiguriert."
+        case nil:
+            return "Health liefert kein decryptConfigured — Nicht geprüft."
+        }
+    }
+
+    private static func ghidraHealthDetail(configured: Bool?, enabled: Bool?) -> String {
+        guard let cfg = configured else {
+            return "Health liefert kein ghidraConfigured — Nicht geprüft (kein bestätigter Ausfall)."
+        }
+        if !cfg {
+            return "Ghidra-Pfad/-Installation laut Server nicht konfiguriert. On-Demand-Start ≠ dauerhafter Prozess."
+        }
+        if enabled == false {
+            return "Ghidra konfiguriert, aber deaktiviert. Kein Ausfall allein weil kein Headless-Prozess läuft."
+        }
+        return "Ghidra laut Server konfiguriert. Idle/kein Prozess ≠ Fehler — Funktionstest nur per Selftest."
     }
 }

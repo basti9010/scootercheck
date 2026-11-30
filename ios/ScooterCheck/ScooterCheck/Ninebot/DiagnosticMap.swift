@@ -82,6 +82,20 @@ enum RegisterScale {
         Double(raw) / 10.0
     }
 
+    /// Plausible E-Scooter Geschwindigkeit (km/h). Darüber: nicht zuverlässig interpretierbar.
+    /// Deckt die typischen DIS-/VCU-Bereiche inkl. Soft-Unlock-Spitzen, schließt 1000+-Artefakte aus.
+    static let plausibleScooterSpeedMaxKmh: Double = 99
+
+    static func isPlausibleScooterSpeedKmh(_ kmh: Double) -> Bool {
+        kmh >= 0 && kmh <= plausibleScooterSpeedMaxKmh
+    }
+
+    /// Dekodiert Geschwindigkeit mit Tenths-Skalierung; verwirft unplausible Artefakte.
+    static func decodePlausibleKmhTenths(_ raw: UInt16) -> Double? {
+        let kmh = kmh(raw)
+        return isPlausibleScooterSpeedKmh(kmh) ? kmh : nil
+    }
+
     /// Seconds → minutes.
     static func minutesFromSeconds(_ raw: UInt16) -> Double {
         Double(raw) / 60.0
@@ -370,15 +384,28 @@ enum DiagnosticMap {
         case "dis_rated", "dis_trip_avg", "dis_speed",
              "vcu_g3_rated", "mcu_g3_rated":
             guard let raw = Nb.u16(data) else { return nil }
-            return Format.kmh.format(Optional(RegisterScale.kmh(raw)))
+            if let kmh = RegisterScale.decodePlausibleKmhTenths(raw) {
+                return Format.kmh.format(Optional(kmh))
+            }
+            // Rohwert bleibt in der Registerliste; Anzeige nicht als gültige Tempo-Messung.
+            return "Nicht zuverlässig interpretierbar (\(Nb.hex(data)))"
 
-        case "dis_range", "vcu_g3_range", "vcu_g3_remain", "vcu_g3_precise":
+        case "dis_range", "vcu_g3_range", "vcu_g3_remain":
             guard let raw = Nb.u16(data) else { return nil }
-            // G3 Remaining oft 0.1 km; bei großen Werten Meter→km.
+            // Remaining: oft 0.1 km; bei großen Werten Meter→km.
             let asTenths = RegisterScale.rangeKm(raw)
             let asMetres = Double(raw) / 1000.0
             if asTenths > 0, asTenths < 500 { return Format.km.format(Optional(asTenths)) }
             return Format.km.format(Optional(asMetres))
+
+        case "vcu_g3_precise":
+            // PreciseMileage ≠ Remaining — als Gesamtkilometer (0.1 km) darstellen, nicht als Restreichweite.
+            guard let raw = Nb.u16(data) else { return nil }
+            let km = RegisterScale.rangeKm(raw)
+            if km >= 0, km < 500_000 {
+                return Format.km.format(Optional(km))
+            }
+            return "Nicht zuverlässig interpretierbar (\(Nb.hex(data)))"
 
         case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo":
             return Format.km.format(plausibleOdometerKm(data))
@@ -541,12 +568,11 @@ enum DiagnosticMap {
             break
 
         case "dis_rated", "vcu_g3_rated", "mcu_g3_rated":
-            if let raw = Nb.u16(data) {
-                let kmh = RegisterScale.kmh(raw)
-                if kmh > 0 {
-                    reading.speedRatedKmh = max(reading.speedRatedKmh ?? 0, kmh)
-                    markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
-                }
+            if let raw = Nb.u16(data),
+               let kmh = RegisterScale.decodePlausibleKmhTenths(raw),
+               kmh > 0 {
+                reading.speedRatedKmh = max(reading.speedRatedKmh ?? 0, kmh)
+                markSoftUnlockIfNeeded(kmh: kmh, into: &reading)
             }
 
         case "dis_trip_max", "tft_trip_max":
@@ -563,23 +589,34 @@ enum DiagnosticMap {
             break
 
         case "dis_trip_avg":
+            // Historischer Mittelwert — nicht als Peak/Limit übernehmen; Anzeige separat gefiltert.
             break
 
         case "dis_speed", "vcu_g3_speed":
-            if let raw = Nb.u16(data) {
-                let kmh = RegisterScale.kmh(raw)
+            if let raw = Nb.u16(data),
+               let kmh = RegisterScale.decodePlausibleKmhTenths(raw) {
                 reading.speedCurrentKmh = kmh
                 // Live-Speed während der Auslese kann die Trip-Spitze ergänzen.
                 if kmh >= 5 {
                     reading.peakSpeedKmh = max(reading.peakSpeedKmh ?? 0, kmh)
                 }
             }
+            // Unplausible Werte (z. B. 1413 km/h) nicht als Peak übernehmen — Rohdaten bleiben in rawRegisters.
 
-        case "dis_range", "vcu_g3_range", "vcu_g3_remain", "vcu_g3_precise":
+        case "dis_range", "vcu_g3_range", "vcu_g3_remain":
             if let raw = Nb.u16(data) {
                 let tenths = RegisterScale.rangeKm(raw)
                 let metres = Double(raw) / 1000.0
                 reading.remainKm = (tenths > 0 && tenths < 500) ? tenths : metres
+            }
+
+        case "vcu_g3_precise":
+            // PreciseMileage: Gesamtkilometer (0.1 km), nicht Restreichweite.
+            if let raw = Nb.u16(data) {
+                let km = RegisterScale.rangeKm(raw)
+                if km >= 0, km < 500_000 {
+                    reading.odometerKm = max(reading.odometerKm ?? 0, km)
+                }
             }
 
         case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo":
@@ -638,13 +675,14 @@ enum DiagnosticMap {
             }
 
         case "vcu_g3_gear":
+            // Aktueller Fahrmodus (Eco/Drive/Sport …) — NICHT als Freigabe (gearMax) werten.
+            // Früherer Bug: gearMax = max(gearMax, gear) → wechselnder Modus erzeugte Manipulation-Marker.
             if let raw = Nb.u16(data) {
                 reading.gearMode = Int(raw)
-                reading.gearMax = max(reading.gearMax ?? 0, Int(raw))
-                // Gänge ≠ Soft-Unlock — separat als persistenter Marker.
             }
 
         case "vcu_g3_sgear", "vcu_g3_egear", "vcu_g3_dgear":
+            // Explizite Stufen-/Freigabe-Register (soweit modellabhängig belegt).
             if let raw = Nb.u16(data), raw > 0 {
                 reading.gearMax = max(reading.gearMax ?? 0, Int(raw))
             }
