@@ -23,7 +23,7 @@ Es wurden **keine Rohdaten erfunden**. Regressionstests nutzen ausschließlich d
 |-------------|-------------|------|---------------|--------|
 | `vcu_g3_maxspd` 22-46 | High-Byte km/h | speed.limit / speed.max | `speed.limit` nur wenn > Serien-Intern+1 | Score/Verdict |
 | `vcu_g3_edmax` 22-45 | High-Byte km/h | speed.max (max) | — | — |
-| `dis_trip_max` 1-24 | tripPeakKmh (Packed nur lo≈hi/0) | peakSpeedKmh | `speed.peak` / `speed.session` | Verdict |
+| `dis_trip_max` 1-24 | tripPeakKmh (Packed lo==0\|\|Δ≤5) | peakSpeedKmh | `speed.peak` / `speed.session` | Verdict |
 | `bms_g3_temp` 7-96 | decodeBmsTempDetailed | batteryTempC | temp.battery (Analyzer) | — |
 | `g3_vcu_fw` / `g3_vcu_fw4` 22-17 | firmware / firmwareBytes | fwVcu | `fw.unknown` / Katalog | Score |
 | SN-Präfix | serialRegion | serial.region | `region.sn` / positive.region | — |
@@ -114,8 +114,8 @@ Es wurden **keine Rohdaten erfunden**. Regressionstests nutzen ausschließlich d
 | FORENSIC_REPLAY_VERIFIED | true (Unit) |
 | PDF_JSON_UI_CONSISTENCY_VERIFIED | not_verified (gleiche Engine; kein Export-Diff ohne Dateien) |
 | CROSS_MODEL_REGRESSION_PASSED | partial (Max G3 + F3 Unit) |
-| IOS_BUILD_PASSED | not_verified (CI nach Push) |
-| IOS_TESTS_PASSED | not_verified (CI nach Push) |
+| IOS_BUILD_PASSED | true (CI #144 @ `0e763c2`) |
+| IOS_TESTS_PASSED | true (CI #144 @ `0e763c2`) |
 | IPHONE_DEVICE_VERIFIED | blocked |
 | PRODUCTION_DEPLOYED | false |
 
@@ -123,5 +123,7 @@ Es wurden **keine Rohdaten erfunden**. Regressionstests nutzen ausschließlich d
 
 ## Entwicklung
 
+- Commit HEAD: `0e763c2`
+- PR: https://github.com/basti9010/scootercheck/pull/144 (Base #143)
+- CI: Build & XCTest grün
 - Kein Merge / kein Deploy / kein TestFlight
-- PR gestapelt auf #143 (Result Integrity) empfohlen
