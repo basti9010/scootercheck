@@ -58,7 +58,7 @@ Es wurden **keine Rohdaten erfunden**. Regressionstests nutzen ausschließlich d
 |------|------|
 | Roh | `36 43` → LE `0x4336` |
 | Alte Ursache | High-Byte `0x43=67` ohne Packed-Form-Prüfung |
-| Fix | Packed nur wenn lo==0 \|\| lo≈hi; sonst nil → „Dekodierung nicht verifiziert“ |
+| Fix | Packed nur wenn lo==0 \|\| \|lo−hi\|≤5 (deckt 0x140F→20); 0x4336/0x3643 (Δ=13) → nil |
 | Unsicherheit | Ohne Original-PDF keine Bestätigung der Registersemantik DIS vs. VCU 0x24 |
 
 ### 4. Batterietemperatur 0 °C / 4 °C
