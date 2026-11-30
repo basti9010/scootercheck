@@ -72,12 +72,19 @@ Funktionen bleiben; nur Navigationsverknüpfungen wurden konsolidiert.
 
 - `Navigation40AdminDiagnosticsTests.swift`
 - Anpassungen: `IntegrationAuthRegressionGateTests`, `NavigationRescueTests`
-- Backend: bestehende `test_diagnostics_*`
+- Backend: bestehende `test_diagnostics_*` (lokal OK)
+- CI auf Tip `83b36ab` (Europe/Berlin 29.11.2026, 23:45): **iOS Unit Tests + Server Firmware Tests grün**
+  - https://github.com/basti9010/scootercheck/actions/runs/46318150289 (erster Lauf failed — Compile)
+  - Nachfix: Branch-CI all green (2/2)
 
 ## G. Release
 
+- PR: https://github.com/basti9010/scootercheck/pull/140
+- Branch: `cursor/navigation-4-admin-diag-b100`
+- Tip: `83b36ab`
+- Feature-Commit: `26e78d3`
+- Integrationsbasis: #139 / `1304ecc` (Stack-Basis `cursor/hetzner-deploy-cd-c12-b100`)
 - Kein Merge, kein Prod-Deploy, kein TestFlight ohne Freigabe.
-- Integrationsbasis: #139 / `1304ecc`
 
 ## Quality Gates
 
@@ -103,8 +110,8 @@ GHIDRA_STATUS_VERIFIED=partial
 WORKER_STATUS_VERIFIED=partial
 UNAVAILABLE_ROOT_CAUSE_IDENTIFIED=true
 FEATURE_PARITY_VERIFIED=partial
-IOS_BUILD_PASSED=not_verified
-IOS_TESTS_PASSED=not_verified
+IOS_BUILD_PASSED=true
+IOS_TESTS_PASSED=true
 IPHONE_DEVICE_VERIFIED=false
 TESTFLIGHT_READY=false
 PRODUCTION_DEPLOYED=false
