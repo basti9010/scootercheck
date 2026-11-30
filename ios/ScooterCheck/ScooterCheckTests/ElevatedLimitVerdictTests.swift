@@ -86,8 +86,8 @@ final class ElevatedLimitVerdictTests: XCTestCase {
     func testStockLimit22RemainsStockForF3ProD() {
         let reading = IntegrityReading(
             serialDisplay: "1EFHE2515C0440",
-            speedLimitKmh: 22,
             speedMaxKmh: 22,
+            speedLimitKmh: 22,
             peakSpeedKmh: 18,
             fwMcu: "1.5.2",
             fwBle: "1.2.0",

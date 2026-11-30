@@ -153,7 +153,7 @@ final class ForensicParserEvidenceP0Tests: XCTestCase {
         XCTAssertNotEqual(reading.fwVcu, "85.1.82.1")
     }
 
-    func testF3CatalogListsDecodedVcu155() {
+    func testF3CatalogListsDecodedVcu155() throws {
         let entry = try XCTUnwrap(StockFirmwareCatalog.entry(for: .ninebotF3D))
         XCTAssertTrue(entry.vcu.contains("1.5.5"))
         var reading = applyF3Reading()
@@ -169,8 +169,8 @@ final class ForensicParserEvidenceP0Tests: XCTestCase {
     func testNoDuplicateSpeedMaxWhenEqualToLimit() {
         let reading = IntegrityReading(
             serialDisplay: "1EFHE2515C0555",
-            speedLimitKmh: 22,
             speedMaxKmh: 22,
+            speedLimitKmh: 22,
             fwVcu: "1.5.5",
             bleStack: BleStack.ninebotEnc2.rawValue
         )
@@ -208,8 +208,8 @@ final class ForensicParserEvidenceP0Tests: XCTestCase {
     func testSpeedFactStatusMatchesBewertungFor22() {
         let reading = IntegrityReading(
             serialDisplay: "1EFHE2515C0666",
-            speedLimitKmh: 22,
             speedMaxKmh: 20,
+            speedLimitKmh: 22,
             fwVcu: "1.5.5",
             bleStack: BleStack.ninebotEnc2.rawValue
         )
@@ -222,7 +222,7 @@ final class ForensicParserEvidenceP0Tests: XCTestCase {
     // MARK: Replay preserves raw, re-evaluates
 
     func testReplayFromReadingDoesNotMutateRawRegisters() {
-        var reading = applyF3Reading()
+        let reading = applyF3Reading()
         let rawBefore = reading.rawRegisters
         let a = IntegrityAnalyzer.analyze(reading: reading, profile: .ninebotF3D)
         let b = IntegrityAnalyzer.analyze(reading: reading, profile: .ninebotF3D)
