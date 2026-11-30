@@ -35,13 +35,14 @@ enum RegisterScale {
 
     /// Trip-Spitze (rSigMaxSpeed): klassisch ×0.1 km/h; G3 oft High-Byte oder ganze km/h.
     /// Wichtig: Rohwerte wie `25`/`45` nicht als 2.5/4.5 km/h lesen (Ganzzahl-km/h bzw. G3).
-    /// Packed High-Byte nur wenn Low-Byte 0, ≈ High, oder Padding — sonst kein stilles 0x4336→67.
+    /// Packed High-Byte nur wenn Low-Byte 0, ≈ High (|Δ|≤5), oder Padding — sonst kein stilles 0x4336→67.
     static func tripPeakKmh(_ raw: UInt16) -> Double? {
         guard raw > 0 else { return nil }
         let hi = Int((raw >> 8) & 0xFF)
         let lo = Int(raw & 0xFF)
         // G3 packed: High-Byte = km/h (0x2D00→45, 0x1616→22, 0x140F→20).
-        let packedShape = lo == 0 || lo == hi || abs(lo - hi) <= 2
+        // Toleranz ≤5 deckt beobachtetes 0x140F (hi=20, lo=15); 0x4336/0x3643 (Δ=13) bleiben raus.
+        let packedShape = lo == 0 || lo == hi || abs(lo - hi) <= 5
         if hi >= 5, hi <= 80, packedShape {
             return Double(hi)
         }
