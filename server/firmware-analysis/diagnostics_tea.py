@@ -888,19 +888,48 @@ def run_tea_functional_selftest(
             ],
         }
 
-    # Production path: KAT required; wrapper readiness caps/escalates.
+    # Production path (C13.1 honesty):
+    # - In-process TEA KAT proves algorithm layer only — NEVER alone = installed
+    #   NinebotTEA binary VERIFIED.
+    # - Wrapper --help / path ⇒ AVAILABLE (Bereit).
+    # - Component VERIFIED only if a non-shim DECRYPT_CMD decrypts an isolated
+    #   synthetic fixture with matching SHA (real installed tool). Without that,
+    #   cap at AVAILABLE even when KAT passes.
     kat_ok = bool(kat.get("verified"))
     ready_grade = str(readiness.get("grade") or GRADE_UNKNOWN)
     wrapper_ready = ready_grade in (GRADE_AVAILABLE, GRADE_CONFIGURED)
 
-    if kat_ok and wrapper_ready and not shim:
+    installed_probe: dict[str, Any] | None = None
+    installed_ok = False
+    if cmd and wrapper_ready and not shim:
+        # Isolated enc-only probe against the configured DECRYPT_CMD.
+        # Passthrough without sibling expected.bin fails; real decrypt may also
+        # fail on synthetic XOR fixture — then we stay AVAILABLE (honest).
+        installed_probe = _run_shim_isolated_probe(
+            decrypt_cmd=cmd, timeout_sec=timeout_sec, cleanup=cleanup
+        )
+        installed_ok = bool(installed_probe.get("passed"))
+
+    if installed_ok and kat_ok and not shim:
         grade = GRADE_VERIFIED
         detail = (
-            "Funktionstest erfolgreich: TEA-KAT bestanden + Wrapper bereit "
-            f"(readiness={ready_grade}). Passthrough ausgeschlossen."
+            "Installiertes DECRYPT_CMD verarbeitete synthetische Fixture (SHA ok) "
+            f"+ TEA-KAT bestanden. readiness={ready_grade}"
         )
         functional = "passed"
-        provenance = "in_process_tea_kat+wrapper_ready"
+        provenance = "installed_decrypt_cmd+in_process_tea_kat"
+        error = None
+    elif kat_ok and wrapper_ready and not shim:
+        # KAT + wrapper ready is NOT full NinebotTEA VERIFIED.
+        grade = GRADE_AVAILABLE
+        detail = (
+            "Wrapper bereit + TEA-KAT bestanden — installiertes NinebotTEA/"
+            "DECRYPT_CMD nicht gegen synthetische Fixture verifiziert "
+            f"(probe={((installed_probe or {}).get('errorCode') or 'n/a')}). "
+            "Kein kosmetisches VERIFIED."
+        )
+        functional = "ready_only"
+        provenance = "in_process_tea_kat+wrapper_ready_not_installed_verified"
         error = None
     elif kat_ok and not cmd:
         grade = GRADE_AVAILABLE
@@ -931,9 +960,11 @@ def run_tea_functional_selftest(
         "functionalTest": functional,
         "helpNeverVerified": True,
         "passthroughCannotVerifyProduction": True,
+        "katAloneNeverInstalledVerified": True,
         "provenance": provenance,
         "testShimDetected": False,
         "kat": kat,
+        "installedDecryptProbe": installed_probe,
         "errorCode": error,
         "readinessGrade": ready_grade,
         "runtimeSec": round(time.monotonic() - started, 3),
@@ -945,7 +976,8 @@ def run_tea_functional_selftest(
         "argvBasename": Path(_cmd_tokens(cmd)[0]).name if cmd and _cmd_tokens(cmd) else None,
         "notes": [
             "--help allein begründet höchstens AVAILABLE/Bereit.",
-            "VERIFIED erfordert bestandenen in-process TEA-KAT und nicht-Shim-Wrapper.",
+            "In-process TEA-KAT allein begründet kein VERIFIED für installiertes NinebotTEA.",
+            "VERIFIED nur bei erfolgreichem Decrypt der synthetischen Fixture durch DECRYPT_CMD.",
             "Keine produktiven Firmwaredateien; kein Marker-Passthrough in Prod-Wrappern.",
         ],
     }
