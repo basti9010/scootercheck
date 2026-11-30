@@ -273,51 +273,51 @@ struct ProtocolHistoryOverviewView: View {
                 open(entry)
             }
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .center, spacing: Theme.Space.md) {
                 if selecting {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
+                        .font(.body)
                         .foregroundStyle(selected ? Theme.accent : Theme.muted)
-                        .padding(.top, 24)
                         .accessibilityHidden(true)
                 }
 
-                CheckCoverThumbnail(entry: entry, size: 64)
+                CheckCoverThumbnail(entry: entry, size: 48)
 
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    HStack(alignment: .top, spacing: Theme.Space.sm) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
                         Text(entry.protocolNumber)
                             .font(Theme.cardTitle)
                             .foregroundStyle(Theme.textTitle)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.85)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         Spacer(minLength: 4)
                         if let verdict = entry.verdict {
-                            VerdictBadge(verdict: verdict)
+                            VerdictBadge(verdict: verdict, compact: true)
                         }
                     }
-                    Text("\(entry.profile.family.title) · \(Int(entry.profile.ratedMaxKmh)) km/h")
-                        .font(Theme.secondary)
+                    Text("\(entry.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(entry.profile.family.title) · \(Int(entry.profile.ratedMaxKmh)) km/h")
+                        .font(Theme.meta)
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     if let serial = entry.serialDisplay, !serial.isEmpty {
                         Text(serial)
-                            .font(Theme.caption.monospaced())
+                            .font(Theme.meta.monospaced())
+                            .foregroundStyle(Theme.textMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    // Personenbezug bewusst abgeschwächt (nicht accent-dominant).
+                    if let subject = entry.subjectSummary ?? entry.knownLabel, !subject.isEmpty {
+                        Text(subject)
+                            .font(Theme.meta)
                             .foregroundStyle(Theme.textMuted)
                             .lineLimit(1)
                     }
-                    if let subject = entry.subjectSummary ?? entry.knownLabel, !subject.isEmpty {
-                        Text(subject)
-                            .font(Theme.caption.weight(.medium))
-                            .foregroundStyle(Theme.accent)
-                            .lineLimit(1)
-                    }
-                    Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textMuted)
                 }
             }
-            .padding(Theme.Space.lg)
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, Theme.Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(selected && selecting ? Theme.accent.opacity(0.10) : Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))

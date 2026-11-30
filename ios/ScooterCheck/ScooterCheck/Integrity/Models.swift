@@ -217,10 +217,11 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
     var usesG3RegisterMap: Bool { family == .maxG3 || family == .ninebotF3 || family == .gt3 }
 
     /// Serienmäßige höchste Leistungsstufe (nicht Eco/Drive/Sport-Label).
-    /// F3 Pro / GT3: mehrere Fahrmodi ab Werk → max. Stufe 3 ist Serie; Max G3 DE typisch 1.
+    /// F3 Pro / GT3 / ZT3 Pro: mehrere Fahrmodi ab Werk → max. Stufe 3 ist Serie; Max G3 DE typisch 1.
+    /// Wichtig: `vcu_g3_gear` = aktueller Modus, nicht automatisch die Freigabe (`gearMax`).
     var stockMaxGear: Int {
         switch family {
-        case .ninebotF3, .gt3:
+        case .ninebotF3, .gt3, .zt3Pro:
             return 3
         case .maxG3:
             return market == .us37 ? 3 : 1

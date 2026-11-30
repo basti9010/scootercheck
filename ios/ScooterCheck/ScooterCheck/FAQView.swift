@@ -146,7 +146,7 @@ struct FAQView: View {
                         .frame(width: Theme.Icon.nav, alignment: .center)
 
                     Text(category.title)
-                        .font(.system(size: 16.5, weight: .semibold))
+                        .font(Theme.sectionTitle)
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -226,7 +226,7 @@ private struct FAQQuestionRow: View {
             Button(action: onToggle) {
                 HStack(alignment: .top, spacing: Theme.Space.md) {
                     Text(item.question)
-                        .font(.system(size: 15.5, weight: .regular))
+                        .font(Theme.body)
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -266,7 +266,7 @@ private struct FAQQuestionRow: View {
         switch segment {
         case .paragraph(let text):
             Text(text)
-                .font(.system(size: 14.5, weight: .regular))
+                .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -275,10 +275,10 @@ private struct FAQQuestionRow: View {
                 ForEach(items, id: \.self) { line in
                     HStack(alignment: .top, spacing: Theme.Space.sm) {
                         Text("•")
-                            .font(.system(size: 14.5, weight: .regular))
+                            .font(Theme.body)
                             .foregroundStyle(Theme.accent)
                         Text(line)
-                            .font(.system(size: 14.5, weight: .regular))
+                            .font(Theme.body)
                             .foregroundStyle(Theme.textSecondary)
                             .lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true)
@@ -301,7 +301,7 @@ private struct FAQInlineCallout: View {
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 1)
             Text(text)
-                .font(.system(size: 14, weight: .regular))
+                .font(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)

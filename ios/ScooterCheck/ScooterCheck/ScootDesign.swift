@@ -163,7 +163,7 @@ struct ScootSecondaryButton: View {
                 Spacer(minLength: 0)
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                         .foregroundStyle(Theme.textMuted)
                 }
             }
@@ -213,6 +213,7 @@ struct ScootOutlineButton: View {
 // MARK: - Prüfbericht Action Panel
 
 /// Primärer Mint-Button für die Ergebnis-Bottom-Bar (Bericht speichern).
+/// Höhe = `Theme.Control.buttonMinHeight` (44) — UX Redesign 3.0 / M2.
 struct ScootActionPrimaryButton: View {
     let title: String
     var systemImage: String = "square.and.arrow.down"
@@ -222,19 +223,21 @@ struct ScootActionPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.sm) {
                 if busy {
                     ProgressView().tint(Theme.ink)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.subheadline.weight(.medium))
+                        .font(.system(size: Theme.Icon.compact, weight: .semibold))
                 }
                 Text(title)
                     .font(Theme.button)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity)
-            .frame(height: Theme.Control.buttonMinHeight + 4)
+            .frame(height: Theme.Control.buttonMinHeight)
             .background(Theme.accent.opacity(enabled && !busy ? 1 : 0.35))
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
         }
@@ -244,7 +247,7 @@ struct ScootActionPrimaryButton: View {
     }
 }
 
-/// Ruhiger Sekundärbutton mit Mint-Outline (Vergleichstest).
+/// Ruhiger Sekundärbutton mit Mint-Outline (Vergleichstest) — kompakter als früher.
 struct ScootActionFeatureCard: View {
     let title: String
     let subtitle: String
@@ -254,32 +257,33 @@ struct ScootActionFeatureCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Space.sm) {
                 Image(systemName: systemImage)
-                    .font(.subheadline.weight(.medium))
+                    .font(.system(size: Theme.Icon.compact, weight: .medium))
                     .foregroundStyle(Theme.accent)
-                    .frame(width: 20)
-                VStack(alignment: .leading, spacing: 2) {
+                    .frame(width: 18)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(Theme.cardTitle)
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.leading)
+                        .lineLimit(1)
                     Text(subtitle)
-                        .font(Theme.caption)
+                        .font(Theme.meta)
                         .foregroundStyle(Theme.textMuted)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, Theme.Space.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: 48)
+            .frame(minHeight: Theme.Control.secondaryMinHeight)
             .background(Theme.card)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                    .stroke(Theme.accent.opacity(0.55), lineWidth: 1)
+                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
+                    .stroke(Theme.accent.opacity(0.55), lineWidth: Theme.Control.hairline)
             )
         }
         .buttonStyle(.plain)
@@ -289,7 +293,7 @@ struct ScootActionFeatureCard: View {
     }
 }
 
-/// Kompakte Tertiär-Aktion für die zweispaltige Fußzeile.
+/// Kompakte Tertiär-Aktion für die Fußzeile / Overflow.
 struct ScootActionChipButton: View {
     let title: String
     let systemImage: String
@@ -299,20 +303,20 @@ struct ScootActionChipButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.caption.weight(.medium))
+                    .font(.system(size: Theme.Icon.compact - 2, weight: .medium))
                 Text(title)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(Theme.buttonSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity)
-            .frame(height: 42)
+            .frame(height: Theme.Control.secondaryMinHeight)
             .background(Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
-                    .stroke(Theme.border, lineWidth: 1)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
             )
         }
         .buttonStyle(.plain)
@@ -320,24 +324,57 @@ struct ScootActionChipButton: View {
     }
 }
 
+/// Einheitliche Toolbar-/Sheet-Schließaktion (Text „Schließen“).
+struct ScootToolbarCloseButton: View {
+    var title: String = "Schließen"
+    let action: () -> Void
+
+    var body: some View {
+        Button(title, action: action)
+            .font(Theme.buttonSecondary)
+            .foregroundStyle(Theme.accent)
+    }
+}
+
+/// Budget-Hinweis für die kompakte Ergebnis-Aktionsleiste (M2).
+enum ScootResultActionBarMetrics {
+    /// Zielhöhe Inhalt idle (ohne Safe Area): Primär 44 + Pad top/bottom.
+    static let idleContentHeightBudget: CGFloat = 72
+}
+
 // MARK: - Status badge
 
 struct VerdictBadge: View {
     let verdict: VerdictLevel
+    /// Kurztitel für enge Listenzeilen (vermeidet Abschneiden langer Labels).
+    var compact: Bool = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
-            Text(Theme.verdictBadgeTitle(verdict))
+                .font(.system(size: 9, weight: .bold))
+            Text(badgeTitle)
                 .font(Theme.badgeFont)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, compact ? 8 : 10)
+        .padding(.vertical, compact ? 4 : 5)
         .background(Theme.verdict(verdict))
         .clipShape(Capsule())
+        .layoutPriority(1)
+        .accessibilityLabel(Theme.verdictBadgeTitle(verdict))
+    }
+
+    private var badgeTitle: String {
+        if !compact { return Theme.verdictBadgeTitle(verdict) }
+        switch verdict {
+        case .stock: return "Serie"
+        case .auffaellig: return "Auffällig"
+        case .hinweise: return "Hinweis"
+        case .eindeutig: return "Abweichung"
+        }
     }
 
     private var icon: String {

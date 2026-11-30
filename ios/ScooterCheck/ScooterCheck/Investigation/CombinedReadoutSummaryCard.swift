@@ -19,13 +19,12 @@ struct CombinedReadoutSummaryCard: View {
                 if let v = summary.fwBle { Text("BLE: \(v)").font(Theme.caption).foregroundStyle(Theme.textSecondary) }
                 if let s = summary.serial { Text("Seriennr.: \(s)").font(Theme.caption).foregroundStyle(Theme.textSecondary) }
             }
-            Button(action: onContinue) {
-                Text("Weiter zur Firmwaredatei")
-                    .font(Theme.button)
-                    .frame(maxWidth: .infinity)
+            ScootPrimaryButton(
+                title: "Weiter zur Firmwaredatei",
+                systemImage: "arrow.right"
+            ) {
+                onContinue()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
         }
         .padding(Theme.Space.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)

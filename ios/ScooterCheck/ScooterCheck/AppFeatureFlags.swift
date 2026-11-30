@@ -8,3 +8,4 @@ enum AppFeatureFlags {
     /// (PLA akzeptiert — TestFlight-Rebuild angefordert.)
     static let pedelecAuslesenVisible = false
 }
+

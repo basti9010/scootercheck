@@ -197,17 +197,19 @@ def _probe_ghidra() -> ComponentStatus:
 def _probe_workers() -> ComponentStatus:
     """In-process BackgroundTasks + heavy-analysis single-flight lock (repo design)."""
     # No separate worker process — uvicorn + FastAPI BackgroundTasks.
+    # Idle (no active job) is NOT a failure — jobs are accepted on demand.
     return ComponentStatus(
         id="workers",
         label="Analysis workers",
-        grade=DiagnosticGrade.CONFIGURED,
+        grade=DiagnosticGrade.AVAILABLE,
         detail=(
-            "In-process BackgroundTasks; Ghidra/angr serialized via _HEAVY_ANALYSIS_LOCK "
-            "(single-flight). No external queue process."
+            "In-process BackgroundTasks ready to accept jobs; Ghidra/angr serialized via "
+            "_HEAVY_ANALYSIS_LOCK (single-flight). Idle ≠ ausgefallen — kein externes Queue-Process."
         ),
         meta={
             "model": "fastapi_background_tasks",
             "heavyAnalysisSingleFlight": True,
+            "idleMeansReady": True,
             "systemdUnit": "scootercheck-fw.service",
         },
     )

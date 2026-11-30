@@ -110,10 +110,12 @@ struct InvestigationRecord: Codable, Equatable, Sendable, Identifiable {
     /// Vergleichsergebnisse können nach Scooter-Wechsel veraltet sein.
     var comparisonStale: Bool
     var comparisonNotes: [String]
+    /// Letzte automatische Qualitätsprüfung (Phase C) — Originalartefakte bleiben unverändert.
+    var qualityReport: InvestigationQualityReport?
 
     enum CodingKeys: String, CodingKey {
         case id, createdAt, updatedAt, title, readout, firmwareRefs, notes
-        case progress, comparisonStale, comparisonNotes
+        case progress, comparisonStale, comparisonNotes, qualityReport
     }
 
     init(
@@ -126,7 +128,8 @@ struct InvestigationRecord: Codable, Equatable, Sendable, Identifiable {
         notes: [String],
         progress: InvestigationProgress? = nil,
         comparisonStale: Bool = false,
-        comparisonNotes: [String] = []
+        comparisonNotes: [String] = [],
+        qualityReport: InvestigationQualityReport? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -138,6 +141,7 @@ struct InvestigationRecord: Codable, Equatable, Sendable, Identifiable {
         self.progress = progress
         self.comparisonStale = comparisonStale
         self.comparisonNotes = comparisonNotes
+        self.qualityReport = qualityReport
     }
 
     init(from decoder: Decoder) throws {
@@ -152,6 +156,7 @@ struct InvestigationRecord: Codable, Equatable, Sendable, Identifiable {
         progress = try c.decodeIfPresent(InvestigationProgress.self, forKey: .progress)
         comparisonStale = try c.decodeIfPresent(Bool.self, forKey: .comparisonStale) ?? false
         comparisonNotes = try c.decodeIfPresent([String].self, forKey: .comparisonNotes) ?? []
+        qualityReport = try c.decodeIfPresent(InvestigationQualityReport.self, forKey: .qualityReport)
     }
 
     var kind: InvestigationKind {

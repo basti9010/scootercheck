@@ -220,20 +220,20 @@ struct UniversalDiagnosisView: View {
 
     private var actions: some View {
         VStack(spacing: Theme.Space.sm) {
-            Button {
+            ScootSecondaryButton(
+                title: "Online-Protokoll suchen",
+                systemImage: "globe"
+            ) {
                 showOnlineConsent = true
-            } label: {
-                actionLabel("Online-Protokoll suchen", busy: isOnlineBusy)
             }
-            .buttonStyle(.bordered)
             .disabled(isOnlineBusy)
 
-            Button {
+            ScootSecondaryButton(
+                title: "BLE-Daten analysieren (nur Lesen)",
+                systemImage: "antenna.radiowaves.left.and.right"
+            ) {
                 gatt.start(device: device)
-            } label: {
-                actionLabel("BLE-Daten analysieren (nur Lesen)", busy: false)
             }
-            .buttonStyle(.bordered)
             .disabled({
                 if case .connecting = gatt.phase { return true }
                 if case .discovering = gatt.phase { return true }
@@ -243,14 +243,13 @@ struct UniversalDiagnosisView: View {
 
             if let a = assessment {
                 let plan = ReadOnlyDiagnosticEngine.shared.plan(for: a)
-                Button {
+                ScootPrimaryButton(
+                    title: "Diagnose starten / Scooter auslesen",
+                    systemImage: "stethoscope",
+                    enabled: plan.canStart
+                ) {
                     startDiagnosis(a)
-                } label: {
-                    actionLabel("Diagnose starten / Scooter auslesen", busy: false)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                .disabled(!plan.canStart)
                 Text(plan.reason)
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
@@ -258,12 +257,14 @@ struct UniversalDiagnosisView: View {
             }
 
             if onWatch != nil {
-                Button("Gerät beobachten") { onWatch?() }
-                    .buttonStyle(.bordered)
+                ScootOutlineButton(title: "Gerät beobachten", systemImage: "eye") {
+                    onWatch?()
+                }
             }
             if onSignalSearch != nil {
-                Button("Signal suchen") { onSignalSearch?() }
-                    .buttonStyle(.bordered)
+                ScootOutlineButton(title: "Signal suchen", systemImage: "dot.radiowaves.left.and.right") {
+                    onSignalSearch?()
+                }
             }
         }
         .frame(maxWidth: .infinity)

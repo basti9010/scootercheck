@@ -29,6 +29,14 @@ enum FirmwareServerAnalysisError: Error, LocalizedError {
         case .badURL: return "Ungültige Server-URL."
         case .httpStatus(let c, let b):
             let hint = Self.humanizeHTTPBody(b)
+            if c == 401 {
+                let detail = hint.isEmpty ? "fehlende oder ungültige Anmeldedaten" : hint
+                return "Authentifizierung fehlgeschlagen (HTTP 401): \(detail). Server kann erreichbar sein — Admin-JWT oder ADMIN_API_TOKEN erforderlich."
+            }
+            if c == 403 {
+                let detail = hint.isEmpty ? "keine Berechtigung" : hint
+                return "Zugriff verweigert (HTTP 403): \(detail). Diagnose ist Admin-only."
+            }
             return hint.isEmpty ? "Server-Fehler \(c)" : "Server-Fehler \(c): \(hint)"
         case .decode(let e):
             return "Antwort nicht lesbar (Schema): \(e.localizedDescription)"
@@ -72,19 +80,23 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
     var bearerToken: String?
     /// Stable client principal for shared API-token jobs (`X-ScooterCheck-Client-Id`).
     var clientId: String?
+    /// Snapshot: aktuelle Session meldet Admin-Rolle (Server prüft JWT weiterhin).
+    var sessionClaimsAdmin: Bool
 
     init(
         baseURL: URL? = nil,
         apiToken: String? = nil,
         adminAPIToken: String? = nil,
         bearerToken: String? = nil,
-        clientId: String? = nil
+        clientId: String? = nil,
+        sessionClaimsAdmin: Bool = false
     ) {
         self.baseURL = baseURL
         self.apiToken = apiToken
         self.adminAPIToken = adminAPIToken
         self.bearerToken = bearerToken
         self.clientId = clientId
+        self.sessionClaimsAdmin = sessionClaimsAdmin
     }
 
     /// Persisted installation id for API-token ownership (not the shared secret).
@@ -103,6 +115,7 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
     @MainActor
     static func fromAppSettings() -> FirmwareServerAnalysisClient {
         let s = AppSettings.shared
+        let auth = AuthSessionStore.shared
         let configured = s.firmwareAnalysisServerURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         let urlString = configured.isEmpty ? Self.defaultBaseURLString : configured
         return FirmwareServerAnalysisClient(
@@ -115,9 +128,12 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
                 let t = s.firmwareAnalysisAdminAPIToken.trimmingCharacters(in: .whitespacesAndNewlines)
                 return t.isEmpty ? nil : t
             }(),
-            // AuthSessionStore (login JWT) is not on this branch yet — API token + clientId remain.
-            bearerToken: nil,
-            clientId: Self.stableClientId()
+            bearerToken: {
+                let t = auth.token?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                return t.isEmpty ? nil : t
+            }(),
+            clientId: Self.stableClientId(),
+            sessionClaimsAdmin: auth.isAdmin
         )
     }
 
@@ -142,9 +158,10 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
         !(adminAPIToken?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     }
 
-    /// Diagnostics selftest / report require admin credentials on this lineage.
+    /// Diagnostics selftest / report: dedicated ADMIN_API_TOKEN **or** admin JWT (server accepts both).
     var isDiagnosticsAdmin: Bool {
-        hasAdminAPIToken
+        if hasAdminAPIToken { return true }
+        return hasBearerJWT && sessionClaimsAdmin
     }
 
     var hasAuthCredential: Bool {
@@ -153,8 +170,7 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
 
     func submit(_ request: FirmwareAnalysisJobRequest, archiveData: Data) async throws -> FirmwareAnalysisJobStatus {
         guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
-        // Prefer JWT ownership. Without JWT, Settings API token + Client-Id remains usable
-        // on this branch (AuthSession not wired). Refuse only when neither credential exists.
+        // Prefer JWT ownership; Settings API token + Client-Id remains a fallback credential path.
         if !hasAuthCredential {
             throw FirmwareServerAnalysisError.loginRequired
         }
@@ -370,27 +386,81 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
 
     // MARK: - Diagnostics (Cycle 11) — `/v1/diagnostics/*` may 404 until PM wires routes
 
-    /// Prefer diagnostics status endpoint; on 404 fall back to `/health` grade mapping.
+    /// Prefer diagnostics status endpoint; on 404/401/403 fall back to `/health` reachability.
+    /// HTTP 401/403 ≠ Serverausfall — Auth-Hinweis in `message`.
     func diagnosticsStatus() async throws -> FirmwareDiagnosticsStatus {
-        guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
+        try await diagnosticsStatusDetailed().status
+    }
+
+    /// Status plus explizite Auth-/Erreichbarkeitsklassifikation (Regression Gate).
+    func diagnosticsStatusDetailed() async throws -> (status: FirmwareDiagnosticsStatus, auth: DiagnosticsAuthOutcome) {
+        guard isConfigured, let baseURL else {
+            throw FirmwareServerAnalysisError.notConfigured
+        }
         let endpoint = baseURL.appendingPathComponent("v1/diagnostics/status")
         do {
-            let data = try await diagnosticsGET(endpoint, requireAdmin: false)
-            return try decode(FirmwareDiagnosticsStatus.self, from: data)
+            // Status-Route ist Admin-only auf dem Server (JWT admin oder ADMIN_API_TOKEN).
+            let data = try await diagnosticsGET(endpoint, requireAdmin: isDiagnosticsAdmin)
+            let status = try decode(FirmwareDiagnosticsStatus.self, from: data)
+            return (status, .diagnosticsAuthorized)
+        } catch FirmwareServerAnalysisError.adminRequired {
+            let status = try await healthFallbackStatus(
+                note: "Authentifizierung: Admin-JWT oder ADMIN_API_TOKEN fehlt. Öffentlicher /health-Status als Erreichbarkeit — kein autorisierter Diagnosetest."
+            )
+            return (status, .serverReachable)
         } catch FirmwareServerAnalysisError.routeNotAvailable {
-            let health = try await workerHealth()
-            var mapped = FirmwareDiagnosticsStatusMapper.fromWorkerHealth(health)
-            mapped.message = (mapped.message ?? "") + " · /v1/diagnostics/status noch nicht verdrahtet (404)."
-            return mapped
+            let status = try await healthFallbackStatus(
+                note: "/v1/diagnostics/status noch nicht verdrahtet (404)."
+            )
+            return (status, .diagnosticsUnavailable)
         } catch FirmwareServerAnalysisError.httpStatus(let code, _) where code == 404 {
-            let health = try await workerHealth()
-            var mapped = FirmwareDiagnosticsStatusMapper.fromWorkerHealth(health)
-            mapped.message = (mapped.message ?? "") + " · /v1/diagnostics/status noch nicht verdrahtet (404)."
-            return mapped
+            let status = try await healthFallbackStatus(
+                note: "/v1/diagnostics/status noch nicht verdrahtet (404)."
+            )
+            return (status, .diagnosticsUnavailable)
+        } catch FirmwareServerAnalysisError.httpStatus(let code, let body) where code == 401 || code == 403 {
+            let hint = FirmwareServerAnalysisError.httpStatus(code, body).errorDescription ?? "Auth fehlgeschlagen"
+            do {
+                let status = try await healthFallbackStatus(note: hint)
+                return (status, .diagnosticsForbidden)
+            } catch {
+                throw FirmwareServerAnalysisError.httpStatus(code, body)
+            }
         }
     }
 
-    /// Start synthetic TEA/Ghidra selftest — admin only.
+    private func healthFallbackStatus(note: String) async throws -> FirmwareDiagnosticsStatus {
+        let health = try await workerHealth()
+        var mapped = FirmwareDiagnosticsStatusMapper.fromWorkerHealth(health)
+        let prefix = mapped.message?.isEmpty == false ? (mapped.message! + " · ") : ""
+        mapped.message = prefix + note
+        return mapped
+    }
+
+    /// Pure classifier for tests — shared token alone never authorizes diagnostics.
+    static func classifyDiagnosticsAuth(
+        isConfigured: Bool,
+        clientClaimsAdmin: Bool,
+        diagnosticsHTTPStatus: Int?,
+        healthSucceeded: Bool
+    ) -> DiagnosticsAuthOutcome {
+        guard isConfigured else { return .notConfigured }
+        if let code = diagnosticsHTTPStatus {
+            if code == 200 { return .diagnosticsAuthorized }
+            if code == 401 || code == 403 {
+                return healthSucceeded ? .diagnosticsForbidden : .serverUnreachable
+            }
+            if code == 404 {
+                return healthSucceeded ? .diagnosticsUnavailable : .serverUnreachable
+            }
+        }
+        if healthSucceeded {
+            return clientClaimsAdmin ? .serverReachable : .serverReachable
+        }
+        return .serverUnreachable
+    }
+
+    /// Start full functional selftest (async on server) — admin only.
     func diagnosticsStartSelftest() async throws -> FirmwareDiagnosticsSelftest {
         guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
         guard isDiagnosticsAdmin else { throw FirmwareServerAnalysisError.adminRequired }
@@ -403,6 +473,17 @@ struct FirmwareServerAnalysisClient: FirmwareServerAnalysisClienting {
         } catch FirmwareServerAnalysisError.httpStatus(let code, let body) where code == 404 {
             throw FirmwareServerAnalysisError.routeNotAvailable("POST /v1/diagnostics/selftest — \(body)")
         }
+    }
+
+    /// Poll one selftest job by id.
+    func diagnosticsSelftest(jobId: String) async throws -> FirmwareDiagnosticsSelftest {
+        guard isConfigured, let baseURL else { throw FirmwareServerAnalysisError.notConfigured }
+        guard isDiagnosticsAdmin else { throw FirmwareServerAnalysisError.adminRequired }
+        let endpoint = baseURL
+            .appendingPathComponent("v1/diagnostics/selftest")
+            .appendingPathComponent(jobId)
+        let data = try await diagnosticsGET(endpoint, requireAdmin: true)
+        return try decode(FirmwareDiagnosticsSelftest.self, from: data)
     }
 
     /// Last completed / in-flight selftest summary — admin preferred; 404 → nil-friendly error.
