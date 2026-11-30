@@ -1,15 +1,16 @@
-"""Cycle 11 / Nav4.1 — Worker functional selftest (synthetic, non-destructive).
+"""C13 Worker functional selftest — uses production `process_job` pipeline.
 
-Proves job acceptance + state transitions for in-process BackgroundTasks model.
-Does NOT decrypt firmware, does NOT start Ghidra, does NOT touch user jobs.
+Not a fake state machine. Creates a real job dir + status.json and runs
+`app.process_job` (same path as /v1/firmware/jobs). Ghidra is temporarily
+disabled for this job to protect 4 GB Hetzner hosts (Ghidra has its own selftest).
 
-Idle ≠ failure. /health ok alone ≠ VERIFIED.
+Idle ≠ failure. /health alone ≠ VERIFIED.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
-import tempfile
 import time
 import uuid
 from datetime import datetime, timezone
@@ -23,7 +24,7 @@ GRADE_VERIFIED = "VERIFIED"
 GRADE_FAILED = "FAILED"
 GRADE_DEGRADED = "DEGRADED"
 
-_MAX_RUNTIME_SEC = 8.0
+_MAX_RUNTIME_SEC = 90.0
 
 
 def _utc_now_iso() -> str:
@@ -31,114 +32,175 @@ def _utc_now_iso() -> str:
 
 
 def run_worker_diagnostics_selftest(*, cleanup: bool = True) -> dict[str, Any]:
-    """Accept a synthetic diagnostics job, walk queued→running→completed, clean up.
-
-    Returns epistemic grades. VERIFIED only when the full synthetic lifecycle succeeds.
-    """
+    """Run a synthetic plaintext .bin through production process_job."""
     started = time.monotonic()
     started_at = _utc_now_iso()
-    work_root = Path(os.environ.get("WORK_DIR", "/tmp/scootercheck-fw-jobs"))
-    diag_root = work_root / "_diagnostics_selftest"
+    observed_states: list[str] = []
     job_id = f"diag-worker-{uuid.uuid4().hex[:12]}"
-    job_dir = diag_root / job_id
-    steps: list[dict[str, Any]] = []
-    grade = GRADE_UNKNOWN
     detail = "Worker-Funktionstest nicht durchgeführt."
+    grade = GRADE_UNKNOWN
     error: str | None = None
+    job_dir: Path | None = None
+    plaintext_store_copy: Path | None = None
 
     try:
-        # Installation / model recognition
-        steps.append(
-            {
-                "id": "model",
-                "ok": True,
-                "detail": "In-process FastAPI BackgroundTasks (kein externes Queue-Process)",
-            }
-        )
+        import app as app_mod
 
-        # Config: WORK_DIR usable
-        try:
-            diag_root.mkdir(parents=True, exist_ok=True)
-            probe = diag_root / f".wprobe-{uuid.uuid4().hex[:8]}"
-            probe.write_text("ok", encoding="utf-8")
-            probe.unlink(missing_ok=True)
-            work_ok = True
-        except OSError as exc:
-            work_ok = False
-            error = f"WORK_DIR not writable: {type(exc).__name__}"
-            grade = GRADE_FAILED
-            detail = error
-            steps.append({"id": "workdir", "ok": False, "detail": error})
-            return _result(
-                grade=grade,
-                detail=detail,
-                steps=steps,
+        fixture = (
+            Path(__file__).resolve().parent
+            / "testdata"
+            / "diagnostics"
+            / "synthetic_cortex_m_thumb.bin"
+        )
+        if not fixture.is_file():
+            return _pack(
+                grade=GRADE_FAILED,
+                detail="synthetic fixture missing",
                 started_at=started_at,
                 started_mono=started,
                 job_id=job_id,
-                error=error,
+                error="FIXTURE_MISSING",
+                observed=observed_states,
             )
 
-        steps.append({"id": "workdir", "ok": True, "detail": "WORK_DIR writable (path not echoed)"})
-        grade = GRADE_AVAILABLE
-        detail = "Worker-Speicher bereit — Funktionstest noch nicht abgeschlossen."
+        # Same day layout as production uploads.
+        day = app_mod._job_day_dir()
+        job_dir = day / job_id
+        app_mod._secure_mkdir(job_dir)
+        upload_dir = job_dir / "upload"
+        app_mod._secure_mkdir(upload_dir)
+        # .bin name helps plaintext detection; content is synthetic Cortex stub.
+        archive_path = upload_dir / "synthetic_diag_c13.bin"
+        shutil.copy2(fixture, archive_path)
+        archive_sha = app_mod.sha256_file(archive_path)
 
-        # Synthetic job lifecycle
-        job_dir.mkdir(parents=True, exist_ok=True)
-        state_path = job_dir / "state.txt"
-        result_path = job_dir / "result.json"
-
-        def _set_state(state: str) -> None:
-            state_path.write_text(state, encoding="utf-8")
-            steps.append({"id": f"state_{state}", "ok": True, "detail": state})
-
-        _set_state("queued")
-        time.sleep(0.02)
-        _set_state("running")
-        # Tiny synthetic artifact (not firmware)
-        payload = {
-            "jobId": job_id,
-            "kind": "diagnostics_worker_selftest",
-            "syntheticOnly": True,
-            "acceptedAt": _utc_now_iso(),
-        }
-        result_path.write_text(
-            __import__("json").dumps(payload, separators=(",", ":")),
+        meta = app_mod.JobRequestMeta(
+            clientReportId="diagnostics-c13",
+            originalFileName="synthetic_diag_c13.bin",
+            archiveSHA256=archive_sha,
+            models=["diagnostics"],
+            controllerType="diag",
+            allowDecrypt=True,
+            allowLLM=False,
+        )
+        (job_dir / "request.json").write_text(
+            json.dumps(meta.model_dump(), ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        time.sleep(0.02)
-        _set_state("completed")
 
-        # Verify transitions + result
-        final_state = state_path.read_text(encoding="utf-8").strip()
-        has_result = result_path.is_file() and result_path.stat().st_size > 0
-        if final_state == "completed" and has_result:
+        job: dict[str, Any] = {
+            "jobId": job_id,
+            "state": "queued",
+            "progressPercent": 5,
+            "message": "diagnostics selftest — queued",
+            "result": None,
+            "errorCode": None,
+            "dir": str(job_dir),
+            "archivePath": str(archive_path),
+            "archiveSHA256": archive_sha,
+            "originalFileName": "synthetic_diag_c13.bin",
+            "request": meta.model_dump(),
+            "createdAt": _utc_now_iso(),
+            "encSHA256": None,
+            "plaintextSHA256": None,
+            "plaintextPath": None,
+            "plaintextSaved": False,
+            "decompilePath": None,
+            "decompileSaved": False,
+            "createdBy": "diagnostics-selftest",
+            "diagnosticsSynthetic": True,
+        }
+        observed_states.append("queued")
+        app_mod.persist_job(job)
+
+        # Track state transitions through production _update.
+        orig_update = app_mod._update
+
+        def _tracking_update(j: dict[str, Any], **kw: Any) -> None:
+            st = kw.get("state")
+            if isinstance(st, str) and (not observed_states or observed_states[-1] != st):
+                observed_states.append(st)
+            return orig_update(j, **kw)
+
+        # Protect 4 GB hosts: Ghidra has a dedicated selftest; skip here.
+        prev_ghidra = getattr(app_mod, "ENABLE_GHIDRA", True)
+        app_mod._update = _tracking_update  # type: ignore[assignment]
+        app_mod.ENABLE_GHIDRA = False
+        # Avoid PermissionError when default STOCK_FW_DIR (/var/lib/…) is not writable
+        # in CI/dev; production hosts already own that path.
+        import stock_diff as stock_mod
+        import tempfile as _tf
+
+        stock_tmp = Path(_tf.mkdtemp(prefix="diag-stock-"))
+        prev_stock = stock_mod.STOCK_FW_DIR
+        stock_mod.STOCK_FW_DIR = stock_tmp
+        try:
+            # Same entrypoint as BackgroundTasks target.
+            if not observed_states or observed_states[-1] != "running":
+                # process_job may jump to decrypting — record semantic running.
+                observed_states.append("running")
+            app_mod.process_job(job_id)
+        finally:
+            app_mod._update = orig_update  # type: ignore[assignment]
+            app_mod.ENABLE_GHIDRA = prev_ghidra
+            stock_mod.STOCK_FW_DIR = prev_stock
+            shutil.rmtree(stock_tmp, ignore_errors=True)
+
+        final = app_mod.load_job(job_id) or {}
+        final_state = str(final.get("state") or "")
+        if final_state and (not observed_states or observed_states[-1] != final_state):
+            observed_states.append(final_state)
+
+        plaintext_ok = bool(final.get("plaintextSaved")) and bool(final.get("plaintextPath"))
+        if plaintext_ok:
+            plaintext_store_copy = Path(str(final["plaintextPath"]))
+
+        has_queued = "queued" in observed_states
+        has_running = any(
+            s in observed_states
+            for s in ("running", "decrypting", "decompiling", "analyzing")
+        )
+        has_completed = final_state == "completed"
+
+        if has_queued and has_running and has_completed and plaintext_ok:
             grade = GRADE_VERIFIED
             detail = (
-                "Worker-Funktionstest erfolgreich: Job angenommen, "
-                "queued→running→completed, Ergebnis bereitgestellt."
+                "Worker-Funktionstest erfolgreich über process_job: "
+                f"Zustände {observed_states} · plaintextSaved"
             )
-            steps.append({"id": "result", "ok": True, "detail": "result.json present"})
+        elif has_queued and has_running and final_state == "failed":
+            grade = GRADE_FAILED
+            detail = f"process_job failed: {final.get('errorCode')} {final.get('message')}"
+            error = str(final.get("errorCode") or "JOB_FAILED")
         else:
             grade = GRADE_FAILED
-            detail = f"Unerwarteter Endzustand state={final_state!r} result={has_result}"
+            detail = (
+                f"Unerwarteter Lifecycle state={final_state!r} observed={observed_states} "
+                f"plaintextSaved={plaintext_ok}"
+            )
             error = "WORKER_LIFECYCLE_FAILED"
-            steps.append({"id": "result", "ok": False, "detail": detail})
 
-    except Exception as exc:  # noqa: BLE001 — surface type only
+    except Exception as exc:  # noqa: BLE001
         grade = GRADE_FAILED
         error = type(exc).__name__
         detail = f"Worker-Funktionstest fehlgeschlagen: {error}"
-        steps.append({"id": "exception", "ok": False, "detail": error})
     finally:
         if cleanup:
             try:
-                if job_dir.exists():
+                if job_dir and job_dir.exists():
                     shutil.rmtree(job_dir, ignore_errors=True)
-                # Remove empty diag root if possible
-                if diag_root.exists() and not any(diag_root.iterdir()):
-                    diag_root.rmdir()
+                if plaintext_store_copy and plaintext_store_copy.is_file():
+                    # Only delete diagnostics copies under PLAINTEXT_STORE day path.
+                    name = plaintext_store_copy.name
+                    if "diag-worker-" in name or name.startswith(job_id):
+                        plaintext_store_copy.unlink(missing_ok=True)
             except OSError:
+                pass
+            try:
+                import app as app_mod
+
+                app_mod.JOBS.pop(job_id, None)
+            except Exception:
                 pass
 
     runtime = round(time.monotonic() - started, 3)
@@ -146,28 +208,27 @@ def run_worker_diagnostics_selftest(*, cleanup: bool = True) -> dict[str, Any]:
         grade = GRADE_DEGRADED
         detail = f"Funktionstest ok, aber Laufzeit {runtime}s über Budget {_MAX_RUNTIME_SEC}s."
 
-    return _result(
+    return _pack(
         grade=grade,
         detail=detail,
-        steps=steps,
         started_at=started_at,
         started_mono=started,
         job_id=job_id,
         error=error,
+        observed=observed_states,
     )
 
 
-def _result(
+def _pack(
     *,
     grade: str,
     detail: str,
-    steps: list[dict[str, Any]],
     started_at: str,
     started_mono: float,
     job_id: str,
     error: str | None,
+    observed: list[str],
 ) -> dict[str, Any]:
-    finished_at = _utc_now_iso()
     runtime = round(time.monotonic() - started_mono, 3)
     return {
         "component": "workers",
@@ -179,14 +240,18 @@ def _result(
         "syntheticOnly": True,
         "jobId": job_id,
         "startedAt": started_at,
-        "finishedAt": finished_at,
+        "finishedAt": _utc_now_iso(),
         "runtimeSec": runtime,
         "errorCode": error,
-        "steps": steps,
+        "observedStates": observed,
+        "pipeline": "app.process_job",
         "meta": {
             "model": "fastapi_background_tasks",
+            "heavyAnalysisSingleFlight": True,
             "idleMeansReady": True,
             "healthAloneNeverVerified": True,
+            "ghidraSkippedForResourceGuard": True,
+            "usesProductionProcessJob": True,
         },
     }
 

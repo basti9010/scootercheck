@@ -13,9 +13,9 @@ CI-Simulator-Validierung folgt dem Push. **Hetzner-Live-Funktionstests** und **i
 ## Änderungen
 
 ### Backend
-- `diagnostics_worker.py` — synthetischer Worker-Lifecycle (queued→running→completed), Cleanup
-- `diagnostics_routes.py` — asynchroner Full-Selftest mit Phasen/Progress; Worker-Funktionstest; `GET /selftest/latest`; Komponenten-Rows mit `functionalTest` / `runtimeSec`
-- TEA/Ghidra-Probes unverändert epistemisch: VERIFIED nur nach echtem Probe
+- `diagnostics_worker.py` — C13: echte `app.process_job`-Pipeline (queued→running→completed), Cleanup; Ghidra im Worker-Selftest aus (4-GB-Schutz)
+- `diagnostics_routes.py` — asynchroner Full-Selftest; TEA via `run_tea_functional_selftest` (--help ≠ VERIFIED); `GET /selftest/latest`
+- TEA/Ghidra: VERIFIED nur nach synthetischem Roundtrip / echtem Headless
 
 ### iOS
 - Grade-Semantik: Grün nur VERIFIED („Funktionsfähig“); Blau = Bereit; Gelb = Nicht geprüft; Orange = Eingeschränkt; Rot = Fehler; Grau = Nicht erreichbar

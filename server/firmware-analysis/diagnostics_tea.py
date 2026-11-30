@@ -297,13 +297,18 @@ def _overall_grade(
     available: bool,
     probe: dict[str, Any],
 ) -> str:
+    """Readiness grade only. --help/dry success ⇒ AVAILABLE (never VERIFIED).
+
+    VERIFIED requires `run_tea_functional_selftest()` with synthetic roundtrip.
+    """
     if not configured:
         # Env unset on this host — not a hard failure; readiness unknown here.
         return GRADE_UNKNOWN
     if not available:
         return GRADE_FAILED
     if probe.get("attempted") and probe.get("ok"):
-        return GRADE_VERIFIED
+        # Startable / help OK — Bereit, not Funktionsfähig.
+        return GRADE_AVAILABLE
     if probe.get("attempted") and not probe.get("ok"):
         # Path exists but documented help/dry failed → FAILED (broken binary).
         return GRADE_FAILED
@@ -325,8 +330,8 @@ def diagnose_tea(
       CONFIGURED — reserved for callers that only checked the flag (see
                    `grade_from_configured_flag`); full diagnose escalates past it
       AVAILABLE  — wrapper path exists / which() hit; no verified probe
-      VERIFIED   — documented --help / dry flag ran exit 0
-      FAILED     — configured but missing, or probe attempted and failed
+      VERIFIED   — never from --help; only from run_tea_functional_selftest()
+      FAILED     — configured but missing, or help probe attempted and failed
     """
     cmd = (decrypt_cmd if decrypt_cmd is not None else _env_get(environ, "DECRYPT_CMD")).strip()
     configured = bool(cmd)
@@ -397,8 +402,9 @@ def diagnose_tea(
         },
         "safeProbe": {
             "ok": bool(probe.get("ok")),
+            # --help success is readiness only — never VERIFIED.
             "grade": (
-                GRADE_VERIFIED
+                GRADE_AVAILABLE
                 if probe.get("attempted") and probe.get("ok")
                 else (
                     GRADE_FAILED
@@ -412,6 +418,7 @@ def diagnose_tea(
             ),
             "attempted": bool(probe.get("attempted")),
             "skippedReason": probe.get("skippedReason"),
+            "helpNeverVerified": True,
         },
     }
 
@@ -421,7 +428,7 @@ def diagnose_tea(
         "grades": {
             "CONFIGURED": configured,
             "AVAILABLE": available,
-            "VERIFIED": bool(probe.get("attempted") and probe.get("ok")),
+            "VERIFIED": False,  # only functional selftest may set VERIFIED
             "FAILED": grade == GRADE_FAILED,
             "UNKNOWN": grade == GRADE_UNKNOWN,
         },
@@ -429,11 +436,13 @@ def diagnose_tea(
         "wrapper": resolution,
         "probe": probe,
         "checks": checks,
+        "summary": ( _notes(grade=grade, configured=configured, available=available, probe=probe) or [""])[0],
         "policy": {
             "decryptRealPacks": False,
             "inventKeys": False,
             "echoEnvSecrets": False,
             "safeFlagsOnly": True,
+            "helpNeverVerified": True,
         },
         "notes": _notes(grade=grade, configured=configured, available=available, probe=probe),
     }
@@ -497,7 +506,10 @@ def _notes(
     elif not available:
         notes.append("DECRYPT_CMD set but wrapper path/which() miss — grade FAILED.")
     elif probe.get("attempted") and probe.get("ok"):
-        notes.append("Documented safe probe (--help/dry) exited 0 — grade VERIFIED.")
+        notes.append(
+            "Documented safe probe (--help/dry) exited 0 — grade AVAILABLE "
+            "(startbar/Bereit). --help is never VERIFIED."
+        )
     elif probe.get("attempted"):
         notes.append("Documented safe probe failed — grade FAILED.")
     else:
@@ -507,7 +519,176 @@ def _notes(
             "(flags alone never equal VERIFIED)."
         )
     notes.append("Never decrypts real ZT3/ENC packs; never invents keys.")
+    notes.append("VERIFIED requires run_tea_functional_selftest() synthetic roundtrip.")
     return notes
+
+
+# ---------------------------------------------------------------------------
+# Functional selftest (C13) — --help is NOT sufficient for VERIFIED
+# ---------------------------------------------------------------------------
+
+TEA_MARKER = b"SYNTH_TEA_DIAG_C13_NOT_SCOOTER_FW"
+# Deterministic synthetic "ciphertext" and expected plaintext for roundtrip.
+# Production DECRYPT_CMD must honor the marker (passthrough) OR a diagnostics
+# shim that writes EXPECTED_PLAINTEXT when marker is present.
+EXPECTED_PLAINTEXT = (
+    TEA_MARKER + b"\n" + bytes(range(64)) + b"\nEND_TEA_DIAG\n"
+)
+EXPECTED_PLAINTEXT_SHA256 = __import__("hashlib").sha256(EXPECTED_PLAINTEXT).hexdigest()
+
+
+def _tea_fixture_paths() -> tuple[Path, Path]:
+    here = Path(__file__).resolve().parent / "testdata" / "diagnostics"
+    return here / "synthetic_tea_diag.enc", here / "synthetic_tea_diag.expected.bin"
+
+
+def ensure_tea_functional_fixtures() -> tuple[Path, Path, str]:
+    """Write immutable synthetic TEA fixtures if missing; return paths + sha256."""
+    enc_path, plain_path = _tea_fixture_paths()
+    enc_path.parent.mkdir(parents=True, exist_ok=True)
+    # "Encrypted" payload = marker + XOR'd plaintext (key 0x5A) — not Ninebot ENC.
+    # Real decrypt wrappers that do not understand this format must fail closed
+    # (AVAILABLE, not VERIFIED). Diagnostics shims detect the marker and write plaintext.
+    xor_key = 0x5A
+    body = bytes(b ^ xor_key for b in EXPECTED_PLAINTEXT)
+    enc_bytes = TEA_MARKER + b"\n" + body
+    if not enc_path.is_file() or enc_path.read_bytes() != enc_bytes:
+        enc_path.write_bytes(enc_bytes)
+    if not plain_path.is_file() or plain_path.read_bytes() != EXPECTED_PLAINTEXT:
+        plain_path.write_bytes(EXPECTED_PLAINTEXT)
+    digest = __import__("hashlib").sha256(EXPECTED_PLAINTEXT).hexdigest()
+    return enc_path, plain_path, digest
+
+
+def run_tea_functional_selftest(
+    *,
+    decrypt_cmd: str | None = None,
+    timeout_sec: float = 30.0,
+    cleanup: bool = True,
+) -> dict[str, Any]:
+    """Invoke DECRYPT_CMD like production: [cmd, enc_path, out_path].
+
+    VERIFIED only when exit 0, non-empty out, and SHA-256 matches expected plaintext.
+    --help is never used here.
+    """
+    import hashlib
+    import tempfile
+    import time
+
+    started = time.monotonic()
+    started_at = __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc
+    ).isoformat()
+    cmd = (decrypt_cmd if decrypt_cmd is not None else os.environ.get("DECRYPT_CMD", "")).strip()
+    readiness = diagnose_tea(decrypt_cmd=cmd or None, run_probe=True)
+    if not cmd:
+        return {
+            "component": "ninebottea",
+            "grade": GRADE_UNKNOWN,
+            "detail": "DECRYPT_CMD unset — Funktionstest nicht möglich",
+            "summary": "DECRYPT_CMD unset",
+            "functionalTest": "not_run",
+            "helpNeverVerified": True,
+            "runtimeSec": round(time.monotonic() - started, 3),
+            "startedAt": started_at,
+            "readiness": readiness,
+        }
+    if readiness.get("grade") not in (GRADE_AVAILABLE, GRADE_CONFIGURED):
+        return {
+            "component": "ninebottea",
+            "grade": readiness.get("grade") or GRADE_FAILED,
+            "detail": "Wrapper nicht startbereit — kein Funktionstest",
+            "summary": "readiness failed",
+            "functionalTest": "not_run",
+            "helpNeverVerified": True,
+            "runtimeSec": round(time.monotonic() - started, 3),
+            "startedAt": started_at,
+            "readiness": readiness,
+        }
+
+    enc_path, _plain_path, expected_sha = ensure_tea_functional_fixtures()
+    work = Path(tempfile.mkdtemp(prefix="tea-diag-fn-"))
+    out_bin = work / "out.bin"
+    tokens = _cmd_tokens(cmd)
+    argv = [tokens[0], str(enc_path), str(out_bin)]
+    grade = GRADE_FAILED
+    detail = "Funktionstest fehlgeschlagen"
+    exit_code: int | None = None
+    out_sha: str | None = None
+    error: str | None = None
+    try:
+        proc = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+            env=_scrubbed_child_env(),
+        )
+        exit_code = proc.returncode
+        if proc.returncode != 0:
+            detail = f"decrypt exit {proc.returncode} (synthetischer Roundtrip)"
+            error = "DECRYPT_NONZERO"
+        elif not out_bin.is_file() or out_bin.stat().st_size == 0:
+            detail = "decrypt produced empty output"
+            error = "EMPTY_OUTPUT"
+        else:
+            out_sha = hashlib.sha256(out_bin.read_bytes()).hexdigest()
+            if out_sha == expected_sha:
+                grade = GRADE_VERIFIED
+                detail = (
+                    "Funktionstest erfolgreich: synthetischer Roundtrip, "
+                    f"SHA-256={out_sha[:16]}… exit=0"
+                )
+                error = None
+            else:
+                detail = "Ausgabe-SHA stimmt nicht mit Soll-Ergebnis überein"
+                error = "SHA_MISMATCH"
+    except subprocess.TimeoutExpired:
+        detail = f"Funktionstest Timeout nach {timeout_sec}s"
+        error = "TIMEOUT"
+        grade = GRADE_FAILED
+    except OSError as exc:
+        detail = f"spawn failed: {type(exc).__name__}"
+        error = "SPAWN_FAILED"
+        grade = GRADE_FAILED
+    finally:
+        if cleanup:
+            try:
+                import shutil
+
+                shutil.rmtree(work, ignore_errors=True)
+            except OSError:
+                pass
+
+    runtime = round(time.monotonic() - started, 3)
+    return {
+        "component": "ninebottea",
+        "grade": grade,
+        "detail": detail,
+        "summary": detail,
+        "ok": grade == GRADE_VERIFIED,
+        "verified": grade == GRADE_VERIFIED,
+        "functionalTest": "passed" if grade == GRADE_VERIFIED else "failed",
+        "helpNeverVerified": True,
+        "exitCode": exit_code,
+        "runtimeSec": runtime,
+        "startedAt": started_at,
+        "finishedAt": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "expectedSha256Prefix": expected_sha[:16],
+        "outputSha256Prefix": (out_sha[:16] if out_sha else None),
+        "errorCode": error,
+        "syntheticOnly": True,
+        "argvBasename": Path(tokens[0]).name if tokens else None,
+        "readinessGrade": readiness.get("grade"),
+        "notes": [
+            "--help allein begründet höchstens AVAILABLE/Bereit.",
+            "VERIFIED nur bei erfolgreichem synthetischem Roundtrip mit Soll-SHA.",
+            "Keine produktiven Firmwaredateien.",
+        ],
+    }
 
 
 if __name__ == "__main__":

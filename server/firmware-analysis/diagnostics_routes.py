@@ -172,39 +172,62 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
         job["updatedAt"] = _utc_now_iso()
 
         if body.includeTea:
-            job["message"] = "Phase: NinebotTEA-Funktionstest"
+            job["message"] = "Phase: NinebotTEA-Funktionstest (synthetischer Roundtrip)"
             job["phase"] = "tea"
             job["updatedAt"] = _utc_now_iso()
             tea = next((c for c in status.components if c.id == "decrypt"), None)
             try:
-                from diagnostics_tea import diagnose_tea
+                from diagnostics_tea import run_tea_functional_selftest
 
                 tea_started = datetime.now(timezone.utc)
-                tea_result = diagnose_tea(run_probe=True)
-                tea_runtime = (
-                    datetime.now(timezone.utc) - tea_started
-                ).total_seconds()
+                # C13: --help alone never VERIFIED; require synthetic decrypt roundtrip.
+                tea_result = run_tea_functional_selftest(cleanup=True)
+                tea_runtime = tea_result.get("runtimeSec")
+                if tea_runtime is None:
+                    tea_runtime = (
+                        datetime.now(timezone.utc) - tea_started
+                    ).total_seconds()
                 grade = str(tea_result.get("grade") or "UNKNOWN")
-                # AVAILABLE from path alone is readiness — not a green functional pass.
-                functional = "passed" if grade == "VERIFIED" else (
-                    "failed" if grade == "FAILED" else "not_run" if grade == "UNKNOWN" else "ready_only"
+                functional = str(
+                    tea_result.get("functionalTest")
+                    or (
+                        "passed"
+                        if grade == "VERIFIED"
+                        else (
+                            "failed"
+                            if grade == "FAILED"
+                            else "not_run"
+                            if grade == "UNKNOWN"
+                            else "ready_only"
+                        )
+                    )
                 )
                 steps.append(
                     {
                         "id": "tea",
                         "grade": grade,
                         "ok": grade in ("AVAILABLE", "CONFIGURED", "VERIFIED", "DEGRADED"),
-                        "detail": tea_result.get("summary")
-                        or tea_result.get("notes")
-                        or tea_result.get("detail"),
-                        "runtimeSec": round(tea_runtime, 3),
+                        "detail": tea_result.get("detail")
+                        or tea_result.get("summary")
+                        or tea_result.get("notes"),
+                        "runtimeSec": round(float(tea_runtime), 3),
                         "functionalTest": functional,
                         "installation": "detected"
                         if grade in ("CONFIGURED", "AVAILABLE", "VERIFIED", "DEGRADED")
+                        or tea_result.get("readinessGrade")
+                        in ("CONFIGURED", "AVAILABLE", "VERIFIED")
                         else "missing",
+                        "helpNeverVerified": True,
                         "meta": {
                             k: tea_result.get(k)
-                            for k in ("wrapper", "probe", "version")
+                            for k in (
+                                "exitCode",
+                                "errorCode",
+                                "expectedSha256Prefix",
+                                "outputSha256Prefix",
+                                "readinessGrade",
+                                "syntheticOnly",
+                            )
                             if tea_result.get(k) is not None
                         },
                     }
@@ -215,9 +238,10 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                         "id": "tea",
                         "grade": tea.grade.value if tea else "FAILED",
                         "ok": False,
-                        "detail": f"tea diagnose error: {type(tea_exc).__name__}",
+                        "detail": f"tea functional selftest error: {type(tea_exc).__name__}",
                         "functionalTest": "failed",
                         "installation": "unknown",
+                        "helpNeverVerified": True,
                     }
                 )
             job["progressPercent"] = 40
@@ -304,7 +328,10 @@ def _run_lightweight_selftest(job: dict[str, Any], body: SelftestRequest) -> Non
                         "runtimeSec": w_result.get("runtimeSec"),
                         "functionalTest": functional,
                         "installation": "detected",
+                        "observedStates": w_result.get("observedStates"),
+                        "pipeline": w_result.get("pipeline"),
                         "steps": w_result.get("steps"),
+                        "meta": w_result.get("meta"),
                     }
                 )
             except Exception as w_exc:
