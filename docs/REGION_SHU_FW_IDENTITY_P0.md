@@ -90,14 +90,16 @@ Board-UIDs / TEA-Cipher aus SHU: **nicht ausgelesen** (keine Flash-/UID-Register
 | PDF_JSON_UI_CONSISTENCY_VERIFIED | partial (gleiche Engine / Report-Keys) |
 | HISTORICAL_EVIDENCE_PRESERVED | true (Replay mutiert Rohdaten nicht) |
 | CROSS_MODEL_REGRESSION_PASSED | partial |
-| IOS_BUILD_PASSED | CI nach Push |
-| IOS_TESTS_PASSED | CI nach Push |
+| IOS_BUILD_PASSED | true (CI #146 @ `a07f769`) |
+| IOS_TESTS_PASSED | true (CI #146 @ `a07f769`) |
 | IPHONE_DEVICE_VERIFIED | blocked |
 
 ---
 
 ## F. Entwicklung
 
+- Commit HEAD: `a07f769`
+- PR: https://github.com/basti9010/scootercheck/pull/146 (Stack auf #144)
+- CI: Build & XCTest grün
 - Kein Merge / kein Deploy / kein TestFlight  
 - Keine Fahrzeugparameter-Schreiben  
-- Stack auf #144 empfohlen  
