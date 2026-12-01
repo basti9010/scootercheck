@@ -28,12 +28,19 @@ enum CustomFirmwareDiff {
     }
 
     struct Result: Sendable, Equatable {
+        /// Nur Firmware-Identität (Katalog/Custom-Kennung) — nicht Geschwindigkeit/SafeLock.
         let level: DetectionLevel
         let reasons: [String]
         let diffs: [DiffItem]
+        /// Parameterabweichungen (Speed/Gear/…) ohne FW-Identitätsproblem.
+        let parameterSuspect: Bool
 
         var hasCustomSignals: Bool { level == .confirmed || level == .suspected }
         var severeDiffCount: Int { diffs.filter { $0.severity == .erheblichAbweichend }.count }
+        var hasFirmwareCatalogMiss: Bool {
+            diffs.contains { $0.id.hasPrefix("diff.fw.") }
+                || reasons.contains(where: { $0.localizedCaseInsensitiveContains("nicht im Serienkatalog") })
+        }
 
         var summaryLine: String {
             if diffs.isEmpty {
@@ -44,21 +51,23 @@ enum CustomFirmwareDiff {
     }
 
     static func analyze(reading: IntegrityReading, profile: ScooterProfile) -> Result {
-        var reasons: [String] = []
+        var fwReasons: [String] = []
+        var paramReasons: [String] = []
         var diffs: [DiffItem] = []
         var confirmed = false
-        var suspected = false
+        var fwSuspected = false
+        var parameterSuspect = false
 
         let fw = StockFirmwareCatalog.analyze(reading: reading, profile: profile)
 
         // --- Firmware-Kennungen / Katalog ---
         if TrackClassifier.hasCustomFirmware(reading) {
             confirmed = true
-            reasons.append("Versionsstring mit Custom-/Mod-/SHU-/WEB-Kennung")
+            fwReasons.append("Versionsstring mit Custom-/Mod-/SHU-/WEB-Kennung")
         }
         if reading.fwAppCustom == true {
             confirmed = true
-            reasons.append("Custom-App-Firmware-Flag gesetzt")
+            fwReasons.append("Custom-App-Firmware-Flag gesetzt")
         }
         for component in fw.components {
             guard let version = component.version else { continue }
@@ -74,15 +83,15 @@ enum CustomFirmwareDiff {
                     explanation: "Versionskennung weicht vom Hersteller-Muster ab (Custom/Mod/SHU/WEB)."
                 ))
             case .notInCatalog:
-                suspected = true
-                reasons.append("\(component.title) nicht im Serienkatalog (\(version))")
+                fwSuspected = true
+                fwReasons.append("\(component.title) nicht im Serienkatalog (\(version))")
                 diffs.append(DiffItem(
                     id: "diff.\(component.id)",
                     title: component.title,
                     stockValue: stockHint(for: component),
                     observedValue: version,
                     severity: .abweichend,
-                    explanation: "Version nicht in bekannten Serienständen — kann neuere Serie oder Custom sein."
+                    explanation: "Version nicht in bekannten Serienständen — kann neuere Serie oder Custom sein. Unbekannt ≠ nachgewiesen manipuliert."
                 ))
             case .listedStock, .documentedOnly, .unknownComponent:
                 break
@@ -90,6 +99,7 @@ enum CustomFirmwareDiff {
         }
 
         // --- Geschwindigkeit vs. Serien-Internlimit (nicht Typzahl allein) ---
+        // Parameterabweichungen ≠ Custom-Firmware-Identität.
         let stockCeiling = profile.stockInternalLimitKmh
         let stockText = Format.kmh.format(Optional(stockCeiling))
         let legalText = Format.kmh.format(Optional(profile.ratedMaxKmh))
@@ -101,8 +111,8 @@ enum CustomFirmwareDiff {
             ceilingText: stockText,
             profile: profile,
             into: &diffs,
-            suspected: &suspected,
-            reasons: &reasons
+            suspected: &parameterSuspect,
+            reasons: &paramReasons
         )
         appendSpeedDiff(
             id: "diff.speed.max",
@@ -112,8 +122,8 @@ enum CustomFirmwareDiff {
             ceilingText: stockText,
             profile: profile,
             into: &diffs,
-            suspected: &suspected,
-            reasons: &reasons
+            suspected: &parameterSuspect,
+            reasons: &paramReasons
         )
         appendSpeedDiff(
             id: "diff.speed.peak",
@@ -123,12 +133,12 @@ enum CustomFirmwareDiff {
             ceilingText: stockText,
             profile: profile,
             into: &diffs,
-            suspected: &suspected,
-            reasons: &reasons
+            suspected: &parameterSuspect,
+            reasons: &paramReasons
         )
         if let ratedObs = reading.speedRatedKmh, ratedObs > profile.ratedMaxKmh + 1 {
-            suspected = true
-            reasons.append("Rated-Speed über Typ (\(Format.kmh.format(Optional(ratedObs))))")
+            parameterSuspect = true
+            paramReasons.append("Rated-Speed über Typ (\(Format.kmh.format(Optional(ratedObs))))")
             diffs.append(DiffItem(
                 id: "diff.speed.rated",
                 title: "Nenngeschwindigkeit",
@@ -141,8 +151,8 @@ enum CustomFirmwareDiff {
 
         // --- Leistungsstufen ---
         if let gear = reading.gearMax, gear > profile.stockMaxGear {
-            suspected = true
-            reasons.append("Zusätzliche Leistungsstufen freigeschaltet (max \(gear))")
+            parameterSuspect = true
+            paramReasons.append("Zusätzliche Leistungsstufen freigeschaltet (max \(gear))")
             diffs.append(DiffItem(
                 id: "diff.gear.max",
                 title: "Maximale Freigabe",
@@ -153,25 +163,25 @@ enum CustomFirmwareDiff {
             ))
         }
 
-        // --- Region ---
+        // --- Region (SN-Präfix = ursprüngliche Fahrzeugregion, nicht aktiver Regioncode) ---
         let region = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
         if region == .us && profile.market == .de20 {
-            suspected = true
-            reasons.append("US-Region-SN auf DE-Sollprofil")
+            parameterSuspect = true
+            paramReasons.append("US-Region-SN auf DE-Sollprofil")
             diffs.append(DiffItem(
                 id: "diff.region",
-                title: "SN-Region",
+                title: "SN-Region (ursprünglich)",
                 stockValue: "DE (1CGB…)",
                 observedValue: "US (\(reading.serialDisplay ?? reading.serialVcu ?? "—"))",
                 severity: .erheblichAbweichend,
-                explanation: "Region-SN weicht vom DE-Marktprofil ab — typisch für Region-Unlock. Bei US-Max-G3 (1CGC) bitte Profil „Max G3 US“ wählen."
+                explanation: "SN-Präfix weicht vom DE-Marktprofil ab. Das ist die ursprüngliche Fahrzeugregion — kein ausgelesener aktiver Regioncode."
             ))
         } else if profile.market == .us37, region != .us, region != .unknown {
-            suspected = true
-            reasons.append("Nicht-US-Region-SN auf US-Sollprofil")
+            parameterSuspect = true
+            paramReasons.append("Nicht-US-Region-SN auf US-Sollprofil")
             diffs.append(DiffItem(
                 id: "diff.region",
-                title: "SN-Region",
+                title: "SN-Region (ursprünglich)",
                 stockValue: "US (1CGC…)",
                 observedValue: "\(region.label) (\(reading.serialDisplay ?? reading.serialVcu ?? "—"))",
                 severity: .abweichend,
@@ -183,11 +193,10 @@ enum CustomFirmwareDiff {
         let threshold = SoftUnlockSettings.thresholdKmhSnapshot()
         let unlockPeak = reading.peakSpeedKmh
         let tempoFromPeak = (unlockPeak ?? 0) >= threshold
-        // Limit ≥ Schwelle wird bereits als speed.limit/diff.speed.limit gewertet — hier nur Peak.
         if tempoFromPeak {
             let evidenceKmh = unlockPeak ?? 0
-            suspected = true
-            reasons.append("Tempo-Unlock Trip-Peak \(Format.kmh.format(unlockPeak))")
+            parameterSuspect = true
+            paramReasons.append("Tempo-Unlock Trip-Peak \(Format.kmh.format(unlockPeak))")
             diffs.append(DiffItem(
                 id: "diff.softunlock",
                 title: "Soft-Unlock (Tempo / Peak)",
@@ -200,15 +209,15 @@ enum CustomFirmwareDiff {
 
         // --- SafeLock ---
         if reading.safeLockActive == false {
-            suspected = true
-            reasons.append("SafeLock inaktiv")
+            parameterSuspect = true
+            paramReasons.append("SafeLock inaktiv")
             diffs.append(DiffItem(
                 id: "diff.safelock",
                 title: "SafeLock",
                 stockValue: "aktiv",
                 observedValue: "inaktiv",
                 severity: .abweichend,
-                explanation: "SafeLock ist im Serienzustand typischerweise gesetzt."
+                explanation: "SafeLock ist im Serienzustand typischerweise gesetzt — kein Firmware-Identitätsbeweis."
             ))
         }
 
@@ -227,16 +236,31 @@ enum CustomFirmwareDiff {
             }
         }
         let uniqueDiffs = byId.values.sorted { $0.id < $1.id }
+        let allReasons = uniqueReasons(fwReasons + paramReasons)
 
-        // Parameter-Abweichungen ohne FW-Kennung: verdächtig, aber nicht „confirmed Custom-FW“
+        // Firmware-Level nur aus FW-Signalen — Speed/SafeLock heben level nicht auf „suspected“.
         if confirmed {
-            return Result(level: .confirmed, reasons: uniqueReasons(reasons), diffs: uniqueDiffs)
+            return Result(
+                level: .confirmed,
+                reasons: allReasons,
+                diffs: uniqueDiffs,
+                parameterSuspect: parameterSuspect
+            )
         }
-        if suspected || !uniqueDiffs.isEmpty {
-            // Nur Katalog-Miss ohne Parameter → suspected; reine Parameter → suspected
-            return Result(level: .suspected, reasons: uniqueReasons(reasons), diffs: uniqueDiffs)
+        if fwSuspected {
+            return Result(
+                level: .suspected,
+                reasons: allReasons,
+                diffs: uniqueDiffs,
+                parameterSuspect: parameterSuspect
+            )
         }
-        return Result(level: .none, reasons: [], diffs: [])
+        return Result(
+            level: .none,
+            reasons: allReasons,
+            diffs: uniqueDiffs,
+            parameterSuspect: parameterSuspect
+        )
     }
 
     // MARK: - Helpers
@@ -295,18 +319,30 @@ enum CustomFirmwareDiff {
             }
         }()
 
+        let detectAuslese: String = {
+            if result.level != .none {
+                return result.reasons.isEmpty
+                    ? result.level.label
+                    : result.reasons.prefix(3).joined(separator: "; ")
+            }
+            if result.parameterSuspect {
+                return "keine Custom-FW; Parameterabweichung separat"
+            }
+            return "nicht erkannt"
+        }()
         facts.append(MeasuredFact(
             id: "fw.custom.detect",
             group: .firmware,
             title: "Custom-Firmware-Erkennung",
-            auslesewert: result.level == .none
-                ? "nicht erkannt"
-                : (result.reasons.isEmpty ? result.level.label : result.reasons.prefix(3).joined(separator: "; ")),
+            auslesewert: detectAuslese,
             sollwert: "Hersteller-Serie / keine Custom-Kennung",
             status: detectStatus,
             bewertung: result.level.label,
-            erlaeuterung: "Erkennung über Versionskennungen, Serienkatalog und Parameter-Abweichungen. Kein Binary-Vergleich der Firmware-Dateien.",
-            raw: "level=\(result.level.rawValue);reasons=\(result.reasons.joined(separator: "|"))"
+            erlaeuterung: """
+            Firmware-Identität über Versionskennungen und Serienkatalog. \
+            Geschwindigkeits-/SafeLock-Abweichungen werden getrennt bewertet und gelten nicht als Custom-Firmware.
+            """,
+            raw: "level=\(result.level.rawValue);param=\(result.parameterSuspect);reasons=\(result.reasons.joined(separator: "|"))"
         ))
 
         facts.append(MeasuredFact(

@@ -40,14 +40,20 @@ enum StockFirmwareCatalog {
     )
 
     /// F3 / F3 Pro — beobachtete Serienstände (Enc2/x3-Karte, SN 1EFH… / 1EFC…).
+    /// SHU-Kreuzcheck SC-20261201-2902D108: MCU 1.5.7 / 2.4.0, VCU 1.6.1, BLE 0.4.5, BMS 4.1.6.8.
     static let ninebotF3 = Entry(
-        mcu: ["2.4.0", "2.3.0", "2.2.0"],
+        mcu: [
+            // Primärregister g3_mcu_fw (Board MCU) — SHU firmware_version MCU.
+            "2.4.0", "2.3.0", "2.2.0",
+            // Auch als beobachteter MCU-Stand (SHU) bzw. VCU-Feedback 22-18.
+            "1.5.7"
+        ],
         vcu: [
-            "1.6.1", "1.5.7",
+            "1.6.1",
             // SC-20261130-4F93E7B5 / Register 22-17 `5501` → 1.5.5 (2-Byte-Decode).
-            "1.5.5", "1.5.0",
-            // 4-Nibble-Decodierung aus BLE-Rohwerten (z. B. 61015701 → 97.1.87.1)
-            "97.1.87.1"
+            "1.5.5", "1.5.0"
+            // Absurde 4-Byte-Strings (97.1.87.1) gehören nicht in den Serienkatalog —
+            // Decoder fällt auf 2-Byte zurück.
         ],
         ble: ["0.4.5", "0.4.0", "0.3.14"],
         bms: ["4.1.6.8", "4.1.4.8", "4.1.3.0"]
