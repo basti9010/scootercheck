@@ -302,6 +302,9 @@ enum ProtocolReportBuilder {
         var fw: [ProtocolReportDocument.KeyValue] = []
         if let v = reading.fwVcu, !v.isEmpty { fw.append(.init(key: "VCU", value: v, kind: "measured")) }
         if let v = reading.fwMcu, !v.isEmpty { fw.append(.init(key: "MCU", value: v, kind: "measured")) }
+        if let v = reading.fwMcuFeedback, !v.isEmpty, v != reading.fwMcu {
+            fw.append(.init(key: "MCU-Feedback (VCU 22-18)", value: v, kind: "measured"))
+        }
         if let v = reading.fwBle, !v.isEmpty { fw.append(.init(key: "BLE", value: v, kind: "measured")) }
         if let v = reading.fwEsc, !v.isEmpty { fw.append(.init(key: "ESC", value: v, kind: "measured")) }
         if let v = reading.fwBms, !v.isEmpty { fw.append(.init(key: "BMS", value: v, kind: "measured")) }
@@ -316,8 +319,22 @@ enum ProtocolReportBuilder {
         if !fw.isEmpty { groups.append(.init(title: "Firmwarestände", rows: fw)) }
 
         var region: [ProtocolReportDocument.KeyValue] = []
+        let snRegion = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
+        region.append(.init(key: "Ursprüngliche Fahrzeugregion (SN)", value: snRegion.label, kind: "interpreted"))
+        region.append(.init(
+            key: "Aktive Regionskonfiguration",
+            value: "Nicht verifiziert",
+            kind: "interpreted"
+        ))
         region.append(.init(key: "Markt-/Profilregion", value: result.profile.market.rawValue, kind: "interpreted"))
         region.append(.init(key: "Nenn-Höchstgeschwindigkeit (Profil)", value: String(format: "%.0f km/h", result.profile.ratedMaxKmh), kind: "interpreted"))
+        if let lim = reading.speedLimitKmh ?? reading.speedMaxKmh {
+            region.append(.init(
+                key: "Konfigurierte Geschwindigkeit",
+                value: String(format: "%.1f km/h", lim),
+                kind: "measured"
+            ))
+        }
         if let custom = reading.fwAppCustom {
             region.append(.init(key: "Custom-App-Flag", value: custom ? "gesetzt" : "nicht gesetzt", kind: "measured"))
         }

@@ -646,23 +646,27 @@ enum EvidenceEngine {
                 knownStockMatch: false
             ))
         case .suspected:
-            // Unbekannt im Katalog ≠ nachgewiesen manipuliert — besonders bei unsicherer Modellzuordnung.
-            let catalogThin = !StockFirmwareCatalog.analyze(reading: reading, profile: profile).hasCatalog
-            facts.append(EvidenceFact(
-                markerID: "fw.unknown",
-                title: "Firmwareversion nicht zuverlässig zuordenbar",
-                source: "MCU/VCU",
-                register: "Versionsregister",
-                rawValue: fwRawCitation(reading),
-                interpretedValue: custom.summaryLine,
-                expectedValue: "Serienkatalog \(profile.shortLabel) (falls vollständig)",
-                persistence: .persistent,
-                resetResistant: true,
-                confidence: catalogThin ? 0.35 : 0.55,
-                knowledgeSource: .heuristic,
-                knownModMatchId: nil,
-                knownStockMatch: false
-            ))
+            // Nur echte Katalog-/Versionsunsicherheit — nicht Speed/SafeLock als „Softwarestand unbekannt“.
+            let fwAnalysis = StockFirmwareCatalog.analyze(reading: reading, profile: profile)
+            let catalogMiss = fwAnalysis.notInCatalogCount > 0 || custom.hasFirmwareCatalogMiss
+            if catalogMiss {
+                let catalogThin = !fwAnalysis.hasCatalog
+                facts.append(EvidenceFact(
+                    markerID: "fw.unknown",
+                    title: "Firmwareversion nicht zuverlässig zuordenbar",
+                    source: "MCU/VCU",
+                    register: "Versionsregister",
+                    rawValue: fwRawCitation(reading),
+                    interpretedValue: fwAnalysis.overallBewertung,
+                    expectedValue: "Serienkatalog \(profile.shortLabel) (falls vollständig)",
+                    persistence: .persistent,
+                    resetResistant: true,
+                    confidence: catalogThin ? 0.35 : 0.55,
+                    knowledgeSource: .heuristic,
+                    knownModMatchId: nil,
+                    knownStockMatch: false
+                ))
+            }
         case .none:
             break
         }

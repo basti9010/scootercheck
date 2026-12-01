@@ -477,22 +477,26 @@ enum EvidenceExplanationEngine {
         if !ids.contains("region.sn") {
             let region = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
             // Nicht zuordenbar ≠ positiver Seriennachweis.
+            // Nur ursprüngliche SN-Region — nicht als aktive Regionskonfiguration verkaufen.
             if region != .unknown {
                 facts.append(MeasuredFact(
                     id: "positive.region.stock",
                     group: .evidence,
-                    title: "Region entspricht dem Serienprofil",
+                    title: "Ursprüngliche SN-Region passt zum Profil",
                     auslesewert: region.label,
                     sollwert: {
                         switch profile.market {
-                        case .de20: return "DE-Profil"
-                        case .eu25: return "EU-Profil"
-                        case .us37: return "US-Profil"
+                        case .de20: return "DE-Profil (SN)"
+                        case .eu25: return "EU-Profil (SN)"
+                        case .us37: return "US-Profil (SN)"
                         }
                     }(),
                     status: .regelkonform,
-                    bewertung: "unauffällig",
-                    erlaeuterung: "Die interne Regionseinstellung passt zum erwarteten Serienprofil. (\(TechnicalGlossary.explanation(for: .region)))",
+                    bewertung: "unauffällig (SN-Herkunft)",
+                    erlaeuterung: """
+                    Die aus der Seriennummer abgeleitete ursprüngliche Fahrzeugregion passt zum Sollprofil. \
+                    Das ist kein Nachweis der aktiven Regionskonfiguration. (\(TechnicalGlossary.explanation(for: .region)))
+                    """,
                     raw: nil,
                     volatility: .persistent,
                     evidenceClass: .info

@@ -721,8 +721,18 @@ enum DiagnosticMap {
         case "dis_fw":
             if let raw = Nb.u16(data) { reading.fwEsc = RegisterScale.firmware(raw) }
 
-        case "dis_mcu_fw", "mcu_fw", "g3_mcu_fw", "g3_mcu_fw_fb":
+        case "dis_mcu_fw", "mcu_fw", "g3_mcu_fw":
+            // Primäre MCU-Firmware (Board MCU, Reg 0x19) — SHU-Referenz für F3: z. B. 4002 → 2.4.0.
             if let raw = Nb.u16(data) { reading.fwMcu = RegisterScale.firmware(raw) }
+
+        case "g3_mcu_fw_fb":
+            // VCU-seitiger Feedback-Wert (Reg 22-18) — oft andere Semantik (z. B. 5701 → 1.5.7).
+            // Nicht die Primärversion überschreiben; nur dokumentieren / Lücken füllen.
+            if let raw = Nb.u16(data) {
+                let ver = RegisterScale.firmware(raw)
+                reading.fwMcuFeedback = ver
+                if reading.fwMcu == nil { reading.fwMcu = ver }
+            }
 
         case "dis_ecu_fw":
             if let raw = Nb.u16(data) { reading.fwEsc = RegisterScale.firmware(raw) }
@@ -740,7 +750,17 @@ enum DiagnosticMap {
             if let raw = Nb.u16(data) { reading.fwVcu = RegisterScale.firmware(raw) }
 
         case "g3_vcu_fw4":
-            if let ver = RegisterScale.firmwareBytes(data) { reading.fwVcu = ver }
+            // 4-Byte nur übernehmen, wenn noch keine 2-Byte-Version steht oder die bestehende absurd ist
+            // (z. B. 97.1.87.1). Sonst bleibt die klassische 2-Byte-Dekodierung (6101 → 1.6.1).
+            if let ver = RegisterScale.firmwareBytes(data) {
+                if let existing = reading.fwVcu {
+                    let parts = existing.split(separator: ".").compactMap { Int($0) }
+                    let absurd = parts.contains(where: { $0 > 32 }) || parts.count >= 4
+                    if absurd { reading.fwVcu = ver }
+                } else {
+                    reading.fwVcu = ver
+                }
+            }
 
         case "dis_error", "vcu_g3_error", "mcu_g3_error":
             if let raw = Nb.u16(data) {

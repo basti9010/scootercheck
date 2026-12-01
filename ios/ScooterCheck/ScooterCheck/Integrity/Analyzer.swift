@@ -298,28 +298,96 @@ enum IntegrityAnalyzer {
             }
             switch (profile.market, region) {
             case (.de20, .us):
-                return "US-Region (1CGC) bei DE-Sollprofil — Region-Unlock prüfen"
+                return "US-SN-Präfix (1CGC) bei DE-Sollprofil — Region-Unlock prüfen"
             case (.us37, .us):
-                return "US-Region passend zum Max-G3-US-Profil"
+                return "US-SN-Präfix passend zum Max-G3-US-Profil"
             case (.us37, _):
-                return "Region \(region.label) weicht vom US-Sollprofil ab"
+                return "SN-Region \(region.label) weicht vom US-Sollprofil ab"
             default:
                 return regionStatus == .regelkonform
-                    ? "Region zuordenbar"
+                    ? "Ursprüngliche Fahrzeugregion (SN) zuordenbar"
                     : region.label
             }
         }()
+        // A) Ursprüngliche Region = SN-Präfix (LIVE SN, VALIDIERTE REFERENZ Präfix→Markt).
+        // Nicht als aktive Regionskonfiguration darstellen.
         facts.append(MeasuredFact(
             id: "serial.region",
             group: .serial,
-            title: "Seriennummern-Region",
+            title: "Ursprüngliche Fahrzeugregion (SN)",
             auslesewert: region.label,
             sollwert: expectedRegion,
             status: regionStatus,
             bewertung: regionAssessment,
-            erlaeuterung: "Regionale Zuordnung anhand des SN-Präfixes (Max G3: 1CGB=DE, 1CGE=EU, 1CGC=US; F3 Pro: 1EFH…/1EFC…).",
+            erlaeuterung: """
+            Abgeleitet aus dem SN-Präfix (Max G3: 1CGB=DE, 1CGE=EU, 1CGC=US; F3 Pro: 1EFH…/1EFC… → DE-Default). \
+            Das ist die ursprüngliche Fahrzeug-/Serienregion — kein ausgelesener aktiver Regioncode.
+            """,
             raw: reading.serialDisplay ?? reading.serialVcu
         ))
+
+        // B) Aktive Region — ohne dokumentiertes Regionsregister nicht verifiziert.
+        // 35 km/h allein ≠ Europa.
+        facts.append(MeasuredFact(
+            id: "serial.region.active",
+            group: .serial,
+            title: "Aktive Regionskonfiguration",
+            auslesewert: "Nicht verifiziert",
+            sollwert: "Live-Regioncode (falls Protokoll verfügbar)",
+            status: .nichtFeststellbar,
+            bewertung: "Kein unabhängiger aktiver Regioncode ausgelesen",
+            erlaeuterung: """
+            Für Ninebot F3/F3 Pro ist derzeit kein belastbar dokumentiertes, lesendes Regionsregister \
+            in der App-Registerkarte belegt. Eine erhöhte Geschwindigkeit (z. B. 35 km/h) darf nicht \
+            als bestätigter Regioncode „Europa“ ausgegeben werden.
+            """,
+            raw: nil
+        ))
+
+        // C) Geschwindigkeitskonfiguration — unabhängig von Region.
+        if let limit = reading.speedLimitKmh ?? reading.speedMaxKmh {
+            let vsStock = limit > profile.stockInternalLimitKmh + 1
+            facts.append(MeasuredFact(
+                id: "config.speed.limit",
+                group: .speed,
+                title: "Konfigurierte Geschwindigkeit",
+                auslesewert: Format.kmh.format(Optional(limit)),
+                sollwert: "≤ \(Format.kmh.format(Optional(profile.stockInternalLimitKmh))) (Serie \(profile.shortLabel))",
+                status: vsStock
+                    ? (limit >= profile.tuningClearKmh ? .erheblichAbweichend : .abweichend)
+                    : .regelkonform,
+                bewertung: vsStock
+                    ? "Weicht vom deutschen Serien-Internprofil ab"
+                    : "Im Serien-Internrahmen",
+                erlaeuterung: """
+                Ausgelesener Geschwindigkeitsparameter (vcu_g3_maxspd / Limit). Unabhängig von der SN-Region. \
+                Ursache (Regionswechsel, Soft-Unlock, Firmwareeingriff) ist ohne weiteren Beleg nicht bestimmbar.
+                """,
+                raw: Format.kmh.format(Optional(limit))
+            ))
+        }
+
+        // D) Regionsabweichung nur, wenn aktive Region bestätigt wäre — hier nur Hinweis.
+        if let limit = reading.speedLimitKmh ?? reading.speedMaxKmh,
+           region == .de || region == .eu,
+           profile.market == .de20,
+           limit > profile.stockInternalLimitKmh + 1 {
+            facts.append(MeasuredFact(
+                id: "serial.region.deviation",
+                group: .serial,
+                title: "Regionsabweichung",
+                auslesewert: "Nicht bestätigt",
+                sollwert: "Aktive Region + ursprüngliche Region beide verifiziert",
+                status: .nichtFeststellbar,
+                bewertung: "Geschwindigkeitsabweichung — Regionswechsel möglich, nicht nachgewiesen",
+                erlaeuterung: """
+                Die ausgelesene Geschwindigkeitskonfiguration weicht vom deutschen Fahrzeugprofil ab. \
+                Eine Regionsänderung ist eine mögliche Ursache. Ohne ausgelesenen aktiven Regioncode \
+                bleibt die Abweichung unbestätigt.
+                """,
+                raw: nil
+            ))
+        }
 
         for (field, title, value) in [
             ("serial.ble", "BLE-Seriennummer", reading.serialBle),
@@ -328,19 +396,33 @@ enum IntegrityAnalyzer {
         ] as [(String, String, String?)] {
             let isModule = TrackClassifier.looksLikeModuleSerial(value)
             let mismatch = !isModule && TrackClassifier.serialsMismatch(value, reading.serialDisplay)
+            let compatibleBody: Bool = {
+                guard !isModule,
+                      let a = TrackClassifier.normalizedSerial(value),
+                      let b = TrackClassifier.normalizedSerial(reading.serialDisplay) else { return false }
+                return TrackClassifier.sameEnc2VehicleBody(a, b)
+            }()
             facts.append(MeasuredFact(
                 id: field,
                 group: .serial,
                 title: title,
                 auslesewert: value ?? "—",
                 sollwert: isModule ? "Modulkennung" : (reading.serialDisplay ?? sollSN),
-                status: value == nil ? .nichtFeststellbar : (isModule ? .regelkonform : (mismatch ? .abweichend : .regelkonform)),
+                status: value == nil
+                    ? .nichtFeststellbar
+                    : (isModule || !mismatch ? .regelkonform : .abweichend),
                 bewertung: {
                     if value == nil { return "Nicht auslesbar" }
                     if isModule { return "Modulkennung (kein Fahrzeug-SN)" }
-                    return mismatch ? "Abweichung" : "Konsistent"
+                    if mismatch { return "Abweichung" }
+                    if compatibleBody, value != reading.serialDisplay {
+                        return "Technisch kompatibel (1EFH↔1EFC)"
+                    }
+                    return value == reading.serialDisplay ? "Identisch" : "Konsistent"
                 }(),
-                erlaeuterung: "Auslesung des zugehörigen Steuergeräts.",
+                erlaeuterung: field == "serial.vcu"
+                    ? "VCU-SN. Bei F3 Pro weicht das Präfix 1EFC… werkseitig von der Anzeige 1EFH… ab, solange der Fahrzeug-Suffix gleich ist — keine Manipulation."
+                    : "Auslesung des zugehörigen Steuergeräts.",
                 raw: value
             ))
         }
@@ -518,6 +600,25 @@ enum IntegrityAnalyzer {
                 bewertung: bewertung,
                 erlaeuterung: "Versionsregister ausgelesen und mit Serienkatalog verglichen.\(hexNote) \(catalogNote)",
                 raw: [value, component.rawHex].compactMap { $0 }.joined(separator: "|")
+            ))
+        }
+
+        if let fb = reading.fwMcuFeedback, !fb.isEmpty {
+            facts.append(MeasuredFact(
+                id: "fw.mcu.feedback",
+                group: .firmware,
+                title: "MCU-Versionsfeedback (VCU 22-18)",
+                auslesewert: fb,
+                sollwert: reading.fwMcu.map { "Primär MCU \($0)" } ?? "Dokumentiert, getrennt von Primär-MCU",
+                status: .regelkonform,
+                bewertung: fb == reading.fwMcu
+                    ? "Entspricht Primär-MCU"
+                    : "Separater Feedbackwert — nicht mit Primär-MCU vermischen",
+                erlaeuterung: """
+                VCU-Register 0x18 (g3_mcu_fw_fb). Bei F3 Pro oft abweichend von der MCU-Board-Version \
+                (z. B. Feedback 1.5.7 vs. MCU 2.4.0). Semantik modellabhängig — getrennt dokumentiert.
+                """,
+                raw: fb
             ))
         }
 

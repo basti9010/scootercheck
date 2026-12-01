@@ -731,6 +731,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
 
     // Firmware
     var fwMcu: String?
+    /// VCU-seitiger MCU-Versions-Feedbackwert (`g3_mcu_fw_fb` / Reg 22-18) — nicht die MCU-Primärversion.
+    var fwMcuFeedback: String?
     var fwBle: String?
     var fwBms: String?
     var fwVcu: String?
@@ -792,6 +794,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         totalRideTimeMinutes: Int? = nil,
         chargeCycles: Int? = nil,
         fwMcu: String? = nil,
+        fwMcuFeedback: String? = nil,
         fwBle: String? = nil,
         fwBms: String? = nil,
         fwVcu: String? = nil,
@@ -839,6 +842,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         self.totalRideTimeMinutes = totalRideTimeMinutes
         self.chargeCycles = chargeCycles
         self.fwMcu = fwMcu
+        self.fwMcuFeedback = fwMcuFeedback
         self.fwBle = fwBle
         self.fwBms = fwBms
         self.fwVcu = fwVcu
