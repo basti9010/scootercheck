@@ -69,6 +69,8 @@ struct AdminHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Administration")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(.dark)
     }

@@ -610,7 +610,7 @@ struct ContentView: View {
                 ScootNavRow(
                     icon: "folder",
                     title: "Akten",
-                    subtitle: "Gespeicherte Prüfungen und Fahrten",
+                    subtitle: "Gespeicherte Analysen, Prüfungen und Fahrten",
                     action: { screen = .overview }
                 )
                 ScootGroupedRowDivider()
@@ -633,7 +633,7 @@ struct ContentView: View {
     private var devicesSearchHeader: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             HStack(alignment: .firstTextBaseline) {
-                ScootPageHeader(title: "Prüfen", subtitle: "E-Scooter auslesen")
+                ScootPageHeader(title: "Prüfen", subtitle: "Scooter auslesen")
                 Spacer(minLength: Theme.Space.sm)
                 if ble.phase == .scanning {
                     HStack(spacing: Theme.Space.sm) {
