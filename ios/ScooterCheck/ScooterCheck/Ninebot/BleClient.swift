@@ -850,14 +850,17 @@ final class BleClient: NSObject, ObservableObject {
         dumpProfileHint = profile
 
         let name = cryptoName.isEmpty ? btName : cryptoName
-        let isMaxG3Family = profile.family == .maxG3
-            || profile.family == .ninebotF3
-            || name.uppercased().hasPrefix("1C")
-            || name.uppercased().hasPrefix("1EF")
+        let nameUpper = name.uppercased()
+        // Max G3 / F3 / ZT3 / GT3: Nordic-UART + Enc2 Gen2. Gen3-Nullkey trennt oft die BLE-Verbindung;
+        // Ninebot-Custom-UART timed out und verdeckte den eigentlichen Nordic-Fehler.
+        let usesNordicEnc2Gen2 = profile.prefersNordicEnc2Gen2
+            || nameUpper.hasPrefix("1C")
+            || nameUpper.hasPrefix("1EF")
+            || nameUpper.contains("ZT3")
+            || nameUpper.hasPrefix("N2DT")
+            || nameUpper.hasPrefix("N2ET")
 
-        // Max G3 (SHU/Flasher): ausschließlich Nordic-UART — Ninebot-Custom-UART
-        // timed out bisher und verdeckte den eigentlichen Nordic-Fehler.
-        if isMaxG3Family {
+        if usesNordicEnc2Gen2 {
             guard hasXiaomiPipe else {
                 fail(
                     "Nordic-UART fehlt"
@@ -923,8 +926,17 @@ final class BleClient: NSObject, ObservableObject {
                         try await finishAfterAuth(afterAuth)
                         return
                     } catch {
+                        // Disconnect während Enc2: didDisconnect hat fail() gesetzt — nicht überschreiben.
+                        if phase == .failed { return }
                         lastFailure = "\(label): \(error.localizedDescription)"
                         crypto = nil
+                        if case BleError.notConnected = error {
+                            fail(
+                                "Verbindung zum Scooter während Enc2 verloren. Scooter an lassen, nah bleiben; "
+                                    + "bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
+                            )
+                            return
+                        }
                         continue
                     }
                 }
@@ -934,8 +946,21 @@ final class BleClient: NSObject, ObservableObject {
             }
         }
 
+        if phase == .failed { return }
+
         if sawEncryptedXiaomi {
             fail("Stack erkannt: \(BleStack.xiaomiEncrypted.label) — Klartext-Auslese nicht möglich")
+            return
+        }
+
+        // Nach Disconnect leert resetSession() Pipes/Namen — nicht als „kein UART / ohne Namen“ maskieren.
+        if peripheral == nil || (!hasNinebotPipe && !hasXiaomiPipe) {
+            fail(
+                "Verbindung zum Scooter während der Protokoll-Erkennung verloren"
+                    + (lastFailure.map { " (\($0))" } ?? "")
+                    + ". Scooter an lassen; bei Pairing Power-Taste drücken. "
+                    + "Ggf. Enc2-Passwort in Einstellungen löschen."
+            )
             return
         }
 
@@ -1081,12 +1106,13 @@ final class BleClient: NSObject, ObservableObject {
         }
     }
 
-    /// Max G3 Enc2: Gen2/Non-SN, bei Abbruch einmal Passwort löschen + reconnect.
+    /// Moderne Enc2-Boards (Max G3 / F3 / ZT3 / GT3): Gen2/Non-SN über Nordic-UART;
+    /// bei Abbruch einmal Passwort löschen + reconnect (Power-Taste).
     private func runMaxG3Enc2WithRetry(afterAuth: AfterAuth) async {
         phase = .detecting
         statusMessage = afterAuth == .identify
             ? "Identifizieren: Enc2…"
-            : "Max G3: Enc2 über Nordic-UART…"
+            : "Enc2 über Nordic-UART (Gen2)…"
         activateEnc2(useNordicUART: true)
         assembler.reset()
 
@@ -1111,7 +1137,7 @@ final class BleClient: NSObject, ObservableObject {
                 do {
                     try await connect(to: device)
                     phase = .detecting
-                    statusMessage = "Max G3: Enc2 erneut (Power-Taste bereithalten)…"
+                    statusMessage = "Enc2 erneut (Power-Taste bereithalten)…"
                     activateEnc2(useNordicUART: true)
                     assembler.reset()
                     try await runNinebotHandshake(preferGen2: true)
@@ -1174,7 +1200,7 @@ final class BleClient: NSObject, ObservableObject {
 
     private static func maxG3Enc2FailMessage(_ error: Error) -> String {
         if case BleError.notConnected = error {
-            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken."
+            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
         }
         let detail = error.localizedDescription
         if detail.localizedCaseInsensitiveContains("handshake failed:") {
@@ -1183,9 +1209,9 @@ final class BleClient: NSObject, ObservableObject {
                 with: "",
                 options: .caseInsensitive
             )
-            return "Max G3 Enc2: \(trimmed). Scooter an lassen; bei Pairing Power-Taste drücken."
+            return "Enc2: \(trimmed). Scooter an lassen; bei Pairing Power-Taste drücken."
         }
-        return "Max G3 Enc2 fehlgeschlagen — \(detail). Scooter an lassen; bei Pairing Power-Taste drücken."
+        return "Enc2 fehlgeschlagen — \(detail). Scooter an lassen; bei Pairing Power-Taste drücken."
     }
 
     nonisolated private static func nameSuggestsXiaomi(_ name: String) -> Bool {

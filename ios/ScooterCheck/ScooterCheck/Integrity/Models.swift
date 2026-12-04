@@ -89,7 +89,9 @@ enum ScooterFamily: String, CaseIterable, Codable, Sendable {
             return "Volle Enc2-Auslese mit G3/x3-VCU-Registerkarte (NootNooot HW-ID 257 / scootscoot gt3_pro). Kein eigener Serien-FW-Katalog."
         case .ninebotF3:
             return "Volle Enc2-Auslese inkl. G3-Registerkarte und Firmware-Katalog (F3 Pro: SN 1EFH… / VCU 1EFC…)."
-        case .maxG2, .maxG30, .zt3Pro, .ninebotF, .ninebotE, .ninebotD:
+        case .zt3Pro:
+            return "Volle Enc2-Auslese über Nordic-UART/Gen2 inkl. G3/x3-Registerkarte (VCU zt3_*/MCU x3_*)."
+        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD:
             return "Ninebot Enc2 — Registerkarte wie G30/Legacy; Firmware-Katalog ggf. eingeschränkt."
         case .xiaomiClassic:
             return "Xiaomi Klartext (55 AA) — typisch M365 / Pro 2 / Essential / 1S."
@@ -232,8 +234,20 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     /// Welche Registerkarte bei der Auslese verwendet wird.
-    /// Max G3, F3 Pro und GT3 teilen die Enc2-/x3-VCU-Karte (Limits, Trip-Peak, FW).
-    var usesG3RegisterMap: Bool { family == .maxG3 || family == .ninebotF3 || family == .gt3 }
+    /// Max G3, F3 Pro, GT3 und ZT3 Pro teilen die Enc2-/x3-VCU-Karte (Limits, Trip-Peak, FW).
+    var usesG3RegisterMap: Bool {
+        family == .maxG3 || family == .ninebotF3 || family == .gt3 || family == .zt3Pro
+    }
+
+    /// Moderne Ninebot-Boards: Enc2 primär über Nordic-UART mit Gen2 (Gen3 trennt oft die BLE-Verbindung).
+    var prefersNordicEnc2Gen2: Bool {
+        switch family {
+        case .maxG3, .ninebotF3, .zt3Pro, .gt3:
+            return true
+        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD, .xiaomiClassic, .xiaomiRecent:
+            return false
+        }
+    }
 
     /// Serienmäßige höchste Leistungsstufe (nicht Eco/Drive/Sport-Label).
     /// F3 Pro / GT3 / ZT3 Pro: mehrere Fahrmodi ab Werk → max. Stufe 3 ist Serie; Max G3 DE typisch 1.
