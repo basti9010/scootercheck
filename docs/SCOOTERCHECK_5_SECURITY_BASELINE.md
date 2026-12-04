@@ -3,7 +3,7 @@
 **Role:** QA & Security (readonly review)  
 **Zeit (Europe/Berlin):** 2026-12-04  
 **Baseline tip:** `cursor/shu-deep-readout-b100` @ `edbfc1be007fd281123086c2611dd2c1912b41b4`  
-**Work branch:** `cursor/qa-security-test-matrix-692b`  
+**Work branch:** `cursor/scootercheck-5-uvi-b100`  
 **Companion:** `docs/SCOOTERCHECK_5_TEST_MATRIX.md`  
 **Hard rule:** ScooterCheck remains **read-only diagnosis**. Never approve enabling vehicle manipulation / flash / unlock / limit-change BLE writes.
 

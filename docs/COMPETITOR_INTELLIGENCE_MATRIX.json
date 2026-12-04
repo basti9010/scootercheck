@@ -258,7 +258,7 @@
         "ninedash": "CLAIMED",
         "segway_official": "NOT_ANALYZED",
         "xiaomi_home": "PARTIAL",
-        "scootercheck": "GAP"
+        "scootercheck": "PARTIAL"
       }
     },
     {
@@ -468,7 +468,7 @@
         "ninedash": "NOT_ANALYZED",
         "segway_official": "NOT_ANALYZED",
         "xiaomi_home": "NOT_ANALYZED",
-        "scootercheck": "GAP"
+        "scootercheck": "PARTIAL"
       }
     },
     {
@@ -483,7 +483,7 @@
         "ninedash": "NOT_ANALYZED",
         "segway_official": "OUT_OF_SCOPE",
         "xiaomi_home": "OUT_OF_SCOPE",
-        "scootercheck": "GAP"
+        "scootercheck": "PARTIAL"
       }
     },
     {
@@ -692,18 +692,18 @@
     }
   ],
   "topGapsVsShu": [
-    "DIAG-BATT-CELLS",
-    "DIAG-UID",
-    "DIAG-SHFW-DETECT",
+    "DIAG-BATT-HEALTH",
     "DASHBOARD-CUSTOM",
-    "TRIP-RECORD"
+    "TRIP-RECORD",
+    "DIAG-BATT-CELLS",
+    "DIAG-ERROR-CODES"
   ],
   "topGapsVsScootbatt": [
     "DIAG-BATT-HEALTH",
-    "DIAG-BATT-CELLS",
     "DASHBOARD-CUSTOM",
     "MAINT-REMINDERS",
-    "TRIP-RECORD"
+    "TRIP-RECORD",
+    "DIAG-BATT-CELLS"
   ],
   "scootercheckStrengths": [
     "FORENSIC-DUAL-SOURCE",

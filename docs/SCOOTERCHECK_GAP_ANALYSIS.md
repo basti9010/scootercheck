@@ -23,9 +23,10 @@
 
 | Priority | Feature ID | Gap | Why it matters | Suggested direction |
 | --- | --- | --- | --- | --- |
-| P0 | DIAG-BATT-CELLS | No per-cell voltage readout on current maps | Forensic battery integrity + Scootbatt/m365 Dash parity pressure | Add **read-only** cell registers only where public maps exist; mark `NOT_ANALYZED` otherwise |
-| P0 | DIAG-UID | Board/chip UID not read | SHU shows UIDs; REGION_SHU doc already flags absence | Evaluate lawful public register IDs; never invent TEA unlock paths |
-| P1 | DIAG-SHFW-DETECT | No SHFW-present marker on this base tip | Manipulation / CFW evidence for prosecutors | Read-only detect + evidence fact; no install/configure |
+| P0 | DIAG-BATT-HEALTH | SoH / health grade never filled from BLE (`batteryHealth` demo-only) | Scootbatt 2.0 claims health grading; BLE audit Top gap | Compute transparent health from remain÷design when both present; provenance tags |
+| P0 | DIAG-BATT-CELLS | Cells only via deep path; not first-class dump/UI | Forensic battery integrity + Scootbatt/m365 Dash pressure | Promote G3 `0xA0` / G2 cells into structured battery fields (`SCOOTERCHECK_5_BLE_AUDIT.md`) |
+| P1 | DIAG-UID | Best-effort deep UID; not universal / not always in reports | SHU shows UIDs | Surface deep UID in identity section when present; no TEA paths |
+| P1 | DIAG-SHFW-DETECT | Marker/probe exists; report UX incomplete | CFW evidence for prosecutors | Promote deep SHFW marker into evidence facts; no install/configure |
 | P1 | DIAG-ERROR-CODES | Raw codes; weak humanized catalog UX | Official apps + SH wiki publish meanings | Curate KickScooter code book for reports (read-only) |
 | P1 | DASHBOARD-CUSTOM / TRIP-RECORD | No ride-dashboard tile grid / long trip graphs | User expectation set by SHU/DarknessBot/Scootbatt | Product decision: forensic dump ≠ consumer dashboard; optional live tiles later |
 | P2 | DIAG-REGION (active) | Active region register unverified | SHU region UI; DE/EU forensic narrative | Keep honest “nicht verifiziert” until register proven |
@@ -38,7 +39,7 @@ Scootbatt Play claims (2026-12-04): supported Ninebot/Xiaomi families; dashboard
 | Priority | Feature ID | Gap vs Scootbatt claim | ScooterCheck today | Direction |
 | --- | --- | --- | --- | --- |
 | P0 | DIAG-BATT-HEALTH | Health grading + battery reports | Cycles / remain / design capacity only | Derive transparent health score from capacity+cycles with provenance |
-| P0 | DIAG-BATT-CELLS | Cell-level insights implied by battery companion class | Missing | Same as SHU P0 |
+| P0 | DIAG-BATT-CELLS | Cell-level insights implied by battery companion class | Deep readout only (PARTIAL) | Same as SHU P0 — promote to dump/UI |
 | P1 | TRIP-RECORD | Ride statistics, shareable insights | Investigation history, not rider trip graphs | Optional ride session logger separate from forensic exam |
 | P1 | MAINT-REMINDERS | Maintenance reminders | Absent | Low forensic value; optional consumer mode |
 | P1 | DIAG-BATT-CHARGE-ETA | Charge alerts / time estimates | G3 `bms_g3_timefull` partial | Surface ETA in results UI when register present |
@@ -70,8 +71,8 @@ Already largely covered for Enc2 KickScooter live metrics (`docs/DARKNESSBOT_PAR
 
 ## Recommended Phase C inputs
 
-1. **P0 battery depth:** cells + transparent health with source tags.  
-2. **P0/P1 identity depth:** UID read if public; SHFW detect as evidence fact.  
+1. **P0 battery depth:** promote deep cells + transparent SoH with source tags.  
+2. **P1 identity depth:** surface deep UID / SHFW marker as evidence facts.  
 3. **P1 results UX:** live tile strip for DIAG-LIVE-* without inventing final layouts (`design/ui-5.0` DRAFT).  
 4. **Keep OUT_OF_SCOPE wall** for flash/write/lock.
 

@@ -32,16 +32,16 @@ Note: No separate G2/D register-map flags on this tip — G2/D/E/F/ZT3 share leg
 
 | Family | Profiles | Protocol | Identity SN | FW versions | Limits | Live telem. | Battery pack | Cells | FunBool | Peak/ODO | Errors | Forensic dual-source | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Max G3 / MAX3 | D/E/US | Enc2 | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | GAP | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | Deepest native map; SN 1CG* hints |
-| F3 / F3 Pro | D/E | Enc2 (G3 map) | IMPLEMENTED | VERIFIED (fixture) | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | GAP | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | SHU version cross-check documented |
-| GT3 | D/E | Enc2 (G3 map) | IMPLEMENTED | PARTIAL | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | GAP | IMPLEMENTED | IMPLEMENTED | PARTIAL | PARTIAL | No dedicated stock FW catalog |
-| ZT3 Pro | D/E | Enc2 legacy map | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Profile exists; not G3-routed |
-| Max G2 | D/E | Enc2 legacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Shared legacy map |
+| Max G3 / MAX3 | D/E/US | Enc2 | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | Deepest native map; deep cells `0xA0` |
+| F3 / F3 Pro | D/E | Enc2 (G3 map) | IMPLEMENTED | VERIFIED (fixture) | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | SHU version cross-check documented |
+| GT3 | D/E | Enc2 (G3 map) | IMPLEMENTED | PARTIAL | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | PARTIAL | IMPLEMENTED | IMPLEMENTED | PARTIAL | PARTIAL | No dedicated stock FW catalog |
+| ZT3 Pro | D/E | Enc2 legacy map | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | Profile + handshake tip; deep best-effort |
+| Max G2 | D/E | Enc2 legacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | Shared legacy map; G2 cells in dump/deep |
 | Max G30 | D/E | Enc2 legacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Classic DIS-oriented |
 | F2 / F-Serie | D/E | Enc2 legacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Proto2 variants may differ |
 | E-Serie | D/E | Enc2 legacy | IDENTIFIED | IDENTIFIED | IDENTIFIED | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Coarse family |
-| D-Serie | D/E | Enc2 legacy | IDENTIFIED | IDENTIFIED | IDENTIFIED | PARTIAL | PARTIAL | GAP | GAP | PARTIAL | PARTIAL | PARTIAL | Coarse family |
-| Xiaomi classic | D/E | 55 AA | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | PARTIAL | GAP | OUT_OF_SCOPE | IMPLEMENTED | PARTIAL | PARTIAL | No cell specs in map |
+| D-Serie | D/E | Enc2 legacy | IDENTIFIED | IDENTIFIED | IDENTIFIED | PARTIAL | PARTIAL | PARTIAL | GAP | PARTIAL | PARTIAL | PARTIAL | Coarse; cells via G2 best-effort |
+| Xiaomi classic | D/E | 55 AA | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | IMPLEMENTED | PARTIAL | PARTIAL | OUT_OF_SCOPE | IMPLEMENTED | PARTIAL | PARTIAL | Cells in dump path per BLE audit |
 | Xiaomi 3/4 | D/E | often 55 AB | PARTIAL | PARTIAL | BLOCKED/PARTIAL | BLOCKED/PARTIAL | BLOCKED/PARTIAL | GAP | OUT_OF_SCOPE | BLOCKED/PARTIAL | PARTIAL | PARTIAL | Encryption without keys = honest limit |
 | P65 / ST2 / GT1/GT2 | — | Enc2 (public maps) | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | Listed in `PROTOCOL_SOURCES` as next read-only maps |
 | Navee | — | proprietary | IDENTIFIED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | OUT_OF_SCOPE | NOT_ANALYZED | NOT_ANALYZED | NOT_ANALYZED | Detection + codec partial |
@@ -63,12 +63,12 @@ Note: No separate G2/D register-map flags on this tip — G2/D/E/F/ZT3 share leg
 | DIAG-BATT-TEMP | `bms_g3_temp` | IMPLEMENTED |
 | DIAG-BATT-CYCLES | `bms_g3_cycles` | IMPLEMENTED |
 | DIAG-BATT-CHARGE-ETA | `bms_g3_timefull` | PARTIAL |
-| DIAG-BATT-CELLS | — | GAP |
+| DIAG-BATT-CELLS | Deep `0xA0` / 26 B via `ShuDeepReadout` | PARTIAL |
 | DIAG-FW-VERSIONS | `g3_*_fw` (+ BMS four-nibble) | IMPLEMENTED |
-| DIAG-FUNBOOL | `vcu_g3_fun*` / bool / encflag | IMPLEMENTED |
+| DIAG-FUNBOOL | `vcu_g3_fun*` / bool / encflag + deep | IMPLEMENTED |
 | DIAG-ERROR-CODES | `vcu_g3_error` / alarm | PARTIAL |
-| DIAG-UID | — | GAP |
-| DIAG-SHFW-DETECT | — | GAP (this tip) |
+| DIAG-UID | Deep CTRL/MCU UID best-effort | PARTIAL |
+| DIAG-SHFW-DETECT | Deep marker + Cmd `0x31` (read-only) | PARTIAL |
 | DIAG-REGION | SN prefix only | PARTIAL |
 
 ## Capability detail — Xiaomi classic
@@ -81,7 +81,7 @@ Note: No separate G2/D register-map flags on this tip — G2/D/E/F/ZT3 share leg
 | DIAG-ODO / TRIP / RANGE | IMPLEMENTED |
 | DIAG-FW-VERSIONS | IMPLEMENTED |
 | DIAG-BATT-PCT / VOLT / CYCLES / capacity | IMPLEMENTED / PARTIAL |
-| DIAG-BATT-CELLS | GAP |
+| DIAG-BATT-CELLS | PARTIAL (dump path; not structured health UI) |
 | DIAG-ERROR-CODES | PARTIAL (raw) |
 | Motor/frame temp | IMPLEMENTED |
 | Lock status **read** | IMPLEMENTED (display only; no write) |
@@ -111,6 +111,7 @@ Note: No separate G2/D register-map flags on this tip — G2/D/E/F/ZT3 share leg
 
 - **Best coverage:** Max G3, F3 Pro, GT3 (shared x3 map) + Xiaomi plaintext classics.  
 - **Coarse but present:** ZT3, G2, G30, F/E/D via legacy Enc2 list.  
-- **Systematic gaps across all families:** `DIAG-BATT-CELLS`, `DIAG-UID`, polished error catalogs, SHFW detect.  
+- **Systematic remaining gaps:** SoH grading (`DIAG-BATT-HEALTH`), polished error catalogs, first-class cell/UID UX (deep path exists).  
 - **Blocked:** Xiaomi encrypted 55 AB without keys — do not pretend otherwise.  
-- **Not analyzed as ScooterCheck maps:** P65, ST2, GT1/GT2, many Dualtron-class brands (see `PROTOCOL_SOURCES.md`).
+- **Not analyzed as ScooterCheck maps:** P65, ST2, GT1/GT2, many Dualtron-class brands (see `PROTOCOL_SOURCES.md`).  
+- **Not claimed:** full SHU parity.
