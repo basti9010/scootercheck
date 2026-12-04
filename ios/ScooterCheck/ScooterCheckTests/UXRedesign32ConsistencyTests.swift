@@ -90,4 +90,45 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
         XCTAssertEqual(titles.count, 4)
         XCTAssertFalse(titles.contains("Radar aktiv"))
     }
+
+    /// UI 5.0 APPROVED chrome: ScootPageHeader on Find/Akten/Privacy; generic thumbnails; no host banner.
+    func testUI50ApprovedChromeSourceContracts() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck", isDirectory: true)
+
+        func source(_ relative: String) throws -> String {
+            let url = root.appendingPathComponent(relative)
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+
+        let findHub = try source("ScooterFindHubView.swift")
+        XCTAssertTrue(findHub.contains("ScootPageHeader("))
+        XCTAssertFalse(findHub.contains("PageTitle(text:"))
+
+        let history = try source("History/ProtocolHistoryOverviewView.swift")
+        XCTAssertTrue(history.contains("ScootPageHeader("))
+        XCTAssertTrue(history.contains("ScooterThumbnailAsset.name(for:"))
+        XCTAssertFalse(history.contains("CheckCoverThumbnail("))
+        XCTAssertFalse(history.contains("PageTitle(text:"))
+
+        let privacy = try source("PrivacyView.swift")
+        XCTAssertTrue(privacy.contains("ScootPageHeader("))
+        XCTAssertFalse(privacy.contains("PageTitle(text:"))
+
+        let chrome = try source("VehicleIntelligence/VehicleChromeHost.swift")
+        XCTAssertTrue(chrome.contains("VehicleChromeTabBar("))
+        XCTAssertFalse(chrome.contains("DesignPendingBanner("))
+
+        let investigation = try source("Investigation/InvestigationHubView.swift")
+        XCTAssertTrue(investigation.contains("ScootPageHeader("))
+        XCTAssertFalse(investigation.contains("PageTitle(text:"))
+
+        XCTAssertTrue(ScooterThumbnailAsset.vehicleAssetsPending)
+        XCTAssertEqual(
+            ScooterThumbnailAsset.name(for: ScooterProfile.zt3ProD),
+            ScooterThumbnailAsset.generic
+        )
+    }
 }

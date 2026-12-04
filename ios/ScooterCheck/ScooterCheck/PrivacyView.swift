@@ -44,8 +44,11 @@ struct PrivacyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if !embeddedInNavigation {
-                        PageTitle(text: "Datenschutz")
-                            .padding(.bottom, Theme.Space.md)
+                        ScootPageHeader(
+                            title: "Datenschutz",
+                            subtitle: "Hinweise zu Speicherung, Rechten und Berechtigungen"
+                        )
+                        .padding(.bottom, Theme.Space.md)
                     }
 
                     Text(PrivacyContent.documentVersionLabel)

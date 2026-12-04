@@ -133,9 +133,14 @@ struct ProtocolHistoryOverviewView: View {
 
     private var overviewHeader: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
-                PageTitle(text: shelfTitle)
-                Spacer(minLength: Theme.Space.sm)
+            // UI 5.0 APPROVED: ScootPageHeader 18 pt — no large folder/title icon.
+            HStack(alignment: .top, spacing: Theme.Space.md) {
+                ScootPageHeader(
+                    title: shelfTitle,
+                    subtitle: shelf == .archive
+                        ? "Archivierte Prüfungen und Berichte"
+                        : "Gespeicherte Prüfungen und Berichte"
+                )
                 if !selecting {
                     Button {
                         onNewCheck()
@@ -146,6 +151,7 @@ struct ProtocolHistoryOverviewView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Neue Prüfung")
+                    .padding(.top, 2)
                 }
                 Button {
                     toggleSelecting()
@@ -157,6 +163,7 @@ struct ProtocolHistoryOverviewView: View {
                 .buttonStyle(.plain)
                 .disabled(visibleEntries.isEmpty && !selecting)
                 .opacity(visibleEntries.isEmpty && !selecting ? 0.35 : 1)
+                .padding(.top, 2)
             }
 
             Picker("Bereich", selection: $shelf) {
@@ -281,7 +288,12 @@ struct ProtocolHistoryOverviewView: View {
                         .accessibilityHidden(true)
                 }
 
-                CheckCoverThumbnail(entry: entry, size: 48)
+                // PENDING vehicle art → ScooterThumbnailAsset always resolves to scooter_generic.
+                ScooterModelThumbnail(
+                    assetName: ScooterThumbnailAsset.name(for: entry.profile),
+                    width: 52,
+                    height: 48
+                )
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
