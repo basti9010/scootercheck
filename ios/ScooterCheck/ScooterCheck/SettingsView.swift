@@ -16,7 +16,10 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                        PageTitle(text: "Einstellungen")
+                        ScootPageHeader(
+                            title: "Einstellungen",
+                            subtitle: "Darstellung, Auslesen, Finden und Konto"
+                        )
 
                         displaySection
                         auslesenSection
@@ -393,40 +396,20 @@ struct SettingsView: View {
     // MARK: - Rows
 
     private func sectionLabel(_ title: String) -> some View {
-        Text(title)
-            .font(Theme.caption)
+        Text(title.uppercased())
+            .font(Theme.meta)
             .foregroundStyle(Theme.textMuted)
-            .textCase(.uppercase)
+            .tracking(0.6)
     }
 
     private func settingsNavRow(title: String, subtitle: String, systemImage: String) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            Image(systemName: systemImage)
-                .font(.system(size: Theme.Icon.standard, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Text(subtitle)
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Theme.Space.sm)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
-        }
-        .padding(.horizontal, Theme.Space.cardPadding)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
-        )
+        ScootNavRow(icon: systemImage, title: title, subtitle: subtitle)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+            )
     }
 
     private func textSizeRow(_ size: AppTextSize) -> some View {

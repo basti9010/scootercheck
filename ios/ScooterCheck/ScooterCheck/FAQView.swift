@@ -24,7 +24,10 @@ struct FAQView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        PageTitle(text: "FAQ & Wissensbasis")
+                        ScootPageHeader(
+                            title: "FAQ & Wissensbasis",
+                            subtitle: "Hilfe und unterstützte Fahrzeugtypen"
+                        )
                             .padding(.bottom, Theme.Space.md)
 
                         searchField

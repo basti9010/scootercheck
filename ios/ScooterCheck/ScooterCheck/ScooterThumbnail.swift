@@ -18,7 +18,11 @@ enum ScooterThumbnailAsset {
     static let xiaomiClassic = "scooter_xiaomi_classic"
     static let xiaomiRecent = "scooter_xiaomi_recent"
 
-    /// Primäre Zuordnung Familie → Asset.
+    /// UI 5.0 `design/ui-5.0/vehicle-assets.json`: all motifs PENDING until owner APPROVED.
+    /// Until then every resolution returns `scooter_generic` (neutral fallback).
+    static let approvedVehicleArtEnabled = false
+
+    /// Primäre Zuordnung Familie → Asset (reserved for post-approval).
     private static let familyAssetNames: [ScooterFamily: String] = [
         .zt3Pro: zt3Pro,
         .maxG2: maxG2,
@@ -49,6 +53,7 @@ enum ScooterThumbnailAsset {
     ]
 
     static func name(for family: ScooterFamily?) -> String {
+        guard approvedVehicleArtEnabled else { return generic }
         guard let family else { return generic }
         return familyAssetNames[family] ?? generic
     }
@@ -64,6 +69,7 @@ enum ScooterThumbnailAsset {
         modelLabel: String? = nil,
         modelBadge: String? = nil
     ) -> String {
+        guard approvedVehicleArtEnabled else { return generic }
         if let profile {
             return name(for: profile)
         }
@@ -74,6 +80,7 @@ enum ScooterThumbnailAsset {
     }
 
     static func name(fromModelText text: String?) -> String {
+        guard approvedVehicleArtEnabled else { return generic }
         let hay = (text ?? "")
             .folding(options: .diacriticInsensitive, locale: .current)
             .lowercased()
