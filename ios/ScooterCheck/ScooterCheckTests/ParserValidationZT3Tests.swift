@@ -70,6 +70,15 @@ final class ParserValidationZT3Tests: XCTestCase {
         XCTAssertEqual(ScooterProfile.zt3ProE.stockMaxGear, 3)
     }
 
+    func testZT3UsesG3MapAndNordicEnc2Gen2() {
+        XCTAssertTrue(ScooterProfile.zt3ProD.usesNinebotEnc2)
+        XCTAssertTrue(ScooterProfile.zt3ProD.usesG3RegisterMap)
+        XCTAssertTrue(ScooterProfile.zt3ProD.prefersNordicEnc2Gen2)
+        XCTAssertTrue(ScooterProfile.zt3ProE.prefersNordicEnc2Gen2)
+        XCTAssertEqual(BleModelHint.recognize(bleName: "N2DT1234567890")?.profile.family, .zt3Pro)
+        XCTAssertTrue(BleModelHint.recognize(bleName: "Ninebot ZT3 Pro")?.profile.prefersNordicEnc2Gen2 == true)
+    }
+
     func testGearModeFourDoesNotCreateGearMaxEvidenceWhenMaxUnset() {
         var reading = IntegrityReading()
         reading.gearMode = 4

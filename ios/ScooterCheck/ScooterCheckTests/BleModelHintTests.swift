@@ -105,6 +105,12 @@ final class BleModelHintTests: XCTestCase {
         XCTAssertTrue(ScooterProfile.ninebotF3D.usesG3RegisterMap)
         XCTAssertTrue(ScooterProfile.ninebotF3E.usesG3RegisterMap)
         XCTAssertTrue(ScooterProfile.gt3D.usesG3RegisterMap)
+        // ZT3 Pro: SHU-Boards zt3_VCU_AT32 / x3_MCU_AT32 → G3/x3-Karte + Nordic Enc2 Gen2
+        XCTAssertTrue(ScooterProfile.zt3ProD.usesG3RegisterMap)
+        XCTAssertTrue(ScooterProfile.zt3ProE.usesG3RegisterMap)
+        XCTAssertTrue(ScooterProfile.zt3ProD.prefersNordicEnc2Gen2)
+        XCTAssertTrue(ScooterProfile.gt3D.prefersNordicEnc2Gen2)
+        XCTAssertFalse(ScooterProfile.maxG2D.prefersNordicEnc2Gen2)
         XCTAssertTrue(ScooterProfile.gt3E.usesNinebotEnc2)
         XCTAssertTrue(ScooterProfile.maxG2D.usesNinebotEnc2)
         XCTAssertFalse(ScooterProfile.xiaomiClassicD.usesNinebotEnc2)
