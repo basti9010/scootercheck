@@ -92,11 +92,25 @@ enum ScooterFamily: String, CaseIterable, Codable, Sendable {
         case .zt3Pro:
             return "Volle Enc2-Auslese über Nordic-UART/Gen2 inkl. G3/x3-Registerkarte (VCU zt3_*/MCU x3_*)."
         case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD:
-            return "Ninebot Enc2 — Registerkarte wie G30/Legacy; Firmware-Katalog ggf. eingeschränkt."
+            return "Ninebot Enc2 (Nordic zuerst, sonst Custom-UART) — Legacy-Registerkarte: SN, FW, Limit, Odo, Batterie, Temp."
         case .xiaomiClassic:
             return "Xiaomi Klartext (55 AA) — typisch M365 / Pro 2 / Essential / 1S."
         case .xiaomiRecent:
-            return "Xiaomi 3/4 oft verschlüsselt (55 AB) — Auslese dann eingeschränkt oder nicht möglich."
+            return "Xiaomi 3/4/5/6: Klartext wenn möglich; bei 55 AB/Elliptic eingeschränkt (kein voller Dump)."
+        }
+    }
+
+    /// Read-only Auslese-Ziel (SHU-Parität der Lesefelder, ohne Flash/Schreiben).
+    var readoutSummary: String {
+        switch self {
+        case .maxG3, .ninebotF3, .zt3Pro, .gt3:
+            return "Identität (SN/Boards), FW VCU/MCU/BLE/BMS, Limits, Gear, Odo/Trip, Batterie, Temp, Live-Telemetrie"
+        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD:
+            return "Identität, FW, Speed/Limit, Odo, Batterie, Temp, Status — Legacy-Enc2-Karte"
+        case .xiaomiClassic:
+            return "ESC/BLE SN, FW, Speed/Limit, Batterie — Xiaomi Klartext"
+        case .xiaomiRecent:
+            return "Wie Classic wenn Klartext; Encrypted/Elliptic nur Erkennung ohne vollen Register-Dump"
         }
     }
 }

@@ -907,9 +907,10 @@ final class BleClient: NSObject, ObservableObject {
                 }
 
             case .ninebotEnc2:
+                // SHU-Parität: Nordic-UART (NRF) zuerst, Ninebot-Custom danach.
                 let pipes: [(String, Bool)] = [
-                    hasNinebotPipe ? ("Ninebot-UART", false) : nil,
-                    hasXiaomiPipe ? ("Nordic-UART/Enc2", true) : nil
+                    hasXiaomiPipe ? ("Nordic-UART/Enc2", true) : nil,
+                    hasNinebotPipe ? ("Ninebot-UART", false) : nil
                 ].compactMap { $0 }
 
                 for (label, useNordic) in pipes {
@@ -922,7 +923,8 @@ final class BleClient: NSObject, ObservableObject {
                     activateEnc2(useNordicUART: useNordic)
                     assembler.reset()
                     do {
-                        try await runNinebotHandshake(preferGen2: false)
+                        // Bei Nordic-Pipe Gen2 zuerst (weniger Disconnects auf neueren Boards).
+                        try await runNinebotHandshake(preferGen2: useNordic)
                         try await finishAfterAuth(afterAuth)
                         return
                     } catch {
