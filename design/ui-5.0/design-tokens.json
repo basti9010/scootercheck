@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "1.0.0",
+  "product": "ScooterCheck 5.0",
+  "status": "DRAFT",
+  "sourceOfTruth": "ios/ScooterCheck/ScooterCheck/Theme.swift",
+  "relatedDocs": [
+    "docs/SCOOTERCHECK_DESIGN_SYSTEM_SPECIFICATION.md",
+    "design/ui-5.0/DESIGN_MASTER_SPEC.md"
+  ],
+  "note": "Machine-readable mirror of existing Theme tokens. Not a redesign. Do not invent new visual systems here.",
+  "color": {
+    "bg": {
+      "hex": "#12171C",
+      "swift": "Theme.bg",
+      "rgbNormalized": [
+        0.071,
+        0.09,
+        0.11
+      ]
+    },
+    "card": {
+      "hex": "#1D232A",
+      "swift": "Theme.card",
+      "rgbNormalized": [
+        0.115,
+        0.138,
+        0.165
+      ]
+    },
+    "surfaceSecondary": {
+      "swift": "Theme.surfaceSecondary",
+      "opacityOnWhite": 0.055
+    },
+    "accent": {
+      "hex": "#6BDBC2",
+      "swift": "Theme.accent",
+      "rgbNormalized": [
+        0.42,
+        0.86,
+        0.76
+      ]
+    },
+    "textPrimary": {
+      "swift": "Theme.textPrimary",
+      "rgbNormalized": [
+        0.961,
+        0.965,
+        0.969
+      ]
+    },
+    "textTitle": {
+      "swift": "Theme.textTitle",
+      "rgbNormalized": [
+        0.941,
+        0.949,
+        0.953
+      ]
+    },
+    "textBody": {
+      "swift": "Theme.textBody",
+      "rgbNormalized": [
+        0.788,
+        0.808,
+        0.82
+      ]
+    },
+    "textSecondary": {
+      "swift": "Theme.textSecondary",
+      "rgbNormalized": [
+        0.561,
+        0.588,
+        0.612
+      ]
+    },
+    "textMuted": {
+      "swift": "Theme.textMuted"
+    },
+    "line": {
+      "swift": "Theme.line",
+      "opacityOnWhite": 0.09
+    },
+    "danger": {
+      "swift": "Theme.danger",
+      "rgbNormalized": [
+        0.95,
+        0.42,
+        0.4
+      ]
+    },
+    "warn": {
+      "swift": "Theme.warn",
+      "rgbNormalized": [
+        0.98,
+        0.78,
+        0.28
+      ]
+    },
+    "hintOrange": {
+      "swift": "Theme.hintOrange",
+      "rgbNormalized": [
+        0.98,
+        0.55,
+        0.22
+      ]
+    },
+    "ink": {
+      "swift": "Theme.ink",
+      "rgbNormalized": [
+        0.08,
+        0.1,
+        0.12
+      ]
+    }
+  },
+  "typography": {
+    "family": "SF Pro / SwiftUI system",
+    "scaleDriver": "Theme.textScale (AppSettings)",
+    "tokens": {
+      "brandWordmark": {
+        "size": 22,
+        "weight": "semibold",
+        "swift": "Theme.brandWordmark"
+      },
+      "pageTitle": {
+        "size": 21,
+        "weight": "semibold",
+        "swift": "Theme.pageTitle"
+      },
+      "sectionTitle": {
+        "size": 16,
+        "weight": "semibold",
+        "swift": "Theme.sectionTitle"
+      },
+      "cardTitle": {
+        "size": 15,
+        "weight": "medium",
+        "swift": "Theme.cardTitle"
+      },
+      "body": {
+        "size": 14.5,
+        "weight": "regular",
+        "swift": "Theme.body"
+      },
+      "secondary": {
+        "size": 13,
+        "weight": "regular",
+        "swift": "Theme.secondary"
+      },
+      "caption": {
+        "size": 12.5,
+        "weight": "regular",
+        "swift": "Theme.caption"
+      },
+      "meta": {
+        "size": 11.5,
+        "weight": "regular",
+        "swift": "Theme.meta"
+      },
+      "badgeFont": {
+        "size": 11,
+        "weight": "semibold",
+        "swift": "Theme.badgeFont"
+      },
+      "button": {
+        "size": 15,
+        "weight": "semibold",
+        "swift": "Theme.button"
+      },
+      "buttonSecondary": {
+        "size": 14,
+        "weight": "medium",
+        "swift": "Theme.buttonSecondary"
+      },
+      "segment": {
+        "size": 13,
+        "weight": "medium",
+        "swift": "Theme.segment"
+      },
+      "fieldLabel": {
+        "size": 12.5,
+        "weight": "medium",
+        "swift": "Theme.fieldLabel"
+      },
+      "fieldValue": {
+        "size": 14.5,
+        "weight": "regular",
+        "swift": "Theme.fieldValue"
+      }
+    }
+  },
+  "space": {
+    "xs": 4,
+    "sm": 8,
+    "md": 10,
+    "lg": 12,
+    "xl": 18,
+    "xxl": 18,
+    "section": 18,
+    "hero": 24,
+    "page": "xl",
+    "cardPadding": "lg",
+    "listGap": 8,
+    "titleToContent": 10,
+    "titleStack": 2,
+    "swiftEnum": "Theme.Space"
+  },
+  "radius": {
+    "small": 10,
+    "medium": 12,
+    "large": 14,
+    "button": 12,
+    "pill": 999,
+    "swiftEnum": "Theme.Radius"
+  },
+  "icon": {
+    "compact": 16,
+    "standard": 18,
+    "nav": 18,
+    "function": 20,
+    "chevron": 12,
+    "swiftEnum": "Theme.Icon"
+  },
+  "control": {
+    "buttonMinHeight": 44,
+    "secondaryMinHeight": 40,
+    "backHit": 44,
+    "hairline": 0.33,
+    "swiftEnum": "Theme.Control"
+  },
+  "motion": {
+    "drawer": {
+      "curve": "easeInOut",
+      "duration": 0.3
+    },
+    "standard": {
+      "curve": "easeInOut",
+      "duration": 0.22
+    },
+    "page": {
+      "curve": "easeInOut",
+      "duration": 0.28
+    },
+    "rootCrossfade": {
+      "curve": "easeInOut",
+      "duration": 0.22
+    },
+    "reduced": {
+      "curve": "easeInOut",
+      "duration": 0.01
+    },
+    "swiftEnum": "Theme.Motion"
+  },
+  "chrome": {
+    "headerHeight": 58,
+    "drawerWidthFraction": 0.76,
+    "swiftEnum": "Theme.Chrome"
+  },
+  "semantic": {
+    "verdict": {
+      "stock": "accent",
+      "auffaellig": "warn",
+      "hinweise": "hintOrange",
+      "eindeutig": "danger",
+      "swift": "Theme.verdict(_:)"
+    },
+    "fact": {
+      "regelkonform": "accent",
+      "abweichend": "warn",
+      "erheblichAbweichend": "danger",
+      "nichtFeststellbar": "textMuted",
+      "swift": "Theme.fact(_:)"
+    }
+  }
+}

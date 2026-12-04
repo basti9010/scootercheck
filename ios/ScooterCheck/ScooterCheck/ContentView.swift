@@ -3,11 +3,17 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var auth: AuthSessionStore
     @StateObject private var ble = BleClient()
+    @StateObject private var ui50Nav = AppNavigationCoordinator()
+    @StateObject private var telemetryRecorder = TelemetryRecorder()
+    @StateObject private var dashboardStore = DashboardConfigurationStore()
+    @StateObject private var expertStore = ExpertInspectorStore()
     @ObservedObject private var history = ProtocolHistoryStore.shared
     @ObservedObject private var softUnlock = SoftUnlockSettings.shared
     @State private var profile: ScooterProfile = .maxG3D
     @State private var result: IntegrityResult?
     @State private var session: CheckSession?
+    /// Set before `ble.disconnect()` so UI 5.0 restores general chrome intentionally.
+    @State private var ui50IntentionalDisconnect = false
     /// 0 = Wordmark mittig im App-Header, 1 = mittig in der Drawer-Breite.
     @State private var menuProgress: CGFloat = 0
     /// Basis-Progress zu Beginn einer Menü-Wischgeste (nil = kein Drag aktiv).
@@ -158,6 +164,9 @@ struct ContentView: View {
             applyAuslesenDefaultsFromSettings()
             BLEWatchService.shared.attach(ble: ble)
             BLERadarService.shared.attach(ble: ble)
+            if AppFeatureFlags.ui50AdaptiveNavigation {
+                syncUi50SessionFromBle(phase: ble.phase)
+            }
         }
         .onChange(of: showSettings) { open in
             if !open {
@@ -174,6 +183,22 @@ struct ContentView: View {
                     ble.ensureRadarScanRunning(preferBackgroundFilter: false)
                 }
             }
+        }
+        .onChange(of: ble.phase) { phase in
+            syncUi50SessionFromBle(phase: phase)
+        }
+        .onChange(of: ble.liveTelemetry) { snap in
+            guard AppFeatureFlags.ui50AdaptiveNavigation else { return }
+            if telemetryRecorder.isRecording {
+                telemetryRecorder.ingest(snap)
+            }
+            if ui50Nav.isVehicleChrome, ble.isLiveTelemetryActive, snap.hasAnyValue {
+                ui50Nav.markLive()
+            }
+        }
+        .onChange(of: screen) { newScreen in
+            guard AppFeatureFlags.ui50AdaptiveNavigation, !ui50Nav.isVehicleChrome else { return }
+            ui50Nav.selectGeneral(generalTab(for: newScreen))
         }
         .onOpenURL { url in
             handleDeepLink(url)
@@ -270,26 +295,77 @@ struct ContentView: View {
     private var rootChrome: some View {
         ZStack(alignment: .bottom) {
             Theme.bg.ignoresSafeArea()
-            rootScreenLayer
-                .animation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade, value: screen)
-            if showsStartLanding {
-                AnimatedSignalWaves()
-                    .frame(height: 110)
-                    .mask(
-                        LinearGradient(
-                            colors: [.clear, .white, .white],
-                            startPoint: .top,
-                            endPoint: .bottom
+            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
+                VehicleChromeHost(
+                    navigation: ui50Nav,
+                    dashboardStore: dashboardStore,
+                    expertStore: expertStore,
+                    telemetry: ble.liveTelemetry,
+                    isLiveTelemetryActive: ble.isLiveTelemetryActive,
+                    reading: result?.reading ?? session?.reading ?? ble.reading,
+                    result: result,
+                    profile: profile,
+                    onOpenResult: { openClassicResultFromVehicleMode() },
+                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() }
+                )
+                .transition(.opacity)
+            } else {
+                rootScreenLayer
+                    .animation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade, value: screen)
+                if showsStartLanding {
+                    AnimatedSignalWaves()
+                        .frame(height: 110)
+                        .mask(
+                            LinearGradient(
+                                colors: [.clear, .white, .white],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
-                    .allowsHitTesting(false)
-                    .padding(.bottom, 8)
+                        .allowsHitTesting(false)
+                        .padding(.bottom, 8)
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) { appChromeHeader }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ui50BottomChrome }
         .overlay { sideMenuOverlay }
+    }
+
+    @ViewBuilder
+    private var ui50BottomChrome: some View {
+        if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
+            // VehicleChromeHost owns its own tab bar.
+            EmptyView()
+        } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
+            // Classic Untersuchung/Ergebnis pinned — keep vehicle tabs to return to Live without disconnect.
+            VehicleChromeTabBar(
+                selection: Binding(
+                    get: { ui50Nav.vehicleTab },
+                    set: { tab in
+                        ui50Nav.resumeVehicleHost(tab: tab)
+                    }
+                )
+            )
+        } else if AppFeatureFlags.ui50AdaptiveNavigation {
+            VStack(spacing: 0) {
+                if !ui50Nav.isVehicleChrome {
+                    // Keep legacy primary actions on Home scan surfaces.
+                    if screen == .home, !showsStartLanding {
+                        bottomBar
+                    }
+                }
+                GeneralChromeTabBar(
+                    selection: Binding(
+                        get: { ui50Nav.generalTab },
+                        set: { applyGeneralTab($0) }
+                    )
+                )
+            }
+        } else {
+            bottomBar
+        }
     }
 
     @ViewBuilder
@@ -2220,10 +2296,7 @@ struct ContentView: View {
 
             if ble.isConnectedToScooter {
                 Button(role: .destructive) {
-                    ble.disconnect()
-                    result = nil
-                    session = nil
-                    navigateFromMenu(to: .home)
+                    performIntentionalDisconnect(navigateHome: true)
                 } label: {
                     Label("Trennen", systemImage: "xmark.circle")
                         .font(Theme.caption.weight(.semibold))
@@ -2313,30 +2386,146 @@ struct ContentView: View {
         .accessibilityLabel(title)
     }
 
+    private func generalTab(for screen: AppScreen) -> GeneralTab {
+        switch screen {
+        case .home: return .home
+        case .find: return .finden
+        case .investigate, .result: return .pruefen
+        case .overview: return .akten
+        case .pedelec: return .mehr
+        }
+    }
+
+    private func applyGeneralTab(_ tab: GeneralTab) {
+        ui50Nav.selectGeneral(tab)
+        switch tab {
+        case .home:
+            navigateFromMenu(to: .home)
+        case .finden:
+            navigateFromMenu(to: .find)
+        case .pruefen:
+            navigateFromMenu(to: .investigate)
+        case .akten:
+            navigateFromMenu(to: .overview)
+        case .mehr:
+            setMenuOpen(false)
+            showSettings = true
+        }
+    }
+
+    private func performIntentionalDisconnect(navigateHome: Bool) {
+        ui50IntentionalDisconnect = true
+        if telemetryRecorder.isRecording {
+            telemetryRecorder.stop()
+        }
+        ble.disconnect()
+        result = nil
+        session = nil
+        if AppFeatureFlags.ui50AdaptiveNavigation {
+            ui50Nav.intentionalDisconnect()
+            ui50IntentionalDisconnect = false
+        }
+        if navigateHome {
+            navigateFromMenu(to: .home)
+        }
+    }
+
+    private func syncUi50SessionFromBle(phase: BleClient.Phase) {
+        guard AppFeatureFlags.ui50AdaptiveNavigation else { return }
+        switch phase {
+        case .done:
+            guard ble.isConnectedToScooter else { return }
+            if ui50Nav.isVehicleChrome {
+                ui50Nav.markLive()
+            } else {
+                ui50Nav.enterVehicleMode(
+                    profile: profile,
+                    peripheralId: ble.lastConnectedDevice?.id,
+                    serialHint: currentScooterSerial
+                )
+            }
+            if !telemetryRecorder.isRecording {
+                telemetryRecorder.start()
+            }
+            if ble.liveTelemetry.hasAnyValue {
+                telemetryRecorder.ingest(ble.liveTelemetry)
+            }
+        case .idle, .failed, .scanning:
+            guard ui50Nav.isVehicleChrome else { return }
+            if ui50IntentionalDisconnect {
+                ui50IntentionalDisconnect = false
+                if telemetryRecorder.isRecording {
+                    telemetryRecorder.stop()
+                }
+                ui50Nav.intentionalDisconnect()
+            } else {
+                telemetryRecorder.markConnectionGap()
+                ui50Nav.handleUnexpectedDisconnect()
+            }
+        case .connecting, .detecting, .handshake, .waitingButton, .dumping:
+            break
+        }
+    }
+
+    /// P0-REG-1: Prüfbericht ohne BLE-Trennung aus dem Fahrzeugmodus.
+    private func openClassicResultFromVehicleMode() {
+        guard result != nil else {
+            openClassicInvestigateFromVehicleMode()
+            return
+        }
+        ui50Nav.openClassicShellWhileConnected()
+        screen = .result
+    }
+
+    private func openClassicInvestigateFromVehicleMode() {
+        ui50Nav.openClassicShellWhileConnected()
+        screen = .investigate
+    }
+
     private func navigateFromMenu(to target: AppScreen) {
         setMenuOpen(false)
         let apply = {
             switch target {
             case .investigate:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 screen = .investigate
             case .home:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    // Home while connected → resume Live host (session stays).
+                    ui50Nav.resumeVehicleHost(tab: .live)
+                    return
+                }
                 screen = .home
                 if ble.phase != .scanning, !isBusyPhase {
                     ble.startScan()
                 }
             case .overview:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 goToOverview()
             case .result:
                 guard result != nil else { return }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 screen = .result
             case .find:
                 if screen == .result { persistCurrentSession() }
                 // Finder nutzt Scan-only — aktive Diagnoseverbindung trennen.
                 if ble.isConnectedToScooter {
+                    ui50IntentionalDisconnect = true
+                    if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                        if telemetryRecorder.isRecording { telemetryRecorder.stop() }
+                        ui50Nav.intentionalDisconnect()
+                    }
                     ble.disconnect()
+                    ui50IntentionalDisconnect = false
                 }
                 findDestination = .hub
                 screen = .find
@@ -2350,7 +2539,13 @@ struct ContentView: View {
                 }
                 if screen == .result { persistCurrentSession() }
                 if ble.isConnectedToScooter {
+                    ui50IntentionalDisconnect = true
+                    if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                        if telemetryRecorder.isRecording { telemetryRecorder.stop() }
+                        ui50Nav.intentionalDisconnect()
+                    }
                     ble.disconnect()
+                    ui50IntentionalDisconnect = false
                 }
                 screen = .pedelec
                 if ble.phase != .scanning {

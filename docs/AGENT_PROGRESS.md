@@ -1,6 +1,32 @@
 # ScooterCheck – Agent Progress
 
-**Cycle 5–6:** 2026-11-23 Europe/Berlin — P0 VERIFIED · **P1 CI VERIFIED (350/0)** · FW Lab #104  
+## SC5-UVI Phase A (PM) — 2026-12-04 Europe/Berlin
+
+**Lock:** `SC5-UVI` · Branch `cursor/scootercheck-5-uvi-b100`  
+**Stack tip:** `cursor/shu-deep-readout-b100` @ `edbfc1be007fd281123086c2611dd2c1912b41b4`  
+**Deliverable:** `docs/SCOOTERCHECK_5_PHASE_A_AUDIT.md`
+
+### PM summary
+
+- Mapped open stack **#140 (MERGED)** + **#143–#150** (no #145). Tip CI: several **CANCELLED** check-runs = macOS runner not acquired — **not** proven XCTest failures; `#150` tip has **no SUCCESS**.
+- Inventoried modules: ContentView (~2472), BleClient, BleWriteGate, DiagnosticMap, ShuDeepReadout, Investigation, Integrity, FirmwareForensics, RadarMap, Auth/Admin, UniversalDiagnosis, Pedelec, Correlation.
+- **§32:** technical nav/models/capabilities YES; final visual redesign **WAITING** (`design/ui-5.0` APPROVED=0).
+- Sibling artifacts on branch: UI nav constraints, BLE audit, iOS feature inventory, forensic/firmware audit.
+- **Next P0:** re-verify CI on `#150` tip; then capability/session models (no invented SHU features, no merge/TF/deploy).
+
+### Agents invoked
+
+| Role | Mode | Output |
+|------|------|--------|
+| project-manager | parent | Phase A audit + queue lock |
+| ui-ux-designer | sibling | `SCOOTERCHECK_5_UI_NAV_CONSTRAINTS.md` / `design/ui-5.0` |
+| bluetooth-specialist | sibling | `SCOOTERCHECK_5_BLE_AUDIT.md` |
+| ios-developer | sibling | `SCOOTERCHECK_5_IOS_INVENTORY.md` |
+| forensic-expert | sibling | `SCOOTERCHECK_5_FORENSIC_FIRMWARE_AUDIT.md` |
+
+---
+
+**Cycle 5–6 (archive):** 2026-11-23 Europe/Berlin — P0 VERIFIED · **P1 CI VERIFIED (350/0)** · FW Lab #104  
 **Branch:** `cursor/multi-agent-system-b100` · PR https://github.com/basti9010/scootercheck/pull/103  
 **HEAD:** `a2c9329` (code) / docs tip may be newer · Green `45245015142`
 
@@ -125,3 +151,7 @@ Compile/assertion cascade → Attempt-Budget erschöpft → Cycle 5 FIX-1 → **
 
 ## Cycle 12
 Hetzner CD: deploy-hetzner.yml (workflow_dispatch + production env). No autonomous prod deploy.
+
+## SC5-UVI 2026-12-04T19:47Z
+- FactoryIntelligence + Analyse-Tab Stock-Hits
+- Abschlussbericht + Quality Gates

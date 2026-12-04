@@ -7,5 +7,8 @@ enum AppFeatureFlags {
     /// Wieder aktivieren: auf `true` setzen und TestFlight-Build erzeugen.
     /// (PLA akzeptiert — TestFlight-Rebuild angefordert.)
     static let pedelecAuslesenVisible = false
+
+    /// ScooterCheck 5.0 adaptive General↔Vehicle chrome (Theme scaffold; §32 no final redesign).
+    static let ui50AdaptiveNavigation = true
 }
 

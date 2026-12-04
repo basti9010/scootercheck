@@ -1,0 +1,111 @@
+import SwiftUI
+
+/// Host for vehicle-mode tabs + shared banners. Theme scaffold only (§32).
+struct VehicleChromeHost: View {
+    @ObservedObject var navigation: AppNavigationCoordinator
+    @ObservedObject var dashboardStore: DashboardConfigurationStore
+    @ObservedObject var expertStore: ExpertInspectorStore
+
+    let telemetry: LiveTelemetrySnapshot
+    let isLiveTelemetryActive: Bool
+    let reading: IntegrityReading
+    let result: IntegrityResult?
+    let profile: ScooterProfile
+    var onOpenResult: () -> Void = {}
+    var onOpenInvestigate: () -> Void = {}
+
+    @State private var detailsSegment: DetailsSegment = .battery
+
+    private enum DetailsSegment: String, CaseIterable, Identifiable {
+        case battery
+        case expert
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .battery: return "Batterie"
+            case .expert: return "Expert"
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if navigation.interruptState != .none {
+                ConnectionInterruptedBanner {
+                    navigation.offerReconnect()
+                }
+                .padding(.horizontal, Theme.Space.page)
+                .padding(.top, Theme.Space.sm)
+            }
+
+            Group {
+                switch navigation.vehicleTab {
+                case .live:
+                    VehicleLiveDashboardView(
+                        telemetry: telemetry,
+                        isLive: isLiveTelemetryActive && !navigation.valuesMarkedStale,
+                        isStale: navigation.valuesMarkedStale,
+                        configuration: dashboardStore.configuration
+                    )
+                case .geraet:
+                    VehicleIdentityView(
+                        profile: profile,
+                        reading: reading,
+                        serialHint: navigation.session.serialHint,
+                        isStale: navigation.valuesMarkedStale
+                    )
+                case .daten:
+                    VehicleDatenPlaceholderView(reading: reading)
+                case .analyse:
+                    VehicleAnalysePlaceholderView(
+                        result: result,
+                        reading: reading,
+                        profile: profile,
+                        onOpenResult: onOpenResult,
+                        onOpenInvestigate: onOpenInvestigate
+                    )
+                case .details:
+                    detailsStack
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            VehicleChromeTabBar(
+                selection: Binding(
+                    get: { navigation.vehicleTab },
+                    set: { navigation.selectVehicle($0) }
+                )
+            )
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .onAppear {
+            expertStore.rebuild(from: reading, profile: profile)
+        }
+        .onChange(of: reading.evidenceSha256) { _ in
+            expertStore.rebuild(from: reading, profile: profile)
+        }
+    }
+
+    @ViewBuilder
+    private var detailsStack: some View {
+        VStack(spacing: 0) {
+            Picker("Details", selection: $detailsSegment) {
+                ForEach(DetailsSegment.allCases) { segment in
+                    Text(segment.title).tag(segment)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, Theme.Space.page)
+            .padding(.vertical, Theme.Space.sm)
+
+            switch detailsSegment {
+            case .battery:
+                VehicleBatteryView(
+                    snapshot: BatteryIntelligenceSnapshot.from(reading: reading, profile: profile)
+                )
+            case .expert:
+                VehicleExpertInspectorView(store: expertStore)
+            }
+        }
+    }
+}

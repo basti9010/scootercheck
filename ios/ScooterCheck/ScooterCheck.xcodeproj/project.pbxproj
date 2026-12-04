@@ -7,6 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1000000000000000000C591 /* DiagnosticQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C591 /* DiagnosticQuality.swift */; };
+		A1000000000000000000C592 /* VehicleCapabilityRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */; };
+		A1000000000000000000C593 /* VehicleSessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C593 /* VehicleSessionState.swift */; };
+		A1000000000000000000C594 /* AppNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C594 /* AppNavigationCoordinator.swift */; };
+		A1000000000000000000C595 /* BatteryIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C595 /* BatteryIntelligence.swift */; };
+		A1000000000000000000C596 /* TelemetryRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C596 /* TelemetryRecorder.swift */; };
+		A1000000000000000000C597 /* DashboardConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C597 /* DashboardConfigurationStore.swift */; };
+		A1000000000000000000C598 /* ExpertInspectorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C598 /* ExpertInspectorStore.swift */; };
+		A1000000000000000000C599 /* AdaptiveTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C599 /* AdaptiveTabBar.swift */; };
+		A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A0 /* VehicleModeViews.swift */; };
+		A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A1 /* VehicleChromeHost.swift */; };
+		A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */; };
+		A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A3 /* FactoryIntelligence.swift */; };
 		A10000000000000000000001 /* ScooterCheckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* ScooterCheckApp.swift */; };
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ContentView.swift */; };
 		A10000000000000000000003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Theme.swift */; };
@@ -236,6 +249,19 @@
 
 /* Begin PBXFileReference section */
 		C10000000000000000000001 /* ScooterCheck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScooterCheck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000C591 /* DiagnosticQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticQuality.swift; sourceTree = "<group>"; };
+		B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCapabilityRegistry.swift; sourceTree = "<group>"; };
+		B1000000000000000000C593 /* VehicleSessionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleSessionState.swift; sourceTree = "<group>"; };
+		B1000000000000000000C594 /* AppNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationCoordinator.swift; sourceTree = "<group>"; };
+		B1000000000000000000C595 /* BatteryIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryIntelligence.swift; sourceTree = "<group>"; };
+		B1000000000000000000C596 /* TelemetryRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryRecorder.swift; sourceTree = "<group>"; };
+		B1000000000000000000C597 /* DashboardConfigurationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardConfigurationStore.swift; sourceTree = "<group>"; };
+		B1000000000000000000C598 /* ExpertInspectorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpertInspectorStore.swift; sourceTree = "<group>"; };
+		B1000000000000000000C599 /* AdaptiveTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveTabBar.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A0 /* VehicleModeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleModeViews.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A1 /* VehicleChromeHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleChromeHost.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheck5VehicleIntelligenceTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A3 /* FactoryIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FactoryIntelligence.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* ScooterCheckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheckApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -575,6 +601,7 @@
 				E10000000000000000000FA0 /* Investigation */,
 				E1000000000000000000000A /* Auslesen */,
 				E1000000000000000000000B /* History */,
+				E10000000000000000000C5VI /* VehicleIntelligence */,
 				E10000000000000000000006 /* Ninebot */,
 				E10000000000000000000007 /* Xiaomi */,
 			);
@@ -764,6 +791,7 @@
 				B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */,
 				B1000000000000000000C58A /* ShuDeepReadoutTests.swift */,
 				B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */,
+				B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */,
 				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
 				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
@@ -781,6 +809,25 @@
 				B10000000000000000000049 /* BLEWatchRadarTests.swift */,
 			);
 			path = ScooterCheckTests;
+			sourceTree = "<group>";
+		};
+		E10000000000000000000C5VI /* VehicleIntelligence */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000C591 /* DiagnosticQuality.swift */,
+				B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */,
+				B1000000000000000000C593 /* VehicleSessionState.swift */,
+				B1000000000000000000C594 /* AppNavigationCoordinator.swift */,
+				B1000000000000000000C595 /* BatteryIntelligence.swift */,
+				B1000000000000000000C596 /* TelemetryRecorder.swift */,
+				B1000000000000000000C597 /* DashboardConfigurationStore.swift */,
+				B1000000000000000000C598 /* ExpertInspectorStore.swift */,
+				B1000000000000000000C599 /* AdaptiveTabBar.swift */,
+				B1000000000000000000C5A0 /* VehicleModeViews.swift */,
+				B1000000000000000000C5A1 /* VehicleChromeHost.swift */,
+				B1000000000000000000C5A3 /* FactoryIntelligence.swift */,
+			);
+			path = VehicleIntelligence;
 			sourceTree = "<group>";
 		};
 		E10000000000000000000006 /* Ninebot */ = {
@@ -916,6 +963,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000C591 /* DiagnosticQuality.swift in Sources */,
+				A1000000000000000000C592 /* VehicleCapabilityRegistry.swift in Sources */,
+				A1000000000000000000C593 /* VehicleSessionState.swift in Sources */,
+				A1000000000000000000C594 /* AppNavigationCoordinator.swift in Sources */,
+				A1000000000000000000C595 /* BatteryIntelligence.swift in Sources */,
+				A1000000000000000000C596 /* TelemetryRecorder.swift in Sources */,
+				A1000000000000000000C597 /* DashboardConfigurationStore.swift in Sources */,
+				A1000000000000000000C598 /* ExpertInspectorStore.swift in Sources */,
+				A1000000000000000000C599 /* AdaptiveTabBar.swift in Sources */,
+				A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */,
+				A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */,
+				A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */,
 				A10000000000000000000001 /* ScooterCheckApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
 				A10000000000000000000003 /* Theme.swift in Sources */,
@@ -1121,6 +1180,7 @@
 				A1000000000000000000C57A /* Enc2PairingPasswordTests.swift in Sources */,
 				A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */,
 				A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */,
+				A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */,
 				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
 				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
