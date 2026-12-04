@@ -1,6 +1,7 @@
 import XCTest
 @testable import ScooterCheck
 
+@MainActor
 final class Enc2PairingPasswordTests: XCTestCase {
     private let testKeyPrefix = "ninebot_password_"
 
