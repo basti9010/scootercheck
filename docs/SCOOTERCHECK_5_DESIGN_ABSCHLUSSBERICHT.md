@@ -4,7 +4,8 @@
 **Rolle:** project-manager  
 **Worktree:** `/tmp/scootercheck-5-uvi`  
 **Branch:** `cursor/ui50-approved-design-b100`  
-**Bericht-HEAD (vor diesem Commit):** `55377c9198e8b2efac5d692c6121ffc5a7b960f6`
+**Bericht-HEAD:** `4b84325018860531e3cd42eabdc9160f66214b11`
+**PR:** [#152](https://github.com/basti9010/scootercheck/pull/152) (stacked on #151)
 
 ---
 
@@ -71,8 +72,8 @@ Source of truth: `design/ui-5.0/DESIGN_APPROVALS.md` + `DESIGN_MASTER_SPEC.md` (
 | Daten und Fahrten | **APPROVED** | Partial — shipped | Matte Daten hub chrome (scaffold content from #151) |
 | Analyse und Firmware-Labor | **APPROVED** | Partial — shipped | Matte Analyse chrome; forensics hub wiring from #151 |
 | Details | **APPROVED** | Partial — shipped | Matte Expert Inspector chrome |
-| Finden | **APPROVED** | Pending full pass | Hub exists from prior stack; dedicated UI 5.0 chrome pass not complete in this range |
-| Akten | **APPROVED** | Pending full pass | History/investigation surfaces not fully restyled in this range; imagery must stay generic |
+| Finden | **APPROVED** | Partial — shipped | `ScooterFindHubView` + related chrome (`9ef4a43`) |
+| Akten | **APPROVED** | Partial — shipped | History/Privacy chrome pass (`9ef4a43`); imagery stays generic |
 | Einstellungen und Administration | **APPROVED** | Partial — shipped | Grouped Settings + Admin matte pass (`SettingsView`, `AdminViews`) |
 | **Fahrzeugbilder** | **PENDING** | Forced generic | `vehicle-assets.json`: fallback PENDING; **25/25** motifs PENDING → display **`scooter_generic` only** |
 
@@ -178,3 +179,16 @@ From `design/ui-5.0/ACCEPTANCE.md`:
 APPROVED visual direction is ingested and partially applied on top of PR #151 (`7da08e8`). Batterie remains **IN_REVIEW**; vehicle images remain **PENDING**. All `ACCEPTANCE.md` boxes open.
 
 **NO merge. NO deploy. NO TestFlight.**
+
+
+---
+
+## 9. Visual evidence (this host)
+
+Linux Cloud Agent has **no iOS Simulator**. Evidence package:
+
+- Design references: `design/ui-5.0/screens/*.jpg` (also `/opt/cursor/artifacts/ui50-design-refs/`)
+- Token-faithful HTML mocks (not Simulator): `/opt/cursor/artifacts/ui50-screenshots/settings-chrome-mock.png`, `home-chrome-mock.png`
+- Side-by-side refs: `REF-settings-admin-final.jpg`, `REF-home-layout-reference.jpg`, `REF-vehicle-tabs-matte.jpg`
+
+**Owner must still run Simulator screenshots vs refs for ACCEPTANCE.** Codemagic Build & XCTest is the CI gate for Swift.
