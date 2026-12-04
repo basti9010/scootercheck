@@ -90,3 +90,7 @@ Write-Gate default-deny erhalten; keine Flash/Tune/Unlock-Pfade; Owner-Design-Wo
 2. Owner APPROVED Designs in `design/ui-5.0` → native SwiftUI Mapping
 3. Hardware-Vergleich SHU vs SC5 Dashboard/Battery
 4. Stack von unten mergen (#147→#150→#SC5) nach Freigabe
+
+## CI-Nachtrag
+
+**TRUE** — `Build & XCTest (iOS Simulator)` SUCCESS on `f018d97` (2026-12-04 21:26 Europe/Berlin).
