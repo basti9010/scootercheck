@@ -80,6 +80,33 @@ enum ScooterFamily: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// Herstellerlabel für Gruppierung (FAQ / Berichte) — nur aus Family-Code.
+    var manufacturer: String {
+        switch self {
+        case .xiaomiClassic, .xiaomiRecent:
+            return "Xiaomi"
+        case .gt3:
+            return "Segway"
+        case .zt3Pro, .maxG2, .maxG30, .maxG3, .ninebotF, .ninebotF3, .ninebotE, .ninebotD:
+            return "Ninebot"
+        }
+    }
+
+    /// Familien nach Hersteller, Reihenfolge = `allCases`.
+    static var groupedByManufacturer: [(manufacturer: String, families: [ScooterFamily])] {
+        var order: [String] = []
+        var buckets: [String: [ScooterFamily]] = [:]
+        for family in allCases {
+            let key = family.manufacturer
+            if buckets[key] == nil {
+                order.append(key)
+                buckets[key] = []
+            }
+            buckets[key, default: []].append(family)
+        }
+        return order.map { (manufacturer: $0, families: buckets[$0] ?? []) }
+    }
+
     /// Kurzer Hinweis zur Auslese-Tiefe in der UI.
     var supportNote: String {
         switch self {

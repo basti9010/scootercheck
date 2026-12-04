@@ -5,8 +5,9 @@ struct FAQView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var expandedIDs: Set<String> = []
-    /// Nur eine Hauptkategorie gleichzeitig (außer bei Suche: alle Treffer-Gruppen offen).
-    @State private var expandedCategoryID: String? = "verstehen"
+    /// Alle Kategorien standardmäßig eingeklappt (Design 01-home / ACCEPTANCE).
+    /// Bei Suche: Treffer-Gruppen offen.
+    @State private var expandedCategoryID: String? = nil
 
     private var isSearching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -61,9 +62,8 @@ struct FAQView: View {
                 withAnimation(.easeInOut(duration: 0.22)) {
                     if isSearching {
                         expandedIDs = []
-                    } else if expandedCategoryID == nil {
-                        expandedCategoryID = "verstehen"
                     }
+                    // Ohne Suche bleiben Kategorien bewusst eingeklappt (kein Auto-Open).
                 }
             }
         }

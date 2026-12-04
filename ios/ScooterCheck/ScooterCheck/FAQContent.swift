@@ -44,27 +44,27 @@ struct FAQCategory: Identifiable, Hashable, Sendable {
 
 /// Statische Wissensbasis — spiegelt den in der App implementierten Funktionsumfang wider.
 enum FAQCatalog {
-    private static let allCategories: [FAQCategory] = [
-        verstehen,
-        grundlagen,
-        finden,
-        pedelec,
-        tuning,
-        auslesen,
-        register,
-        bewertungen,
-        grenzen,
-        haeufige,
-    ]
-
     /// Sichtbare FAQ-Kategorien (Pedelec nur bei Feature-Flag).
+    /// „Fahrzeuge“ listet nur echte `ScooterFamily`/`ScooterProfile`-Einträge.
     static var categories: [FAQCategory] {
-        allCategories.filter { category in
-            if category.id == "pedelec" {
-                return AppFeatureFlags.pedelecAuslesenVisible
-            }
-            return true
+        var list: [FAQCategory] = [
+            verstehen,
+            fahrzeuge,
+            grundlagen,
+            finden,
+        ]
+        if AppFeatureFlags.pedelecAuslesenVisible {
+            list.append(pedelec)
         }
+        list.append(contentsOf: [
+            tuning,
+            auslesen,
+            register,
+            bewertungen,
+            grenzen,
+            haeufige,
+        ])
+        return list
     }
 
     /// Fold umlauts so queries like „Schriftgroesse“ match „Schriftgröße“.
@@ -113,9 +113,9 @@ private extension FAQCatalog {
                         "Bewerten",
                         "Dokumentieren (Prüfbericht als PDF und JSON)",
                     ]),
-                    .paragraph("Unterstützte Modellfamilien (Stand App): Ninebot Max G2/G30/G3 (MAX3), Segway SuperScooter GT3, ZT3 Pro, F2/F3 Pro, E-/D-Serie sowie Xiaomi Classic (M365/Pro 2/Essential/1S) und Xiaomi 3/4/5/6 (inkl. Mi-Home-ID xiaomi.scooter.6) — jeweils mit Marktprofilen (z. B. DE 20 km/h, EU 25 km/h, bei Max G3 zusätzlich US). Navee und SoFlow werden erkannt und über die universelle Diagnose geführt; ein freigegebener nativer Dump steht dort noch aus."),
+                    .paragraph("Welche Fahrzeugtypen nativ auslesbar sind und welchen Ausleseumfang sie haben, steht unter „Fahrzeuge → Unterstützte Fahrzeugtypen“ — nur Einträge aus dem App-Katalog, kein vollständiger Modellkatalog auf der Startseite."),
                 ],
-                keywords: ["diagnose", "bluetooth", "lesen", "pdf", "json", "ninebot", "xiaomi", "gt3", "navee", "soflow"]
+                keywords: ["diagnose", "bluetooth", "lesen", "pdf", "json", "ninebot", "xiaomi", "gt3", "fahrzeuge", "modell"]
             ),
             FAQItem(
                 id: "veraendert",
@@ -168,6 +168,66 @@ private extension FAQCatalog {
             ),
         ]
     )
+}
+
+// MARK: - 1b. Unterstützte Fahrzeugtypen (aus ScooterFamily / ScooterProfile)
+
+private extension FAQCatalog {
+    /// Code-getrieben: nur reale Family/Profile, gruppiert nach Hersteller, inkl. Auslesehinweisen.
+    static var fahrzeuge: FAQCategory {
+        FAQCategory(
+            id: "fahrzeuge",
+            title: "Fahrzeuge",
+            symbolName: "list.bullet.rectangle",
+            items: [
+                supportedVehicleTypesItem,
+            ]
+        )
+    }
+
+    static var supportedVehicleTypesItem: FAQItem {
+        var segments: [FAQSegment] = [
+            .paragraph(
+                "Nur Fahrzeugtypen aus dem in der App hinterlegten Katalog. Es werden keine Modelle erfunden. Andere BLE-Geräte können erkannt werden, ohne dass ein nativer Register-Dump freigegeben ist."
+            ),
+            .callout(
+                "Marktprofile (DE/EU/US) setzen Bewertungsschwellen. Der tatsächliche Ausleseumfang hängt von Protokoll, Firmware und Gerät ab."
+            ),
+        ]
+
+        for group in ScooterFamily.groupedByManufacturer {
+            segments.append(.paragraph(group.manufacturer))
+            var bullets: [String] = []
+            for family in group.families {
+                let profiles = ScooterProfile.profiles(in: family)
+                let profileLabels = profiles.map { profile in
+                    "\(profile.shortLabel) (\(Int(profile.ratedMaxKmh)) km/h)"
+                }
+                let models = profileLabels.isEmpty
+                    ? "keine Marktprofile"
+                    : profileLabels.joined(separator: " · ")
+                bullets.append(
+                    "\(family.title) — Profile: \(models). Auslese: \(family.readoutSummary). Hinweis: \(family.supportNote)"
+                )
+            }
+            segments.append(.bullets(bullets))
+        }
+
+        let familyKeywords = ScooterFamily.allCases.flatMap { family in
+            [family.title, family.manufacturer, family.rawValue]
+        }
+        let profileKeywords = ScooterProfile.allCases.map(\.shortLabel)
+
+        return FAQItem(
+            id: "fahrzeugtypen",
+            question: "Unterstützte Fahrzeugtypen",
+            segments: segments,
+            keywords: [
+                "fahrzeugtypen", "unterstützte", "modelle", "hersteller", "katalog",
+                "auslese", "ninebot", "segway", "xiaomi", "profil", "familie",
+            ] + familyKeywords + profileKeywords
+        )
+    }
 }
 
 // MARK: - 2. Grundlagen E-Scooter
