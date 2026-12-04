@@ -9,22 +9,22 @@ struct DeepStatusSnapshot: Codable, Hashable, Sendable {
     var shfwMarker: String?
     /// Antwort auf SHFW-Cmd 0x31 (ohne Payload-Interpretation).
     var shfwCommandResponded: Bool?
-    /// VCU CPU-ID (Reg 0xDA), Hex.
+    /// VCU/CTRL CPU-ID, Hex.
     var deviceUidHex: String?
-    /// MCU CPU-ID (Reg 0xC0), Hex — falls vorhanden.
+    /// MCU CPU-ID, Hex — falls vorhanden (x3-Boards).
     var mcuUidHex: String?
-    /// BLE AirLock `getConnectMode` (Cmd 0x6F / Idx 0x0D), roh.
+    /// BLE AirLock `getConnectMode` (Cmd 0x6F/0x6E), roh.
     var airLockConnectMode: UInt16?
-    /// BLE AirLock `rssiGet` (Cmd 0x6F / Idx 0x05), roh.
+    /// BLE AirLock `rssiGet`, roh.
     var airLockRssiRaw: Int16?
-    /// VCU `rPwd` (0x61) hat Daten geliefert → Code-Lock konfiguriert/antwortet.
+    /// Lock-/Pwd-Register hat Daten geliefert.
     var scooterLockRegisterPresent: Bool?
     var funBool: UInt16?
     var funBool2: UInt16?
     var funBool3: UInt16?
     var funBool4: UInt16?
     var encryptionFlag: UInt16?
-    /// BMS Zellen-mV (Reg 0xA0), soweit lesbar.
+    /// BMS Zellen-mV, soweit lesbar.
     var cellMillivolts: [Int]?
     var notes: [String] = []
 
@@ -50,7 +50,7 @@ struct DeepStatusSnapshot: Codable, Hashable, Sendable {
             lines.append("SHFW-Cmd 0x31: Antwort")
         }
         if let uid = deviceUidHex, !uid.isEmpty {
-            lines.append("VCU-UID: \(uid)")
+            lines.append("CTRL/VCU-UID: \(uid)")
         }
         if let uid = mcuUidHex, !uid.isEmpty {
             lines.append("MCU-UID: \(uid)")
@@ -62,10 +62,13 @@ struct DeepStatusSnapshot: Codable, Hashable, Sendable {
             lines.append("AirLock-RSSI-Roh: \(rssi)")
         }
         if scooterLockRegisterPresent == true {
-            lines.append("Scooter-Lock-Register (0x61): antwortet")
+            lines.append("Scooter-Lock-Register: antwortet")
         }
         if let flag = encryptionFlag {
             lines.append(String(format: "EncryptionFlag: 0x%04X", flag))
+        }
+        if let fun = funBool {
+            lines.append(String(format: "FunBool: 0x%04X", fun))
         }
         if let cells = cellMillivolts, !cells.isEmpty {
             let preview = cells.prefix(4).map(String.init).joined(separator: "/")
@@ -73,6 +76,109 @@ struct DeepStatusSnapshot: Codable, Hashable, Sendable {
         }
         lines.append(contentsOf: notes)
         return lines
+    }
+}
+
+/// Familien-spezifische Deep-Probe-Offsets (SHU / NootNooot).
+struct ShuDeepLayout: Sendable {
+    var ctrlBoard: Nb.Board
+    var bmsBoard: Nb.Board
+    var mcuUidBoard: Nb.Board?
+    var randRegister: UInt8
+    var cpuIdRegister: UInt8
+    var mcuCpuIdRegister: UInt8?
+    var pwdRegister: UInt8?
+    var funBoolRegister: UInt8?
+    var funBool2Register: UInt8?
+    var funBool3Register: UInt8?
+    var funBool4Register: UInt8?
+    var encryptionFlagRegister: UInt8?
+    var cellRegister: UInt8?
+    var cellReadLen: Int
+    /// AirLock BLE-Cmd (G3/x3: 0x6F, Max G2: 0x6E).
+    var airLockCmd: UInt8
+    var tryShfwCommand: Bool
+
+    static func forProfile(_ profile: ScooterProfile) -> ShuDeepLayout {
+        if profile.usesG3RegisterMap {
+            return ShuDeepLayout(
+                ctrlBoard: .vcuG3,
+                bmsBoard: .bmsG3,
+                mcuUidBoard: .mcuG3,
+                randRegister: 0xE4,
+                cpuIdRegister: 0xDA,
+                mcuCpuIdRegister: 0xC0,
+                pwdRegister: 0x61,
+                funBoolRegister: Nb.G3Register.funBool,
+                funBool2Register: Nb.G3Register.funBool2,
+                funBool3Register: Nb.G3Register.funBool3,
+                funBool4Register: 0x2F,
+                encryptionFlagRegister: Nb.G3Register.encryptionFlag,
+                cellRegister: 0xA0,
+                cellReadLen: 26,
+                airLockCmd: 0x6F,
+                tryShfwCommand: true
+            )
+        }
+        if profile.usesG2RegisterMap {
+            return ShuDeepLayout(
+                ctrlBoard: .mcu,
+                bmsBoard: .bms,
+                mcuUidBoard: nil,
+                randRegister: Nb.G2Register.randMarker,
+                cpuIdRegister: Nb.G2Register.cpuId,
+                mcuCpuIdRegister: nil,
+                pwdRegister: Nb.G2Register.blePwd,
+                funBoolRegister: Nb.G2Register.funBool,
+                funBool2Register: nil,
+                funBool3Register: nil,
+                funBool4Register: nil,
+                encryptionFlagRegister: Nb.G2Register.encryptionFlag,
+                cellRegister: Nb.G2Register.bmsCellVol,
+                cellReadLen: 20,
+                airLockCmd: Nb.G2Register.bleAirLockCmd,
+                tryShfwCommand: true
+            )
+        }
+        if profile.usesDRegisterMap {
+            return ShuDeepLayout(
+                ctrlBoard: .mcu,
+                bmsBoard: .bms,
+                mcuUidBoard: nil,
+                randRegister: Nb.DRegister.randMarker,
+                cpuIdRegister: Nb.DRegister.cpuId,
+                mcuCpuIdRegister: nil,
+                pwdRegister: nil,
+                funBoolRegister: Nb.DRegister.funBool,
+                funBool2Register: nil,
+                funBool3Register: nil,
+                funBool4Register: nil,
+                encryptionFlagRegister: nil,
+                cellRegister: Nb.G2Register.bmsCellVol,
+                cellReadLen: 20,
+                airLockCmd: Nb.G2Register.bleAirLockCmd,
+                tryShfwCommand: true
+            )
+        }
+        // Legacy Enc2 / Proto2-Fallback: CTRL + DIS-Offsets best-effort.
+        return ShuDeepLayout(
+            ctrlBoard: .mcu,
+            bmsBoard: .bms,
+            mcuUidBoard: nil,
+            randRegister: 0xE4,
+            cpuIdRegister: 0xDA,
+            mcuCpuIdRegister: nil,
+            pwdRegister: 0x1D,
+            funBoolRegister: 0x7D,
+            funBool2Register: nil,
+            funBool3Register: nil,
+            funBool4Register: nil,
+            encryptionFlagRegister: 0x91,
+            cellRegister: 0x40,
+            cellReadLen: 20,
+            airLockCmd: 0x6E,
+            tryShfwCommand: true
+        )
     }
 }
 
@@ -86,7 +192,7 @@ enum ShuDeepReadout {
     static let vcuEncryptionFlagRegister: UInt8 = 0xE8
     static let bmsCellVolRegister: UInt8 = 0xA0
 
-    /// BLE-Service-Cmd (AirLock/FindMy-Familie) laut Segway-Config.
+    /// BLE-Service-Cmd (AirLock/FindMy-Familie) laut Segway-Config (x3).
     static let bleServiceCmd: UInt8 = 0x6F
     static let bleGetConnectModeIndex: UInt8 = 0x0D
     static let bleRssiGetIndex: UInt8 = 0x05

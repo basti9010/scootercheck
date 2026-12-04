@@ -53,4 +53,50 @@ final class ShuDeepReadoutTests: XCTestCase {
         XCTAssertEqual(frame[5], 0x31)
         XCTAssertEqual(frame[6], 0x00)
     }
+
+    func testDeepLayoutG3VsG2VsD() {
+        let g3 = ShuDeepLayout.forProfile(.maxG3D)
+        XCTAssertEqual(g3.ctrlBoard, .vcuG3)
+        XCTAssertEqual(g3.airLockCmd, 0x6F)
+        XCTAssertEqual(g3.cellRegister, 0xA0)
+
+        let g2 = ShuDeepLayout.forProfile(.maxG2D)
+        XCTAssertEqual(g2.ctrlBoard, .mcu)
+        XCTAssertEqual(g2.airLockCmd, 0x6E)
+        XCTAssertEqual(g2.funBoolRegister, Nb.G2Register.funBool)
+        XCTAssertEqual(g2.encryptionFlagRegister, Nb.G2Register.encryptionFlag)
+        XCTAssertEqual(g2.cellRegister, Nb.G2Register.bmsCellVol)
+
+        let d = ShuDeepLayout.forProfile(.ninebotDD)
+        XCTAssertEqual(d.ctrlBoard, .mcu)
+        XCTAssertEqual(d.cpuIdRegister, Nb.DRegister.cpuId)
+        XCTAssertEqual(d.randRegister, Nb.DRegister.randMarker)
+    }
+
+    func testProto2FrameRoundTrip() {
+        let frame = Nb.Proto2.read(board: .dis, register: 0x26, length: 2)
+        XCTAssertEqual(frame[0], 0x5A)
+        XCTAssertEqual(frame[1], 0xA5)
+        let parsed = Nb.Proto2.parse(frame)
+        // Request frames target board as dst — parse expects response orientation,
+        // but checksum must validate.
+        XCTAssertGreaterThanOrEqual(frame.count, 9)
+        let body = frame.subdata(in: 2..<(frame.count - 2))
+        XCTAssertEqual(Nb.Proto2.checksum(of: body), frame.suffix(2))
+        _ = parsed
+    }
+
+    func testG2DiagnosticMapContainsCtrlSpeed() {
+        let specs = DiagnosticMap.fields(for: .maxG2D)
+        XCTAssertTrue(specs.contains(where: { $0.id == "g2_speed" }))
+        XCTAssertTrue(specs.contains(where: { $0.id == "g2_bms_cells" }))
+        let live = DiagnosticMap.liveTelemetryFields(for: .maxG2D)
+        XCTAssertTrue(live.contains(where: { $0.id == "g2_battery" }))
+    }
+
+    func testDDiagnosticMapContainsCtrlBattery() {
+        let specs = DiagnosticMap.fields(for: .ninebotDD)
+        XCTAssertTrue(specs.contains(where: { $0.id == "d_battery" }))
+        XCTAssertTrue(specs.contains(where: { $0.id == "d_speed" }))
+    }
 }

@@ -175,13 +175,21 @@ enum DiagnosticMap {
 
     static let fields: [Spec] = identityFields + limitFields + historyFields + firmwareFields + batteryFields + statusFields
 
-    /// Profilabhängige Registerliste — Max G3 / F3 / GT3 / ZT3 teilen die x3-VCU-Karte.
+    /// Profilabhängige Registerliste — G3/x3, Max G2, D-Serie oder Legacy.
     static func fields(for profile: ScooterProfile) -> [Spec] {
         if profile.usesG3RegisterMap {
             // Firmware früh: kurze BLE/VCU-Versionen vor langen Limit-/History-Blöcken.
             // g3LiveFields nur für Poll — Dump enthält dieselben Register bereits in Limit/History/Battery.
             return g3IdentityFields + g3FirmwareFields + g3LimitFields + g3HistoryFields
                 + g3BatteryFields + g3StatusFields
+        }
+        if profile.usesG2RegisterMap {
+            return g2IdentityFields + g2FirmwareFields + g2LimitFields + g2HistoryFields
+                + g2BatteryFields + g2StatusFields
+        }
+        if profile.usesDRegisterMap {
+            return dIdentityFields + dFirmwareFields + dLimitFields + dHistoryFields
+                + dBatteryFields + dStatusFields
         }
         return fields
     }
@@ -190,6 +198,12 @@ enum DiagnosticMap {
     static func liveTelemetryFields(for profile: ScooterProfile) -> [Spec] {
         if profile.usesG3RegisterMap {
             return g3LiveFields
+        }
+        if profile.usesG2RegisterMap {
+            return g2LiveFields
+        }
+        if profile.usesDRegisterMap {
+            return dLiveFields
         }
         return [
             Spec(id: "dis_speed", board: .dis, register: Nb.Register.currentSpeed, readLen: 2, category: .live),
@@ -292,6 +306,127 @@ enum DiagnosticMap {
         Spec(id: "vcu_g3_encflag", board: .vcuG3, register: Nb.G3Register.encryptionFlag, readLen: 2, category: .status),
     ]
 
+    // MARK: - Max G2 Enc2 (CTRL 0x20)
+
+    private static let g2IdentityFields: [Spec] = [
+        Spec(id: "ble_sn", board: .ble, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "mcu_sn", board: .mcu, register: Nb.G2Register.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "bms_sn", board: .bms, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "dis_sn", board: .dis, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+    ]
+
+    private static let g2FirmwareFields: [Spec] = [
+        Spec(id: "g2_ctrl_fw", board: .mcu, register: Nb.G2Register.ctrlVersion, readLen: 2, category: .firmware),
+        Spec(id: "g2_ble_fw", board: .mcu, register: Nb.G2Register.bleVersion, readLen: 2, category: .firmware),
+        Spec(id: "g2_bms_fw", board: .mcu, register: Nb.G2Register.bmsVersion, readLen: 2, category: .firmware),
+        Spec(id: "ble_fw", board: .ble, register: Nb.Register.bleVersion, readLen: 2, category: .firmware),
+    ]
+
+    private static let g2LimitFields: [Spec] = [
+        Spec(id: "g2_speed", board: .mcu, register: Nb.G2Register.currentSpeed, readLen: 2, category: .limit),
+        Spec(id: "g2_maxspd", board: .mcu, register: Nb.G2Register.maxSpeed, readLen: 2, category: .limit),
+        Spec(id: "g2_startspd", board: .mcu, register: Nb.G2Register.startSpeed, readLen: 2, category: .limit),
+        Spec(id: "g2_gear", board: .mcu, register: Nb.G2Register.gearMode, readLen: 2, category: .limit),
+        Spec(id: "dis_limit", board: .dis, register: Nb.Register.speedLimit, readLen: 2, category: .limit),
+    ]
+
+    private static let g2HistoryFields: [Spec] = [
+        Spec(id: "g2_odo", board: .mcu, register: Nb.G2Register.totalMileage, readLen: 4, category: .history),
+        Spec(id: "g2_remain", board: .mcu, register: Nb.G2Register.remainingMileage, readLen: 2, category: .history),
+        Spec(id: "g2_trip", board: .mcu, register: Nb.G2Register.singleRideMileage, readLen: 2, category: .history),
+        Spec(id: "g2_runtime", board: .mcu, register: Nb.G2Register.runningTime, readLen: 2, category: .history),
+        Spec(id: "g2_ridetime", board: .mcu, register: Nb.G2Register.onceRunningTime, readLen: 2, category: .history),
+        Spec(id: "g2_bodytemp", board: .mcu, register: Nb.G2Register.bodyTemp, readLen: 2, category: .history),
+        Spec(id: "dis_trip_max", board: .dis, register: Nb.Register.tripMaxSpeed, readLen: 2, category: .history),
+        Spec(id: "dis_odo", board: .dis, register: Nb.Register.odometer, readLen: 4, category: .history),
+    ]
+
+    private static let g2BatteryFields: [Spec] = [
+        Spec(id: "g2_battery", board: .mcu, register: Nb.G2Register.batteryPercent, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_voltage", board: .bms, register: Nb.G2Register.bmsVoltage, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_current", board: .bms, register: Nb.G2Register.bmsCurrent, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_temp", board: .bms, register: Nb.G2Register.bmsTemp, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_cycles", board: .bms, register: Nb.G2Register.bmsCycleCount, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_remain", board: .bms, register: Nb.G2Register.bmsRemainCapacity, readLen: 2, category: .battery),
+        Spec(id: "g2_bms_cells", board: .bms, register: Nb.G2Register.bmsCellVol, readLen: 20, category: .battery),
+    ]
+
+    private static let g2StatusFields: [Spec] = [
+        Spec(id: "g2_error", board: .mcu, register: Nb.G2Register.errorCode, readLen: 2, category: .status),
+        Spec(id: "g2_alarm", board: .mcu, register: Nb.G2Register.warnCode, readLen: 2, category: .status),
+        Spec(id: "g2_fun", board: .mcu, register: Nb.G2Register.funBool, readLen: 2, category: .status),
+        Spec(id: "g2_encflag", board: .mcu, register: Nb.G2Register.encryptionFlag, readLen: 2, category: .status),
+        Spec(id: "ble_lock", board: .ble, register: Nb.G2Register.bleLock, readLen: 2, category: .status),
+    ]
+
+    private static let g2LiveFields: [Spec] = [
+        Spec(id: "g2_speed", board: .mcu, register: Nb.G2Register.currentSpeed, readLen: 2, category: .live),
+        Spec(id: "g2_battery", board: .mcu, register: Nb.G2Register.batteryPercent, readLen: 2, category: .live),
+        Spec(id: "g2_bms_voltage", board: .bms, register: Nb.G2Register.bmsVoltage, readLen: 2, category: .live),
+        Spec(id: "g2_bms_current", board: .bms, register: Nb.G2Register.bmsCurrent, readLen: 2, category: .live),
+        Spec(id: "g2_bodytemp", board: .mcu, register: Nb.G2Register.bodyTemp, readLen: 2, category: .live),
+        Spec(id: "g2_bms_temp", board: .bms, register: Nb.G2Register.bmsTemp, readLen: 2, category: .live),
+        Spec(id: "g2_remain", board: .mcu, register: Nb.G2Register.remainingMileage, readLen: 2, category: .live),
+        Spec(id: "g2_trip", board: .mcu, register: Nb.G2Register.singleRideMileage, readLen: 2, category: .live),
+        Spec(id: "g2_runtime", board: .mcu, register: Nb.G2Register.runningTime, readLen: 2, category: .live),
+    ]
+
+    // MARK: - D-Serie Enc2 (CTRL 0x20)
+
+    private static let dIdentityFields: [Spec] = [
+        Spec(id: "ble_sn", board: .ble, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "mcu_sn", board: .mcu, register: Nb.DRegister.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "bms_sn", board: .bms, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+        Spec(id: "dis_sn", board: .dis, register: Nb.Register.serialNumber, readLen: 14, category: .identity),
+    ]
+
+    private static let dFirmwareFields: [Spec] = [
+        Spec(id: "d_ctrl_fw", board: .mcu, register: Nb.DRegister.ctrlVersion, readLen: 2, category: .firmware),
+        Spec(id: "ble_fw", board: .ble, register: Nb.Register.bleVersion, readLen: 2, category: .firmware),
+        Spec(id: "bms_fw", board: .bms, register: Nb.Register.disVersion, readLen: 2, category: .firmware),
+    ]
+
+    private static let dLimitFields: [Spec] = [
+        Spec(id: "d_speed", board: .mcu, register: Nb.DRegister.currentSpeed, readLen: 2, category: .limit),
+        Spec(id: "d_startspd", board: .mcu, register: Nb.DRegister.startSpeed, readLen: 2, category: .limit),
+        Spec(id: "dis_limit", board: .dis, register: Nb.Register.speedLimit, readLen: 2, category: .limit),
+        Spec(id: "mcu_max", board: .mcu, register: Nb.Register.mcuMaxSpeed, readLen: 2, category: .limit),
+    ]
+
+    private static let dHistoryFields: [Spec] = [
+        Spec(id: "d_odo", board: .mcu, register: Nb.DRegister.totalMileage, readLen: 4, category: .history),
+        Spec(id: "d_remain", board: .mcu, register: Nb.DRegister.remainingMileage, readLen: 2, category: .history),
+        Spec(id: "d_trip", board: .mcu, register: Nb.DRegister.singleMileage, readLen: 2, category: .history),
+        Spec(id: "d_runtime", board: .mcu, register: Nb.DRegister.runningTime, readLen: 2, category: .history),
+        Spec(id: "d_bodytemp", board: .mcu, register: Nb.DRegister.bodyTemp, readLen: 2, category: .history),
+        Spec(id: "dis_trip_max", board: .dis, register: Nb.Register.tripMaxSpeed, readLen: 2, category: .history),
+        Spec(id: "dis_odo", board: .dis, register: Nb.Register.odometer, readLen: 4, category: .history),
+    ]
+
+    private static let dBatteryFields: [Spec] = [
+        Spec(id: "d_battery", board: .mcu, register: Nb.DRegister.batteryPercent, readLen: 2, category: .battery),
+        Spec(id: "d_bms_voltage", board: .bms, register: Nb.DRegister.bmsVoltage, readLen: 2, category: .battery),
+        Spec(id: "d_bms_current", board: .bms, register: Nb.DRegister.bmsCurrent, readLen: 2, category: .battery),
+        Spec(id: "bms_cycles", board: .bms, register: Nb.Register.cycleCount, readLen: 2, category: .battery),
+    ]
+
+    private static let dStatusFields: [Spec] = [
+        Spec(id: "d_error", board: .mcu, register: Nb.DRegister.errorCode, readLen: 2, category: .status),
+        Spec(id: "d_alarm", board: .mcu, register: Nb.DRegister.warnCode, readLen: 2, category: .status),
+        Spec(id: "d_fun", board: .mcu, register: Nb.DRegister.funBool, readLen: 2, category: .status),
+    ]
+
+    private static let dLiveFields: [Spec] = [
+        Spec(id: "d_speed", board: .mcu, register: Nb.DRegister.currentSpeed, readLen: 2, category: .live),
+        Spec(id: "d_battery", board: .mcu, register: Nb.DRegister.batteryPercent, readLen: 2, category: .live),
+        Spec(id: "d_bms_voltage", board: .bms, register: Nb.DRegister.bmsVoltage, readLen: 2, category: .live),
+        Spec(id: "d_bms_current", board: .bms, register: Nb.DRegister.bmsCurrent, readLen: 2, category: .live),
+        Spec(id: "d_bodytemp", board: .mcu, register: Nb.DRegister.bodyTemp, readLen: 2, category: .live),
+        Spec(id: "d_remain", board: .mcu, register: Nb.DRegister.remainingMileage, readLen: 2, category: .live),
+        Spec(id: "d_trip", board: .mcu, register: Nb.DRegister.singleMileage, readLen: 2, category: .live),
+        Spec(id: "d_runtime", board: .mcu, register: Nb.DRegister.runningTime, readLen: 2, category: .live),
+    ]
+
     private static let limitFields: [Spec] = [
         Spec(id: "dis_limit", board: .dis, register: Nb.Register.speedLimit, readLen: 2, category: .limit),
         Spec(id: "dis_rated", board: .dis, register: Nb.Register.ratedSpeed, readLen: 2, category: .limit),
@@ -356,12 +491,28 @@ enum DiagnosticMap {
         case "dis_sn", "ble_sn", "vcu_sn", "mcu_sn", "bms_sn", "mcu_g3_sn", "vcu_g3_sn", "bms_g3_sn":
             return Nb.asciiString(data)
 
-        case "dis_limit", "mcu_max", "mcu_safe", "mcu_gear":
+        case "dis_limit", "mcu_max", "mcu_safe", "mcu_gear", "g2_maxspd":
             guard let raw = Nb.u16(data) else { return nil }
             let whole = RegisterScale.kmhWhole(raw)
             let scaled = RegisterScale.kmh(raw)
             let kmh = whole > 120 ? scaled : whole
             return Format.kmh.format(Optional(kmh))
+
+        case "g2_speed", "d_speed", "g2_startspd", "d_startspd":
+            guard let raw = Nb.u16(data) else { return nil }
+            if spec.id.hasSuffix("startspd") {
+                let kmh = raw <= 120 ? RegisterScale.kmhWhole(raw) : RegisterScale.kmh(raw)
+                return Format.kmh.format(Optional(kmh))
+            }
+            return Format.kmh.format(Optional(RegisterScale.kmh(raw)))
+
+        case "g2_gear":
+            guard let raw = Nb.u16(data) else { return nil }
+            return Format.num.format(Int(raw))
+
+        case "g2_fun", "g2_encflag", "d_fun", "ble_lock":
+            guard let raw = Nb.u16(data) else { return nil }
+            return Format.code.format("0x\(String(format: "%04X", raw))")
 
         case "vcu_g3_maxspd", "vcu_g3_edmax":
             guard let raw = Nb.u16(data),
@@ -403,7 +554,7 @@ enum DiagnosticMap {
             // Rohwert bleibt in der Registerliste; Anzeige nicht als gültige Tempo-Messung.
             return "Nicht zuverlässig interpretierbar (\(Nb.hex(data)))"
 
-        case "dis_range", "vcu_g3_range", "vcu_g3_remain":
+        case "dis_range", "vcu_g3_range", "vcu_g3_remain", "g2_remain", "d_remain":
             guard let raw = Nb.u16(data) else { return nil }
             // Remaining: oft 0.1 km; bei großen Werten Meter→km.
             let asTenths = RegisterScale.rangeKm(raw)
@@ -420,13 +571,13 @@ enum DiagnosticMap {
             }
             return "Nicht zuverlässig interpretierbar (\(Nb.hex(data)))"
 
-        case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo":
+        case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo", "g2_odo", "d_odo":
             return Format.km.format(plausibleOdometerKm(data))
 
         case "vcu_g3_odo":
             return Format.km.format(g3TotalOdometerKm(data))
 
-        case "dis_trip_km", "vcu_g3_trip_km":
+        case "dis_trip_km", "vcu_g3_trip_km", "g2_trip", "d_trip":
             guard let raw = Nb.u16(data) else { return nil }
             let trip = RegisterScale.tripKm(raw)
             let metres = Double(raw) / 1000.0
@@ -444,15 +595,16 @@ enum DiagnosticMap {
             }
             return Format.km.format(plausibleOdometerKm(data))
 
-        case "dis_trip_time", "vcu_g3_runtime_trip", "vcu_g3_ridetime_trip":
+        case "dis_trip_time", "vcu_g3_runtime_trip", "vcu_g3_ridetime_trip",
+             "g2_runtime", "g2_ridetime", "d_runtime":
             guard let raw = Nb.u16(data) else { return nil }
             return Format.minutes.format(Int(RegisterScale.minutesFromSeconds(raw).rounded()))
 
-        case "vcu_g3_bodytemp":
+        case "vcu_g3_bodytemp", "g2_bodytemp", "d_bodytemp":
             guard let raw = Nb.i16(data) else { return nil }
             return String(format: "%.1f °C", RegisterScale.celsius(raw))
 
-        case "bms_g3_current":
+        case "bms_g3_current", "g2_bms_current", "d_bms_current":
             guard let raw = Nb.i16(data) else { return nil }
             return String(format: "%.2f A", Double(raw) / 100.0)
 
@@ -462,7 +614,11 @@ enum DiagnosticMap {
             }
             return Nb.hex(data)
 
-        case "bms_g3_remain_cap", "bms_g3_maxpower", "bms_g3_timefull":
+        case "g2_bms_temp":
+            guard let raw = Nb.i16(data) else { return nil }
+            return String(format: "%.1f °C", RegisterScale.celsius(raw))
+
+        case "bms_g3_remain_cap", "bms_g3_maxpower", "bms_g3_timefull", "g2_bms_remain":
             guard let raw = Nb.u16(data) else { return nil }
             if spec.id == "bms_g3_maxpower" {
                 return String(format: "%d W", Int(raw))
@@ -472,8 +628,14 @@ enum DiagnosticMap {
             }
             return Format.num.format(Int(raw)) + " mAh"
 
+        case "g2_bms_cells":
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if cells.isEmpty { return Nb.hex(data) }
+            return cells.map(String.init).joined(separator: "/") + " mV"
+
         case "dis_fw", "dis_mcu_fw", "dis_ecu_fw", "ble_fw", "mcu_fw", "bms_fw", "vcu_fw",
-             "g3_ble_fw", "g3_vcu_fw", "g3_mcu_fw", "g3_mcu_fw_fb":
+             "g3_ble_fw", "g3_vcu_fw", "g3_mcu_fw", "g3_mcu_fw_fb",
+             "g2_ctrl_fw", "g2_ble_fw", "g2_bms_fw", "d_ctrl_fw":
             guard let raw = Nb.u16(data) else { return nil }
             return RegisterScale.firmware(raw)
 
@@ -484,15 +646,15 @@ enum DiagnosticMap {
         case "g3_vcu_fw4":
             return RegisterScale.firmwareBytes(data)
 
-        case "dis_battery", "bms_soc", "vcu_g3_battery", "bms_g3_soc":
+        case "dis_battery", "bms_soc", "vcu_g3_battery", "bms_g3_soc", "g2_battery", "d_battery":
             guard let raw = Nb.u16(data) else { return nil }
             return Format.num.format(Int(raw)) + " %"
 
-        case "bms_voltage", "bms_g3_voltage":
+        case "bms_voltage", "bms_g3_voltage", "g2_bms_voltage", "d_bms_voltage":
             guard let raw = Nb.u16(data) else { return nil }
             return String(format: "%.2f V", RegisterScale.volts(raw))
 
-        case "bms_cycles", "bms_remain", "bms_design", "bms_g3_cycles":
+        case "bms_cycles", "bms_remain", "bms_design", "bms_g3_cycles", "g2_bms_cycles":
             guard let raw = Nb.u16(data) else { return nil }
             return Format.num.format(Int(raw))
 
@@ -501,7 +663,7 @@ enum DiagnosticMap {
             return String(format: "%.0f W", Double(raw))
 
         case "dis_error", "dis_alarm", "vcu_g3_error", "vcu_g3_alarm", "mcu_g3_error",
-             "vcu_g3_flag_a":
+             "vcu_g3_flag_a", "g2_error", "g2_alarm", "d_error", "d_alarm":
             guard let raw = Nb.u16(data) else { return nil }
             return Format.code.format("0x\(String(format: "%04X", raw))")
 
@@ -547,15 +709,22 @@ enum DiagnosticMap {
                 reading.serialExpected = reading.serialExpected ?? sn
             }
         case "mcu_sn", "mcu_g3_sn":
-            reading.serialMcu = Nb.asciiString(data)
+            let sn = Nb.asciiString(data)
+            reading.serialMcu = sn
+            // Max G2 / D: CTRL-SN ist oft die Fahrzeug-SN.
+            if looksLikeVehicleSerial(sn) {
+                reading.serialDisplay = reading.serialDisplay ?? sn
+                reading.serialExpected = reading.serialExpected ?? sn
+            }
         case "bms_sn", "bms_g3_sn":
             reading.serialBms = Nb.asciiString(data)
 
-        case "dis_limit", "vcu_g3_limit", "mcu_g3_limit":
+        case "dis_limit", "vcu_g3_limit", "mcu_g3_limit", "g2_maxspd":
             if let raw = Nb.u16(data) {
                 let kmh = RegisterScale.kmhWhole(raw)
                 if kmh > 0 {
                     reading.speedLimitKmh = max(reading.speedLimitKmh ?? 0, kmh)
+                    reading.speedMaxKmh = max(reading.speedMaxKmh ?? 0, kmh)
                     // Persistentes Limit ≠ Session-Unlock-Flag (kein markSoftUnlock).
                 }
             }
@@ -602,7 +771,7 @@ enum DiagnosticMap {
             // Historischer Mittelwert — nicht als Peak/Limit übernehmen; Anzeige separat gefiltert.
             break
 
-        case "dis_speed", "vcu_g3_speed":
+        case "dis_speed", "vcu_g3_speed", "g2_speed", "d_speed":
             if let raw = Nb.u16(data),
                let kmh = RegisterScale.decodePlausibleKmhTenths(raw) {
                 reading.speedCurrentKmh = kmh
@@ -613,7 +782,7 @@ enum DiagnosticMap {
             }
             // Unplausible Werte (z. B. 1413 km/h) nicht als Peak übernehmen — Rohdaten bleiben in rawRegisters.
 
-        case "dis_range", "vcu_g3_range", "vcu_g3_remain":
+        case "dis_range", "vcu_g3_range", "vcu_g3_remain", "g2_remain", "d_remain":
             if let raw = Nb.u16(data) {
                 let tenths = RegisterScale.rangeKm(raw)
                 let metres = Double(raw) / 1000.0
@@ -629,7 +798,7 @@ enum DiagnosticMap {
                 }
             }
 
-        case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo":
+        case "dis_odo", "tft_odo", "mcu_g3_odo", "vcu_legacy_odo", "g2_odo", "d_odo":
             if let km = plausibleOdometerKm(data) {
                 // Keinen bereits korrekten G3-Gesamtwert mit einem winzigen Legacy-Fehldecode überschreiben.
                 if let existing = reading.odometerKm, existing >= 200, km < existing * 0.2 {
@@ -644,7 +813,7 @@ enum DiagnosticMap {
                 reading.odometerKm = km
             }
 
-        case "dis_trip_km", "vcu_g3_trip_km":
+        case "dis_trip_km", "vcu_g3_trip_km", "g2_trip", "d_trip":
             if let raw = Nb.u16(data) {
                 let trip = RegisterScale.tripKm(raw)
                 let metres = Double(raw) / 1000.0
@@ -697,13 +866,25 @@ enum DiagnosticMap {
                 reading.gearMax = max(reading.gearMax ?? 0, Int(raw))
             }
 
-        case "vcu_g3_bool", "vcu_g3_fun", "vcu_g3_fun2", "vcu_g3_fun3", "vcu_g3_encflag":
+        case "vcu_g3_bool", "vcu_g3_fun", "vcu_g3_fun2", "vcu_g3_fun3", "vcu_g3_encflag",
+             "g2_fun", "g2_encflag", "d_fun":
             // Rohflags für Panic-resistente Heuristik (Bitmuster modellabhängig).
             if let raw = Nb.u16(data), raw != 0 {
                 // Encryption-/Fun-Flags ≠ 0 allein kein belastbarer Hinweis — nur bei ungewöhnlichen Mustern.
-                if spec.id == "vcu_g3_encflag", raw == 0xFFFF || (raw & 0xFF00) == 0xFF00 {
+                if (spec.id == "vcu_g3_encflag" || spec.id == "g2_encflag"),
+                   raw == 0xFFFF || (raw & 0xFF00) == 0xFF00 {
                     reading.fwAppCustom = true
                 }
+            }
+
+        case "g2_gear":
+            if let raw = Nb.u16(data) {
+                reading.gearMode = Int(raw)
+            }
+
+        case "ble_lock":
+            if let raw = Nb.u16(data) {
+                reading.safeLockActive = raw != 0
             }
 
         case "mcu_safe", "vcu_g3_safe", "mcu_g3_safe":
@@ -718,7 +899,7 @@ enum DiagnosticMap {
                 reading.gearMax = max(reading.gearMax ?? 1, Int(raw))
             }
 
-        case "dis_fw":
+        case "dis_fw", "g2_ctrl_fw", "d_ctrl_fw":
             if let raw = Nb.u16(data) { reading.fwEsc = RegisterScale.firmware(raw) }
 
         case "dis_mcu_fw", "mcu_fw", "g3_mcu_fw":
@@ -737,10 +918,10 @@ enum DiagnosticMap {
         case "dis_ecu_fw":
             if let raw = Nb.u16(data) { reading.fwEsc = RegisterScale.firmware(raw) }
 
-        case "ble_fw", "g3_ble_fw":
+        case "ble_fw", "g3_ble_fw", "g2_ble_fw":
             if let raw = Nb.u16(data) { reading.fwBle = RegisterScale.firmware(raw) }
 
-        case "bms_fw":
+        case "bms_fw", "g2_bms_fw":
             if let raw = Nb.u16(data) { reading.fwBms = RegisterScale.firmware(raw) }
 
         case "g3_bms_fw":
@@ -762,27 +943,27 @@ enum DiagnosticMap {
                 }
             }
 
-        case "dis_error", "vcu_g3_error", "mcu_g3_error":
+        case "dis_error", "vcu_g3_error", "mcu_g3_error", "g2_error", "d_error":
             if let raw = Nb.u16(data) {
                 reading.errorCode = String(format: "0x%04X", raw)
                 reading.errorActive = raw != 0
             }
 
-        case "dis_alarm", "vcu_g3_alarm":
+        case "dis_alarm", "vcu_g3_alarm", "g2_alarm", "d_alarm":
             if let raw = Nb.u16(data) {
                 reading.alarmCode = String(format: "0x%04X", raw)
             }
 
-        case "dis_battery", "vcu_g3_battery":
+        case "dis_battery", "vcu_g3_battery", "g2_battery", "d_battery":
             if let raw = Nb.u16(data) { reading.batteryPercent = Int(raw) }
 
-        case "bms_voltage", "bms_g3_voltage":
+        case "bms_voltage", "bms_g3_voltage", "g2_bms_voltage", "d_bms_voltage":
             if let raw = Nb.u16(data) {
                 reading.batteryVoltage = RegisterScale.volts(raw)
                 refreshComputedPower(into: &reading)
             }
 
-        case "bms_g3_current":
+        case "bms_g3_current", "g2_bms_current", "d_bms_current":
             if let raw = Nb.i16(data) {
                 reading.batteryCurrent = Double(raw) / 100.0
                 refreshComputedPower(into: &reading)
@@ -791,6 +972,28 @@ enum DiagnosticMap {
         case "bms_g3_temp":
             if let t = decodeBmsTempC(data) {
                 reading.batteryTempC = t
+            }
+
+        case "g2_bms_temp":
+            if let raw = Nb.i16(data) {
+                reading.batteryTempC = RegisterScale.celsius(raw)
+            }
+
+        case "g2_bodytemp", "d_bodytemp":
+            if let raw = Nb.i16(data) {
+                reading.mcuTempC = RegisterScale.celsius(raw)
+            }
+
+        case "g2_runtime", "g2_ridetime", "d_runtime":
+            if let raw = Nb.u16(data) {
+                reading.rideTimeMinutes = Int(RegisterScale.minutesFromSeconds(raw).rounded())
+            }
+
+        case "g2_bms_cells":
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if !cells.isEmpty {
+                if reading.deepStatus == nil { reading.deepStatus = DeepStatusSnapshot() }
+                reading.deepStatus?.cellMillivolts = cells
             }
 
         case "bms_g3_maxpower":
@@ -809,7 +1012,7 @@ enum DiagnosticMap {
                 reading.rideTimeMinutes = max(reading.rideTimeMinutes ?? 0, minutes)
             }
 
-        case "bms_cycles", "bms_g3_cycles":
+        case "bms_cycles", "bms_g3_cycles", "g2_bms_cycles":
             if let raw = Nb.u16(data) { reading.chargeCycles = Int(raw) }
 
         case "bms_soc", "bms_g3_soc":
