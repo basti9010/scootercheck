@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Theme-token tab bar scaffold — no final 5.0 visual redesign (§32 WAITING).
+/// UI 5.0 adaptive tab bar — Theme.meta (~11 medium), accent when selected, matte card, no glow/neon.
 struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawRepresentable, Tab.RawValue == String {
     let tabs: [Tab]
     @Binding var selection: Tab
@@ -10,31 +10,33 @@ struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawReprese
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
+                let selected = selection.id == tab.id
                 Button {
                     selection = tab
                 } label: {
                     VStack(spacing: Theme.Space.xs) {
                         Image(systemName: systemImage(tab))
-                            .font(.system(size: Theme.Icon.nav, weight: .semibold))
+                            .font(.system(size: Theme.Icon.nav, weight: selected ? .semibold : .regular))
                         Text(title(tab))
                             .font(Theme.meta)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(selection.id == tab.id ? Theme.accent : Theme.textSecondary)
+                    .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Space.sm)
+                    .frame(minHeight: Theme.Control.buttonMinHeight)
+                    .padding(.vertical, Theme.Space.xs)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(title(tab))
-                .accessibilityAddTraits(selection.id == tab.id ? .isSelected : [])
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(.horizontal, Theme.Space.sm)
         .padding(.top, Theme.Space.xs)
         .padding(.bottom, Theme.Space.sm)
-        .background(Theme.card.opacity(0.96))
+        .background(Theme.card)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(Theme.line)
@@ -44,7 +46,8 @@ struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawReprese
 }
 
 struct DesignPendingBanner: View {
-    var message: String = "Design 5.0 ausstehend — technisches Scaffold mit Theme-Tokens"
+    /// Prefer not showing on APPROVED surfaces; keep for IN_REVIEW / DRAFT only.
+    var message: String = "Design noch nicht freigegeben — Theme-Tokens aktiv"
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Space.sm) {

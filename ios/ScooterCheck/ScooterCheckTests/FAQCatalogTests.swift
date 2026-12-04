@@ -5,11 +5,11 @@ final class FAQCatalogTests: XCTestCase {
     func testRequiredCategoriesPresent() {
         let ids = Set(FAQCatalog.categories.map(\.id))
         var needed = [
-            "verstehen", "grundlagen", "finden", "tuning", "auslesen",
+            "verstehen", "fahrzeuge", "grundlagen", "finden", "tuning", "auslesen",
             "register", "bewertungen", "grenzen", "haeufige",
         ]
         if AppFeatureFlags.pedelecAuslesenVisible {
-            needed.insert("pedelec", at: 3)
+            needed.insert("pedelec", at: 4)
         } else {
             XCTAssertFalse(ids.contains("pedelec"))
         }
@@ -17,10 +17,14 @@ final class FAQCatalogTests: XCTestCase {
             XCTAssertTrue(ids.contains(id), "missing category \(id)")
         }
         let order = FAQCatalog.categories.map(\.id)
-        guard let grundlagen = order.firstIndex(of: "grundlagen"),
+        guard let verstehen = order.firstIndex(of: "verstehen"),
+              let fahrzeuge = order.firstIndex(of: "fahrzeuge"),
+              let grundlagen = order.firstIndex(of: "grundlagen"),
               let finden = order.firstIndex(of: "finden") else {
-            return XCTFail("grundlagen/finden missing")
+            return XCTFail("verstehen/fahrzeuge/grundlagen/finden missing")
         }
+        XCTAssertEqual(fahrzeuge, verstehen + 1)
+        XCTAssertEqual(grundlagen, fahrzeuge + 1)
         XCTAssertEqual(finden, grundlagen + 1)
         if AppFeatureFlags.pedelecAuslesenVisible {
             guard let pedelec = order.firstIndex(of: "pedelec") else {
@@ -28,6 +32,52 @@ final class FAQCatalogTests: XCTestCase {
             }
             XCTAssertEqual(pedelec, finden + 1)
         }
+    }
+
+    func testSupportedVehicleTypesFromRealCatalog() {
+        let fahrzeuge = FAQCatalog.categories.first { $0.id == "fahrzeuge" }
+        XCTAssertEqual(fahrzeuge?.title, "Fahrzeuge")
+        XCTAssertEqual(fahrzeuge?.symbolName, "list.bullet.rectangle")
+        let item = fahrzeuge?.items.first { $0.id == "fahrzeugtypen" }
+        XCTAssertEqual(item?.question, "Unterstützte Fahrzeugtypen")
+        XCTAssertNotNil(item)
+        guard let item else { return }
+
+        let text = item.searchableText
+        // Every real family title must appear; no invented catalog filler.
+        for family in ScooterFamily.allCases {
+            XCTAssertTrue(text.contains(FAQCatalog.normalizeSearch(family.title)), "missing \(family.title)")
+            XCTAssertTrue(text.contains(FAQCatalog.normalizeSearch(family.manufacturer)), "missing \(family.manufacturer)")
+            XCTAssertTrue(text.contains(FAQCatalog.normalizeSearch(family.readoutSummary)), "missing readout for \(family.rawValue)")
+            XCTAssertTrue(text.contains(FAQCatalog.normalizeSearch(family.supportNote)), "missing supportNote for \(family.rawValue)")
+            for profile in ScooterProfile.profiles(in: family) {
+                XCTAssertTrue(
+                    text.contains(FAQCatalog.normalizeSearch(profile.shortLabel)),
+                    "missing profile \(profile.rawValue)"
+                )
+            }
+        }
+        XCTAssertFalse(text.contains("navee"))
+        XCTAssertFalse(text.contains("soflow"))
+        XCTAssertFalse(text.contains("electric scooter 5"))
+
+        for query in ["Unterstützte Fahrzeugtypen", "Ninebot", "Xiaomi", "Max G3", "ZT3"] {
+            let hits = FAQCatalog.filtered(query: query)
+            XCTAssertTrue(
+                hits.contains(where: { $0.id == "fahrzeuge" }),
+                "fahrzeuge missing for \(query)"
+            )
+        }
+    }
+
+    func testManufacturerGroupingCoversAllFamilies() {
+        let grouped = ScooterFamily.groupedByManufacturer
+        let flat = grouped.flatMap(\.families)
+        XCTAssertEqual(Set(flat.map(\.rawValue)), Set(ScooterFamily.allCases.map(\.rawValue)))
+        XCTAssertEqual(flat.count, ScooterFamily.allCases.count)
+        XCTAssertTrue(grouped.map(\.manufacturer).contains("Ninebot"))
+        XCTAssertTrue(grouped.map(\.manufacturer).contains("Xiaomi"))
+        XCTAssertTrue(grouped.map(\.manufacturer).contains("Segway"))
     }
 
     func testPedelecSearchHits() {

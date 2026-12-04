@@ -1,42 +1,25 @@
-# ScooterCheck 5.0 — Design Master Spec
+# ScooterCheck – freigegebene Designspezifikation
 
-**Status:** DRAFT — awaiting owner APPROVED designs  
-**Rule:** Do **not** invent final UI layouts in this scaffold. Implementation follows only modules marked APPROVED in `DESIGN_APPROVALS.md`.  
-**Token source of truth:** `ios/ScooterCheck/ScooterCheck/Theme.swift` (see `design-tokens.json` mirror).  
-**Prior design docs:** `docs/SCOOTERCHECK_DESIGN_SYSTEM_SPECIFICATION.md`, `docs/DESIGN_BRIEF_SCOOTERCHECK.md`.
+Stand 04.12.2026 · Basis PR #151, 7da08e8f2cf6df16e836f256f7252d839a53b8f7.
+Freigabe der visuellen Richtung aus dem Chat; keine technische Abnahme. Keine Versionsnummer im sichtbaren Logo. Die jüngste Referenz Einstellungen/Administration hat Vorrang vor allen älteren Mockups. Die Spezifikationen und Tokens haben Vorrang vor Bildfehlern. Alle Mockup-Daten sind fiktiv, keine Aussage über reale Fahrzeuge oder unterstützte Modelle.
 
-## Intent
+## Umsetzung
+Native SwiftUI, bestehende Theme-/Designkomponenten erweitern, keine zweite Designbibliothek. Ein zentraler Header, gemeinsame Listen-/Kartenkomponenten, einheitliche Tab-Bar. Keine großen Titelicons, keine leuchtenden Ränder, Verläufe oder Unterbodenbeleuchtung. SF Pro mit Dynamic Type; 44 pt Mindestbedienfläche, lange Texte umbrechen, Safe Areas einhalten. Maximal zwei reguläre Messwertkarten nebeneinander; bei großer Schrift einspaltig. Keine nicht freigegebenen Layoutänderungen.
 
-ScooterCheck 5.0 keeps a **forensic / diagnostic** product voice: one composition, brand-first, restrained motion, no consumer-dashboard clutter in the first viewport of diagnostic flows. Competitor apps (SHU, Scootbatt, DarknessBot) set feature *expectations*; they do not dictate ScooterCheck chrome.
+## Modulübersicht
+- [Designsystem](00-design-system/specification.md) — APPROVED
+- [Startseite und FAQ](01-home/specification.md) — APPROVED
+- [Navigation](02-navigation/specification.md) — APPROVED
+- [Live](03-live-dashboard/specification.md) — APPROVED
+- [Gerät](04-device/specification.md) — APPROVED
+- [Batterie](05-battery/specification.md) — IN_REVIEW
+- [Daten und Fahrten](06-telemetry/specification.md) — APPROVED
+- [Analyse und Firmware-Labor](07-forensics/specification.md) — APPROVED
+- [Details](08-expert/specification.md) — APPROVED
+- [Finden](09-discovery/specification.md) — APPROVED
+- [Akten](10-history/specification.md) — APPROVED
+- [Einstellungen und Administration](11-settings/specification.md) — APPROVED
 
-## Modules (00–11)
+## Grenzen
+Bestehende technische Funktionen und sichere Read-only-Architektur erhalten. Keine Schutzumgehung, Fahrzeugmanipulation, unbefugte Datenerfassung oder freie Schreiboperationen. Keine neue Modellunterstützung aus Mockups ableiten. Keine Merge-, Deploy- oder TestFlight-Freigabe. Fehlende Fahrzeugbilder sind ausdrücklich ausstehend; vorhandenes generisches Fallback nutzen. Siehe vehicle-assets.json, screens/README.md und ACCEPTANCE.md.
 
-| Dir | Module | Purpose (spec only) |
-| --- | --- | --- |
-| `00-design-system` | Design system | Tokens, principles, approval gates |
-| `01-home` | Home / landing | Entry composition |
-| `02-navigation` | Navigation chrome | Drawer, tabs, transitions |
-| `03-live-dashboard` | Live telemetry | Optional live strip — not SHU tile clone |
-| `04-device` | Device / identity | SN, boards, recognition |
-| `05-battery` | Battery | Pack metrics; future cells/health |
-| `06-telemetry` | Telemetry dump | Register / history presentation |
-| `07-forensics` | Forensics | Dual-source, integrity, PDF |
-| `08-expert` | Expert / raw | Raw registers, deep flags |
-| `09-discovery` | Discovery | BLE scan, universal diagnosis |
-| `10-history` | History | Investigations / Prüfungen |
-| `11-settings` | Settings / admin | App settings, diagnostics |
-
-Each module contains `specification.md` with status **DRAFT**.
-
-## Non-goals for this scaffold
-
-- Pixel layouts, mock markup, or invented component trees presented as final  
-- Purple-gradient / cream-serif / broadsheet AI-default looks  
-- Parity cloning of SHU / Scootbatt dashboards  
-- Implementing UI before APPROVED  
-
-## Approval workflow
-
-1. Owner reviews module `specification.md`.  
-2. Owner sets row in `DESIGN_APPROVALS.md` to `APPROVED` (or `REJECTED` / `REVISE`).  
-3. Only then may implementation PRs cite the module.

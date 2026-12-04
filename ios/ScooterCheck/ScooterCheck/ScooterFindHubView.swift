@@ -76,14 +76,12 @@ struct ScooterFindHubView: View {
 
     private var hubContent: some View {
         ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.section) {
-                VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "E-Scooter finden")
-                    Text("Wähle eine Such- oder Analysefunktion")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            VStack(alignment: .leading, spacing: Theme.Space.section) {
+                // UI 5.0 APPROVED: 18 pt ScootPageHeader — no large title icon, matte cards below.
+                ScootPageHeader(
+                    title: "E-Scooter finden",
+                    subtitle: "Wähle eine Such- oder Analysefunktion"
+                )
 
                 VStack(spacing: Theme.Space.listGap) {
                     ScootFunctionCard(

@@ -1,5 +1,9 @@
 import SwiftUI
 
+/// Live / Gerät / Daten / Analyse / Details — matte UI 5.0 chrome (vehicle-tabs-matte).
+/// APPROVED surfaces: no DesignPendingBanner. Battery remains IN_REVIEW (caption only).
+/// Honesty: missing values render as "—", never fabricated 0.
+
 struct VehicleLiveDashboardView: View {
     let telemetry: LiveTelemetrySnapshot
     let isLive: Bool
@@ -9,12 +13,14 @@ struct VehicleLiveDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                DesignPendingBanner()
+                ScootPageHeader(title: "Live", subtitle: isLive ? "Live-Telemetrie" : "Keine aktive Live-Session")
+
                 if isStale {
                     Text("Telemetrie veraltet")
                         .font(Theme.caption)
                         .foregroundStyle(Theme.warn)
                 }
+
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     spacing: Theme.Space.md
@@ -23,6 +29,7 @@ struct VehicleLiveDashboardView: View {
                         liveCard(card)
                     }
                 }
+
                 if !isLive && !telemetry.hasAnyValue {
                     ScootEmptyStateCard(
                         title: "Keine Livedaten",
@@ -32,6 +39,7 @@ struct VehicleLiveDashboardView: View {
             }
             .scootPagePadding()
             .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
     }
@@ -68,15 +76,21 @@ struct VehicleLiveDashboardView: View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Text(title)
                 .font(Theme.caption)
-                .foregroundStyle(Theme.textMuted)
+                .foregroundStyle(Theme.textSecondary)
             Text(value ?? "—")
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.lg)
-        .background(Theme.surfaceSecondary)
+        .padding(Theme.Space.cardPadding)
+        .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
     }
 }
 
@@ -86,7 +100,12 @@ struct VehicleBatteryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                DesignPendingBanner(message: "Batterie-UI: Theme-Scaffold — finales Design WAITING")
+                ScootPageHeader(title: "Batterie", subtitle: "Pack- und Zelldaten")
+                // Batterie module is IN_REVIEW — small caption only (no DesignPendingBanner).
+                Text("IN_REVIEW — Design noch nicht freigegeben")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
+
                 metric("SoC", snapshot.stateOfChargePercent)
                 metric("Spannung", snapshot.packVoltageV)
                 metric("Strom", snapshot.packCurrentA)
@@ -102,6 +121,7 @@ struct VehicleBatteryView: View {
             }
             .scootPagePadding()
             .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
     }
@@ -135,7 +155,7 @@ struct VehicleBatteryView: View {
     private func metric<T: Hashable & Sendable>(_ title: String, _ value: DiagnosticValue<T>) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Theme.caption).foregroundStyle(Theme.textMuted)
+                Text(title).font(Theme.caption).foregroundStyle(Theme.textSecondary)
                 Text(value.displayText).font(Theme.body).foregroundStyle(Theme.textPrimary)
             }
             Spacer()
@@ -143,9 +163,13 @@ struct VehicleBatteryView: View {
                 .font(Theme.meta)
                 .foregroundStyle(Theme.textSecondary)
         }
-        .padding(Theme.Space.md)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .padding(Theme.Space.cardPadding)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
     }
 }
 
@@ -158,7 +182,8 @@ struct VehicleIdentityView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                DesignPendingBanner()
+                ScootPageHeader(title: "Gerät", subtitle: "Identität und Firmware")
+
                 HStack(alignment: .center, spacing: Theme.Space.lg) {
                     ScooterModelThumbnail(
                         assetName: ScooterThumbnailAsset.name(for: profile),
@@ -180,27 +205,50 @@ struct VehicleIdentityView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                identityRow("VCU", reading.serialVcu)
-                identityRow("BLE", reading.serialBle)
-                identityRow("BMS", reading.serialBms)
-                identityRow("FW VCU", reading.fwVcu)
-                identityRow("FW BLE", reading.fwBle)
+                .padding(Theme.Space.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                        .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                )
+
+                ScootGroupedListCard(sectionTitle: "Serien & Firmware") {
+                    identityRow("VCU", reading.serialVcu)
+                    ScootGroupedRowDivider()
+                    identityRow("BLE", reading.serialBle)
+                    ScootGroupedRowDivider()
+                    identityRow("BMS", reading.serialBms)
+                    ScootGroupedRowDivider()
+                    identityRow("FW VCU", reading.fwVcu)
+                    ScootGroupedRowDivider()
+                    identityRow("FW BLE", reading.fwBle)
+                }
+
+                Text(FactoryIntelligence.versionIsNotStockProof)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .scootPagePadding()
             .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
     }
 
     private func identityRow(_ title: String, _ value: String?) -> some View {
         HStack {
-            Text(title).font(Theme.caption).foregroundStyle(Theme.textMuted)
+            Text(title).font(Theme.caption).foregroundStyle(Theme.textSecondary)
             Spacer()
             Text(value?.isEmpty == false ? value! : "—")
                 .font(Theme.body)
                 .foregroundStyle(Theme.textPrimary)
         }
-        .padding(.vertical, Theme.Space.xs)
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, 11)
+        .frame(minHeight: Theme.Control.buttonMinHeight)
     }
 }
 
@@ -209,13 +257,24 @@ struct VehicleExpertInspectorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DesignPendingBanner(message: "Expert Inspector — read-only Parameter, Design WAITING")
-                .padding(.horizontal, Theme.Space.page)
-                .padding(.top, Theme.Space.sm)
-            TextField("Suchen", text: $store.query)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal, Theme.Space.page)
-                .padding(.vertical, Theme.Space.sm)
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                ScootPageHeader(title: "Details", subtitle: "Read-only Parameter")
+                TextField("Suchen", text: $store.query)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, Theme.Space.md)
+                    .padding(.vertical, 8)
+                    .background(Theme.card)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                            .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                    )
+            }
+            .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.sm)
+
             List(store.filtered) { param in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(param.title)
@@ -245,19 +304,34 @@ struct VehicleDatenPlaceholderView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                DesignPendingBanner()
-                Text("Roh-/Messdaten")
-                    .font(Theme.sectionTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Text("\(reading.rawRegisters.count) Rohregister · Boards: \(reading.liveBoards.joined(separator: ", ").ifEmpty("—"))")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.textSecondary)
+                ScootPageHeader(title: "Daten", subtitle: "Roh- und Messdaten")
+
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    Text("Roh-/Messdaten")
+                        .font(Theme.sectionTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("\(reading.rawRegisters.count) Rohregister · Boards: \(reading.liveBoards.joined(separator: ", ").ifEmpty("—"))")
+                        .font(Theme.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(Theme.Space.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                        .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                )
+
                 ScootEmptyStateCard(
                     title: "Daten-Ansicht",
                     message: "Fact-Gruppen und Registerlisten bleiben im bestehenden Ergebnis-Flow; dieses Tab ist ein technisches Scaffold."
                 )
             }
             .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
     }
@@ -273,82 +347,98 @@ struct VehicleAnalysePlaceholderView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                DesignPendingBanner()
+                ScootPageHeader(title: "Analyse", subtitle: "Prüfung und Factory Intelligence")
+
                 if let result {
-                    Text(result.verdict.label)
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("Score \(result.score) · \(result.findings.count) Befunde")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                        Text(result.verdict.label)
+                            .font(Theme.sectionTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Score \(result.score) · \(result.findings.count) Befunde")
+                            .font(Theme.secondary)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .padding(Theme.Space.cardPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                            .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                    )
                 } else {
                     ScootEmptyStateCard(
                         title: "Noch keine Analyse",
                         message: "Nach dem Auslesen erscheint das Urteil im bestehenden Ergebnis-Flow."
                     )
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    Text("Bestehende Prüfung")
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.textTitle)
-                    Text("Öffnet Untersuchung/Ergebnis ohne die BLE-Verbindung zu trennen.")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(action: onOpenResult) {
-                        Label(
-                            result == nil ? "Zur Prüfung (Hub)" : "Prüfbericht öffnen",
-                            systemImage: "doc.text.magnifyingglass"
-                        )
-                        .font(Theme.buttonSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Theme.Space.lg)
-                        .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityHint("Bleibt verbunden")
-                    Button(action: onOpenInvestigate) {
-                        Label("Untersuchungs-Hub", systemImage: "magnifyingglass.circle")
-                            .font(Theme.buttonSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(Theme.Space.lg)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.textPrimary)
+
+                ScootGroupedListCard(sectionTitle: "Bestehende Prüfung") {
+                    ScootNavRow(
+                        icon: "doc.text.magnifyingglass",
+                        title: result == nil ? "Zur Prüfung (Hub)" : "Prüfbericht öffnen",
+                        subtitle: "Bleibt verbunden — öffnet Untersuchung/Ergebnis",
+                        action: onOpenResult
+                    )
+                    ScootGroupedRowDivider()
+                    ScootNavRow(
+                        icon: "magnifyingglass.circle",
+                        title: "Untersuchungs-Hub",
+                        subtitle: "Akten und Nachbewertung",
+                        action: onOpenInvestigate
+                    )
                 }
-                Text("Factory Intelligence")
-                    .font(Theme.sectionTitle)
-                    .foregroundStyle(Theme.textTitle)
-                ForEach(FactoryIntelligence.stockHits(reading: reading, profile: profile)) { hit in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(hit.title)
-                            .font(Theme.cardTitle)
-                            .foregroundStyle(Theme.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let fw = hit.firmwareHint {
-                            Text(fw)
-                                .font(Theme.body.monospacedDigit())
-                                .foregroundStyle(Theme.textSecondary)
-                                .textSelection(.enabled)
-                        }
-                        Text("Trust: \(hit.trust.rawValue)")
-                            .font(Theme.meta)
-                            .foregroundStyle(Theme.textMuted)
-                        if let match = hit.matchLabel {
-                            Text(match)
-                                .font(Theme.meta)
-                                .foregroundStyle(Theme.textSecondary)
+
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    Text("Factory Intelligence")
+                        .font(Theme.sectionTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(FactoryIntelligence.versionIsNotStockProof)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(FactoryIntelligence.stockHits(reading: reading, profile: profile)) { hit in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(hit.title)
+                                .font(Theme.cardTitle)
+                                .foregroundStyle(Theme.textPrimary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if let fw = hit.firmwareHint {
+                                Text(fw)
+                                    .font(Theme.body.monospacedDigit())
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .textSelection(.enabled)
+                            }
+                            Text("Vertrauen: \(hit.trust.germanLabel)")
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textMuted)
+                            if let match = hit.matchLabel {
+                                Text(match)
+                                    .font(Theme.meta)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            ForEach(hit.notes.filter { !$0.hasPrefix("Raw ") }, id: \.self) { note in
+                                Text(note)
+                                    .font(Theme.meta)
+                                    .foregroundStyle(Theme.textMuted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .padding(Theme.Space.cardPadding)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                        )
                     }
-                    .padding(Theme.Space.lg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
             }
             .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
     }

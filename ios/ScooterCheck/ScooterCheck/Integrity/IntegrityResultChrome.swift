@@ -89,7 +89,7 @@ struct FactRow: View {
                         }
                     }
                     .font(.caption.monospaced())
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.textMuted)
                 }
             }
         }
@@ -120,7 +120,8 @@ struct ScoreRing: View {
     let color: Color
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.08), lineWidth: 7)
+            // Matte track — Theme.line, no glow / neon bloom.
+            Circle().stroke(Theme.line, lineWidth: 7)
             Circle()
                 .trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
@@ -128,7 +129,7 @@ struct ScoreRing: View {
             VStack(spacing: 0) {
                 Text("\(score)")
                     .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("Seriennähe")
                     .font(Theme.badgeFont)
                     .foregroundStyle(Theme.textMuted)

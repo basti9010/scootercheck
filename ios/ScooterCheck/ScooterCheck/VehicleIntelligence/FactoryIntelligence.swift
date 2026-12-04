@@ -8,6 +8,18 @@ enum FactoryReferenceTrust: String, Codable, Hashable, Sendable {
     case authorizedReferenceReadout
     case communityInformation
     case unverifiedAssumption
+
+    /// German UI label — rawValue stays stable for Codable / tests.
+    var germanLabel: String {
+        switch self {
+        case .manufacturerReference: return "Herstellerreferenz"
+        case .validatedOriginalFirmware: return "Katalogtreffer (Serienliste)"
+        case .documentedFactoryConfig: return "Dokumentierte Werkskonfiguration"
+        case .authorizedReferenceReadout: return "Autorisierte Referenzauslese"
+        case .communityInformation: return "Community-Information"
+        case .unverifiedAssumption: return "Unverifizierte Annahme"
+        }
+    }
 }
 
 struct FactoryReferenceHit: Hashable, Sendable, Identifiable {
@@ -22,6 +34,10 @@ struct FactoryReferenceHit: Hashable, Sendable, Identifiable {
 }
 
 enum FactoryIntelligence {
+    /// Epistemic guard for Analyse / Gerät chrome: version string ≠ stock proof.
+    static let versionIsNotStockProof =
+        "Versionsangabe / Katalogtreffer allein beweist keine Originalfirmware und ist kein Manipulationsnachweis."
+
     /// Baut neutrale Referenztreffer aus dem bestehenden Stock-Katalog.
     /// Community/Remote-Erweiterungen bleiben als solche gekennzeichnet.
     static func stockHits(reading: IntegrityReading, profile: ScooterProfile) -> [FactoryReferenceHit] {
@@ -42,7 +58,8 @@ enum FactoryIntelligence {
                     StockFirmwareCatalog.provenanceLabel,
                     analysis.hasCatalog
                         ? "Abweichungen zunächst neutral dokumentieren"
-                        : "Nur dokumentierte Beobachtungen — keine Werksbehauptung"
+                        : "Nur dokumentierte Beobachtungen — keine Werksbehauptung",
+                    versionIsNotStockProof
                 ]
             )
         )
@@ -50,6 +67,7 @@ enum FactoryIntelligence {
             let trust: FactoryReferenceTrust
             switch component.match {
             case .listedStock:
+                // Trust = catalog membership only — not installation / OEM-origin proof.
                 trust = .validatedOriginalFirmware
             case .documentedOnly:
                 trust = .documentedFactoryConfig
@@ -66,10 +84,11 @@ enum FactoryIntelligence {
                     firmwareHint: component.version,
                     trust: trust,
                     source: "StockFirmwareCatalog.analyze",
-                    matchLabel: String(describing: component.match),
+                    matchLabel: component.match.label,
                     notes: [
                         component.rawHex.map { "Raw \($0)" },
-                        "Nicht automatisch als Manipulationsnachweis werten"
+                        "Nicht automatisch als Manipulationsnachweis werten",
+                        versionIsNotStockProof
                     ].compactMap { $0 }
                 )
             )

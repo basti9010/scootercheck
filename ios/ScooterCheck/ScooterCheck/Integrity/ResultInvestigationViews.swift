@@ -22,6 +22,7 @@ enum ResultReportDocumentFactory {
 
 /// Dreistufige Untersuchungs-UI (UX Redesign 3.1 / M3).
 /// Ebene 1 = Viewport; Ebene 2/3 per NavigationLink — Zustand bleibt in ContentView.
+/// UI 5.0: ScootPageHeader + matte Theme.card / Theme.line (Analyse chrome).
 struct ResultOverviewView<Banners: View, Telemetry: View>: View {
     let result: IntegrityResult
     let document: ProtocolReportDocument
@@ -35,6 +36,10 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.section) {
+            ScootPageHeader(
+                title: "Analyse",
+                subtitle: "Prüfung und Evidenz — fehlende Daten ≠ 0"
+            )
             headerBlock
             banners()
             telemetry()
@@ -95,6 +100,10 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
         .accessibilityElement(children: .contain)
     }
 
@@ -196,9 +205,9 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
     private func scootNavRow(title: String, subtitle: String, systemImage: String) -> some View {
         HStack(spacing: Theme.Space.md) {
             Image(systemName: systemImage)
-                .font(.system(size: Theme.Icon.standard, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 24)
+                .font(.system(size: Theme.Icon.standard, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: Theme.Icon.standard, height: Theme.Icon.standard)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(Theme.cardTitle)
@@ -214,11 +223,11 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
                 .foregroundStyle(Theme.textMuted)
         }
         .padding(Theme.Space.cardPadding)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
         )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -295,6 +304,10 @@ struct ResultFindingRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(block.findingId) \(block.title) \(block.strengthLabel) \(block.evidenceTier.rawValue)")
     }
@@ -306,11 +319,11 @@ struct ResultFindingsListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.sm) {
-                // Seitentitel nur in der Nav-Bar — kein doppeltes PageTitle (Header-Überlagerung).
+                // Nav-Titel bleibt; kein zweites ScootPageHeader (Header-Überlagerung).
                 Text(findings.isEmpty
                      ? "Keine urteilsrelevanten Befunde."
                      : "IDs entsprechen Prüfbericht 2.0 (F-01…). Tippen öffnet die Begründung.")
-                    .font(Theme.caption)
+                    .font(Theme.secondary)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -340,13 +353,7 @@ struct ResultFindingDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                Text(block.findingId)
-                    .font(Theme.meta.weight(.bold).monospaced())
-                    .foregroundStyle(Theme.accent)
-                Text(block.title)
-                    .font(Theme.pageTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                ScootPageHeader(title: block.title, subtitle: block.findingId)
 
                 metaRow("Bewertungsstatus", block.strengthLabel)
                 metaRow("Evidenzgrad", block.evidenceTier.rawValue)
@@ -426,9 +433,9 @@ struct ResultExtendedHubView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                // Titel nur via navigationTitle — vermeidet Überlagerung mit App-Brand/Chrome.
+                // Nav-Titel bleibt; Honesty-Hinweis statt PageTitle/großem Icon.
                 Text("Alle vorhandenen Messwerte und Metadaten. Fehlende Daten werden nicht erfunden.")
-                    .font(Theme.caption)
+                    .font(Theme.secondary)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -515,6 +522,10 @@ struct ResultExtendedHubView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -540,8 +551,12 @@ struct ResultExtendedHubView: View {
                 .foregroundStyle(Theme.textMuted)
         }
         .padding(Theme.Space.cardPadding)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
         .accessibilityAddTraits(.isButton)
     }
 
@@ -581,7 +596,11 @@ struct ResultKeyValueListView: View {
                     .padding(Theme.Space.cardPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.card)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                            .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                    )
                 }
             }
             .scootPagePadding()
@@ -602,10 +621,21 @@ struct ResultFactGroupView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(facts.enumerated()), id: \.element.id) { index, fact in
-                    if index > 0 { Divider().overlay(Theme.border) }
+                    if index > 0 {
+                        Rectangle()
+                            .fill(Theme.line.opacity(0.55))
+                            .frame(height: Theme.Control.hairline)
+                    }
                     FactRow(fact: fact)
                 }
             }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+            )
             .scootPagePadding()
             .padding(.bottom, Theme.Space.xxl)
         }
@@ -622,6 +652,10 @@ struct ResultDataQualityListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.sm) {
+                Text("Fehlende oder nicht gelesene Werte werden nicht als 0 dargestellt.")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.topic)
@@ -639,6 +673,10 @@ struct ResultDataQualityListView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.card)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                            .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                    )
                 }
             }
             .scootPagePadding()
@@ -657,6 +695,10 @@ struct ResultMethodologyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                Text("Nachweise und Grenzen — keine erfundenen Befunde.")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 labeledList("Schnittstelle", [document.methodology.interface])
                 labeledList("Schritte", document.methodology.stepsPerformed)
                 labeledList("Rohdatenarten", document.methodology.rawDataKinds)

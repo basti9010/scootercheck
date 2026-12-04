@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Host for vehicle-mode tabs + shared banners. Theme scaffold only (§32).
+/// Vehicle-mode shell: one page header per tab content + bottom tab bar.
+/// APPROVED tabs never show `DesignPendingBanner` here — Battery stays IN_REVIEW
+/// via caption-only copy inside `VehicleBatteryView`.
 struct VehicleChromeHost: View {
     @ObservedObject var navigation: AppNavigationCoordinator
     @ObservedObject var dashboardStore: DashboardConfigurationStore
@@ -30,6 +32,7 @@ struct VehicleChromeHost: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Interrupt only — no DesignPendingBanner on APPROVED vehicle chrome.
             if navigation.interruptState != .none {
                 ConnectionInterruptedBanner {
                     navigation.offerReconnect()

@@ -14,13 +14,10 @@ struct InvestigationHubView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "E-Scooter-Analyse")
-                    Text("Auslesen, Firmware und kombinierte Untersuchungen an einem Ort.")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                ScootPageHeader(
+                    title: "E-Scooter-Analyse",
+                    subtitle: "Auslesen, Firmware und kombinierte Untersuchungen an einem Ort."
+                )
 
                 VStack(alignment: .leading, spacing: Theme.Space.sm) {
                     Text("Neue Analyse")
@@ -76,6 +73,10 @@ struct InvestigationHubView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Theme.card)
                                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                                        .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -100,9 +101,9 @@ struct InvestigationHubView: View {
         } label: {
             HStack(spacing: Theme.Space.md) {
                 Image(systemName: "list.clipboard")
-                    .font(.system(size: Theme.Icon.standard, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 22)
+                    .font(.system(size: Theme.Icon.standard, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: Theme.Icon.standard, height: Theme.Icon.standard)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Gespeicherte Analysen")
                         .font(Theme.cardTitle)
@@ -114,17 +115,17 @@ struct InvestigationHubView: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
             }
             .padding(.horizontal, Theme.Space.cardPadding)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surfaceSecondary)
+            .background(Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
             )
         }
         .buttonStyle(.plain)

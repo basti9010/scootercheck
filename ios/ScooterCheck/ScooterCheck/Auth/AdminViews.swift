@@ -7,52 +7,58 @@ struct AdminHubView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                Text("Benutzer, Domains, Uploads und Serverdiagnose.")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                ScootPageHeader(
+                    title: "Administration",
+                    subtitle: "Benutzer, Domains, Uploads und Serverdiagnose"
+                )
 
-                VStack(spacing: Theme.Space.listGap) {
+                ScootGroupedListCard(sectionTitle: "System") {
                     NavigationLink {
                         AdminUsersView(auth: auth)
                     } label: {
-                        adminLinkRow(
+                        ScootNavRow(
+                            icon: "person.badge.shield.checkmark",
                             title: "Benutzerverwaltung",
-                            subtitle: "Registrierungen freigeben, bearbeiten oder sperren.",
-                            systemImage: "person.badge.shield.checkmark"
+                            subtitle: "Registrierungen freigeben, bearbeiten oder sperren."
                         )
                     }
                     .buttonStyle(.plain)
+
+                    ScootGroupedRowDivider()
 
                     NavigationLink {
                         AdminDomainsView(auth: auth)
                     } label: {
-                        adminLinkRow(
+                        ScootNavRow(
+                            icon: "at.circle",
                             title: "Domains",
-                            subtitle: "E-Mail-Domains freigeben, die sich registrieren dürfen.",
-                            systemImage: "at.circle"
+                            subtitle: "E-Mail-Domains freigeben, die sich registrieren dürfen."
                         )
                     }
                     .buttonStyle(.plain)
+
+                    ScootGroupedRowDivider()
 
                     NavigationLink {
                         AdminFirmwareUploadsView(auth: auth)
                     } label: {
-                        adminLinkRow(
+                        ScootNavRow(
+                            icon: "icloud.and.arrow.up",
                             title: "Firmware-Uploads",
-                            subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
-                            systemImage: "icloud.and.arrow.up"
+                            subtitle: "Uploads und Decrypt/Ghidra-Status verwalten."
                         )
                     }
                     .buttonStyle(.plain)
 
+                    ScootGroupedRowDivider()
+
                     NavigationLink {
                         FirmwareServerDiagnosticsView()
                     } label: {
-                        adminLinkRow(
+                        ScootNavRow(
+                            icon: "waveform.path.ecg",
                             title: "Serverdiagnose",
-                            subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
-                            systemImage: "waveform.path.ecg"
+                            subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen."
                         )
                     }
                     .buttonStyle(.plain)
@@ -65,15 +71,16 @@ struct AdminHubView: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Administration")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(.dark)
     }
 
     private func adminLinkRow(title: String, subtitle: String, systemImage: String) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.md) {
             Image(systemName: systemImage)
-                .font(.system(size: Theme.Icon.standard, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 22)
+                .font(.system(size: Theme.Icon.standard, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: Theme.Icon.standard)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

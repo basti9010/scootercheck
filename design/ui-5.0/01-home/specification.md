@@ -1,27 +1,7 @@
-# Home / Landing — ScooterCheck 5.0
+# Startseite und FAQ
 
-**Module:** `01-home`  
-**Status:** DRAFT / awaiting owner APPROVED designs  
-**Master:** `design/ui-5.0/DESIGN_MASTER_SPEC.md`  
-**Approvals:** `design/ui-5.0/DESIGN_APPROVALS.md`  
-**Tokens:** `design/ui-5.0/design-tokens.json` → `Theme.swift`
+Status: APPROVED
 
-## Scope
+Ohne Verbindung: Fahrzeug verbinden, letzte Fahrzeuge mit Bild und Modellname – optional vergebener Fahrzeugname dahinter, letzte Untersuchungen, Schnellzugriffe. Kein vollständiger Modellkatalog auf Home. FAQ unter Mehr; unterstützte Fahrzeugtypen standardmäßig eingeklappt, nach Hersteller und Modell gruppiert, tatsächlichen Ausleseumfang und Einschränkungen anzeigen.
 
-Placeholder specification for **Home / Landing**. Describes intent only.
-
-## Non-goals
-
-- No final layouts, wireframes, or invented component trees in this DRAFT.
-- No implementation until status is APPROVED.
-
-## Open questions
-
-- Owner visual direction for 5.0 relative to current Theme.
-- How this module surfaces Phase B diagnostic gaps (cells, health, live tiles) without dashboard clutter.
-
-## Related product docs
-
-- `docs/COMPETITOR_INTELLIGENCE_MATRIX.md`
-- `docs/SCOOTERCHECK_GAP_ANALYSIS.md`
-- `docs/SCOOTERCHECK_DESIGN_SYSTEM_SPECIFICATION.md`
+Verbindlich: ../DESIGN_MASTER_SPEC.md, ../design-tokens.json, ../ACCEPTANCE.md. Mockups sind visuelle Beispiele; Daten und Statuswerte sind nicht echt.

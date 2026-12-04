@@ -181,34 +181,27 @@ struct RadarMapView: View {
     }
 
     private var header: some View {
-        HStack(spacing: Theme.Space.sm) {
-            if onBack != nil {
-                Button { onBack?() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: Theme.Icon.standard, weight: .semibold))
+        // UI 5.0: FindSubpageHeader at 18 pt — no large title icon, matte trailing controls.
+        FindSubpageHeader(
+            title: "Radar-Karte",
+            subtitle: "Smartphone-Standort bei BLE-Empfang",
+            onBack: onBack
+        ) {
+            HStack(spacing: Theme.Space.sm) {
+                Button { showFilters = true } label: {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .font(.system(size: Theme.Icon.standard, weight: .medium))
                         .foregroundStyle(Theme.accent)
                         .frame(width: Theme.Control.backHit, height: Theme.Control.backHit)
                 }
-                .accessibilityLabel("Zurück")
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Radar-Karte")
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Text("Smartphone-Standort bei BLE-Empfang")
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-            }
-            Spacer()
-            Button { showFilters = true } label: {
-                Image(systemName: "line.3.horizontal.decrease.circle")
-                    .font(.system(size: Theme.Icon.standard))
-                    .foregroundStyle(Theme.accent)
-            }
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: Theme.Icon.standard))
-                    .foregroundStyle(Theme.accent)
+                .accessibilityLabel("Filter")
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: Theme.Icon.standard, weight: .medium))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: Theme.Control.backHit, height: Theme.Control.backHit)
+                }
+                .accessibilityLabel("Karten-Einstellungen")
             }
         }
         .padding(.horizontal, Theme.Space.page)

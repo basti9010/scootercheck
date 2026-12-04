@@ -4,18 +4,141 @@ import UIKit
 // MARK: - Branding
 
 struct Wordmark: View {
-    /// Optional override; default = App-Header Semibold ~23 pt.
+    /// UI 5.0 brand wordmark — 24 pt semibold. Scooter = textPrimary, Check = accent.
+    /// No version number in the logo (APPROVED design package).
     var size: Font = Theme.brandWordmark
     var body: some View {
         HStack(spacing: 0) {
-            Text("Scooter").foregroundStyle(Theme.accent)
-            Text("Check").foregroundStyle(Theme.textPrimary)
+            Text("Scooter").foregroundStyle(Theme.textPrimary)
+            Text("Check").foregroundStyle(Theme.accent)
         }
         .font(size)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("ScooterCheck")
+    }
+}
+
+/// UI 5.0 page header under left-aligned brand: title 18 pt, optional subtitle — no large title icon.
+struct ScootPageHeader: View {
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
+            Text(title)
+                .font(Theme.pageTitle)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Compact settings/admin list row — 20 pt icon, 15 pt title, 13 pt subtitle, chevron.
+struct ScootNavRow: View {
+    let icon: String
+    let title: String
+    var subtitle: String? = nil
+    var badge: String? = nil
+    var badgeTint: Color = Theme.success
+    var showsChevron: Bool = true
+    var action: (() -> Void)? = nil
+
+    var body: some View {
+        let content = HStack(spacing: Theme.Space.md) {
+            Image(systemName: icon)
+                .font(.system(size: Theme.Icon.standard, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: Theme.Icon.standard, height: Theme.Icon.standard)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(Theme.secondary)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: Theme.Space.sm)
+            if let badge {
+                Text(badge)
+                    .font(Theme.badgeFont)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(badgeTint.opacity(0.9), in: Capsule())
+            }
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+            }
+        }
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, 11)
+        .frame(minHeight: Theme.Control.buttonMinHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+
+        Group {
+            if let action {
+                Button(action: action) { content }
+                    .buttonStyle(.plain)
+            } else {
+                content
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Grouped matte list card (settings-admin-final style) — Radius.medium 12, no glow.
+struct ScootGroupedListCard<Content: View>: View {
+    var sectionTitle: String? = nil
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            if let sectionTitle {
+                Text(sectionTitle.uppercased())
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .tracking(0.6)
+                    .padding(.horizontal, 2)
+            }
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+            )
+        }
+    }
+}
+
+/// Divider between rows inside `ScootGroupedListCard`.
+struct ScootGroupedRowDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(Theme.line.opacity(0.55))
+            .frame(height: Theme.Control.hairline)
+            .padding(.leading, Theme.Space.cardPadding + Theme.Icon.standard + Theme.Space.md)
     }
 }
 
@@ -392,10 +515,13 @@ struct VerdictBadge: View {
 struct StartHeroGraphic: View {
     var body: some View {
         ZStack {
-            Circle()
-                .fill(Theme.accent.opacity(0.07))
-                .frame(width: 200, height: 200)
-                .blur(radius: 28)
+            // UI 5.0: no blur bloom / glow behind hero (Theme.Effects.glowEnabled == false).
+            if Theme.Effects.glowEnabled {
+                Circle()
+                    .fill(Theme.accent.opacity(0.07))
+                    .frame(width: 200, height: 200)
+                    .blur(radius: 28)
+            }
             // Vektor-Radar als Hero — kein skaliertes Bitmap im Zentrum.
             SonarRadarView(
                 isScanning: false,
@@ -410,17 +536,22 @@ struct StartHeroGraphic: View {
 }
 
 /// Langsame mintfarbene Punkt-/Signalwellen am unteren Startscreen.
+/// UI 5.0: suppressed while glow/neon/gradients are disabled in Theme.Effects.
 struct AnimatedSignalWaves: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
-            if reduceMotion {
-                waveCanvas(time: 0)
-            } else {
-                TimelineView(.animation(minimumInterval: 1 / 24)) { timeline in
-                    waveCanvas(time: timeline.date.timeIntervalSinceReferenceDate)
+            if Theme.Effects.glowEnabled || Theme.Effects.neonEnabled || Theme.Effects.gradientsEnabled {
+                if reduceMotion {
+                    waveCanvas(time: 0)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1 / 24)) { timeline in
+                        waveCanvas(time: timeline.date.timeIntervalSinceReferenceDate)
+                    }
                 }
+            } else {
+                Color.clear
             }
         }
         .allowsHitTesting(false)
@@ -565,24 +696,31 @@ struct SonarRadarView: View {
             let mid = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
             let radius = min(canvasSize.width, canvasSize.height) / 2
 
-            // 1. Dunkler Radarbereich
+            // 1. Dunkler Radarbereich — matte fill (no radial glow when gradients off)
             let disk = Path(ellipseIn: CGRect(
                 x: mid.x - radius, y: mid.y - radius,
                 width: radius * 2, height: radius * 2
             ))
-            context.fill(
-                disk,
-                with: .radialGradient(
-                    Gradient(colors: [
-                        Theme.accent.opacity(0.05 * flashBoost),
-                        Theme.accent.opacity(0.012),
-                        .clear
-                    ]),
-                    center: mid,
-                    startRadius: 2,
-                    endRadius: radius
+            if Theme.Effects.gradientsEnabled || Theme.Effects.glowEnabled {
+                context.fill(
+                    disk,
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Theme.accent.opacity(0.05 * flashBoost),
+                            Theme.accent.opacity(0.012),
+                            .clear
+                        ]),
+                        center: mid,
+                        startRadius: 2,
+                        endRadius: radius
+                    )
                 )
-            )
+            } else {
+                context.fill(
+                    disk,
+                    with: .color(Theme.accent.opacity(0.03 * flashBoost))
+                )
+            }
 
             // 2. Achsen
             if style != .compact {
@@ -656,12 +794,15 @@ struct SonarRadarView: View {
                         : max(2.2, size * blip.dot)
                     let d = baseDot * (0.85 + 0.55 * intensity)
 
-                    let glow = d * (1.6 + intensity * 1.8)
-                    let glowRect = CGRect(x: bx - glow / 2, y: by - glow / 2, width: glow, height: glow)
-                    context.fill(
-                        Path(ellipseIn: glowRect),
-                        with: .color(Theme.accent.opacity(0.20 * intensity))
-                    )
+                    // UI 5.0: solid blip only — no soft glow ellipse under dots.
+                    if Theme.Effects.glowEnabled {
+                        let glow = d * (1.6 + intensity * 1.8)
+                        let glowRect = CGRect(x: bx - glow / 2, y: by - glow / 2, width: glow, height: glow)
+                        context.fill(
+                            Path(ellipseIn: glowRect),
+                            with: .color(Theme.accent.opacity(0.20 * intensity))
+                        )
+                    }
                     let dotRect = CGRect(x: bx - d / 2, y: by - d / 2, width: d, height: d)
                     context.fill(
                         Path(ellipseIn: dotRect),

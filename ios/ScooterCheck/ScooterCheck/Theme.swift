@@ -5,24 +5,26 @@ import UIKit
 enum Theme {
     // MARK: - Colors (Marke)
 
-    /// App-Hintergrund ~#12171C
+    /// App-Hintergrund ~#12171C (design/ui-5.0/design-tokens.json)
     static let bg = Color(red: 0.071, green: 0.090, blue: 0.110)
-    /// Surface / Card — etwas flacher als zuvor
-    static let card = Color(red: 0.115, green: 0.138, blue: 0.165)
+    /// Surface / Card #1D232A — matte, no glow
+    static let card = Color(red: 29/255, green: 35/255, blue: 42/255)
     static let surfaceSecondary = Color.white.opacity(0.055)
     /// Mint ~#6BDBC2
     static let accent = Color(red: 0.42, green: 0.86, blue: 0.76)
 
-    static let textPrimary = Color(red: 0.961, green: 0.965, blue: 0.969)
-    static let textTitle = Color(red: 0.941, green: 0.949, blue: 0.953)
+    static let textPrimary = Color(red: 244/255, green: 247/255, blue: 250/255) // #F4F7FA
+    static let textTitle = Color(red: 244/255, green: 247/255, blue: 250/255)
     static let textBody = Color(red: 0.788, green: 0.808, blue: 0.820)
-    static let textSecondary = Color(red: 0.561, green: 0.588, blue: 0.612)
-    static let textMuted = Color(red: 0.561, green: 0.588, blue: 0.612).opacity(0.85)
+    static let textSecondary = Color(red: 137/255, green: 150/255, blue: 163/255) // #8996A3
+    static let textMuted = Color(red: 137/255, green: 150/255, blue: 163/255).opacity(0.85)
 
-    static let line = Color.white.opacity(0.09)
-    static let border = line
-    static let danger = Color(red: 0.95, green: 0.42, blue: 0.40)
-    static let warn = Color(red: 0.98, green: 0.78, blue: 0.28)
+    /// Divider #343D46
+    static let line = Color(red: 52/255, green: 61/255, blue: 70/255)
+    static let border = line.opacity(0.85)
+    static let success = Color(red: 129/255, green: 201/255, blue: 149/255) // #81C995
+    static let danger = Color(red: 217/255, green: 117/255, blue: 117/255) // #D97575
+    static let warn = Color(red: 217/255, green: 182/255, blue: 111/255) // #D9B66F
     static let ink = Color(red: 0.08, green: 0.10, blue: 0.12)
     static let hintOrange = Color(red: 0.98, green: 0.55, blue: 0.22)
 
@@ -38,23 +40,29 @@ enum Theme {
         .system(size: size * textScale, weight: weight)
     }
 
-    /// App-Header Wordmark — Marke (nur leicht skaliert)
-    static var brandWordmark: Font { scaled(22, weight: .semibold) }
-    /// Seitenüberschrift — klar, nicht übergroß
-    static var pageTitle: Font { scaled(21, weight: .semibold) }
-    /// Abschnittsüberschrift
-    static var sectionTitle: Font { scaled(16, weight: .semibold) }
-    /// Kartentitel
+    /// App-Header Wordmark — 24 semibold (UI 5.0)
+    static var brandWordmark: Font { scaled(24, weight: .semibold) }
+    /// Seitenüberschrift — 18 medium (UI 5.0); no large title icon
+    static var pageTitle: Font { scaled(18, weight: .medium) }
+    /// Abschnittsüberschrift — 15 semibold
+    static var sectionTitle: Font { scaled(15, weight: .semibold) }
+    /// Kartentitel / Menü — 15 medium
     static var cardTitle: Font { scaled(15, weight: .medium) }
-    /// Fließtext
-    static var body: Font { scaled(14.5, weight: .regular) }
-    /// Beschreibung
+    /// Fließtext — 14 regular
+    static var body: Font { scaled(14, weight: .regular) }
+    /// Beschreibung — 13 regular
     static var secondary: Font { scaled(13, weight: .regular) }
-    /// Caption
-    static var caption: Font { scaled(12.5, weight: .regular) }
-    /// Meta / Badge / Copyright
-    static var meta: Font { scaled(11.5, weight: .regular) }
+    /// Status / Caption — 12 regular
+    static var caption: Font { scaled(12, weight: .regular) }
+    /// Tab / Meta — 11 medium
+    static var meta: Font { scaled(11, weight: .medium) }
     static var badgeFont: Font { scaled(11, weight: .semibold) }
+    /// Alias for design-tokens `menuItem` (= cardTitle)
+    static var menuItem: Font { cardTitle }
+    /// Measurement value — 17 medium
+    static var measurement: Font { scaled(17, weight: .medium) }
+    /// Speedometer hero — 40 medium
+    static var speedometer: Font { scaled(40, weight: .medium) }
     /// Primär-Button
     static var button: Font { scaled(15, weight: .semibold) }
     /// Sekundär-Button
@@ -97,15 +105,26 @@ enum Theme {
         static let pill: CGFloat = 999
     }
 
+    // MARK: - Effects (design-tokens.json `effects`)
+
+    enum Effects {
+        /// UI 5.0: matte surfaces only — no outer glow / neon / chrome bloom.
+        static let glowEnabled: Bool = false
+        static let neonEnabled: Bool = false
+        static let gradientsEnabled: Bool = false
+    }
+
     // MARK: - Icons / Controls
 
     enum Icon {
         static let compact: CGFloat = 16
-        static let standard: CGFloat = 18
+        static let standard: CGFloat = 20 // UI 5.0
         static let nav: CGFloat = 18
         static let function: CGFloat = 20
         /// Chevron / Mikro-Icons in Listen
         static let chevron: CGFloat = 12
+        /// design-tokens `icon.pageTitle: 0` — no large glyph beside page titles.
+        static let pageTitle: CGFloat = 0
     }
 
     enum Control {
@@ -191,13 +210,13 @@ enum Theme {
 
     enum UI {
         static let bg = UIColor(red: 0.071, green: 0.090, blue: 0.110, alpha: 1)
-        static let card = UIColor(red: 0.115, green: 0.138, blue: 0.165, alpha: 1)
+        static let card = UIColor(red: 29/255, green: 35/255, blue: 42/255, alpha: 1) // #1D232A
         static let accent = UIColor(red: 0.42, green: 0.86, blue: 0.76, alpha: 1)
-        static let muted = UIColor(red: 0.561, green: 0.588, blue: 0.612, alpha: 0.85)
-        static let line = UIColor.white.withAlphaComponent(0.10)
-        static let text = UIColor(red: 0.961, green: 0.965, blue: 0.969, alpha: 1)
-        static let danger = UIColor(red: 0.95, green: 0.42, blue: 0.40, alpha: 1)
-        static let warn = UIColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
+        static let muted = UIColor(red: 137/255, green: 150/255, blue: 163/255, alpha: 0.85)
+        static let line = UIColor(red: 52/255, green: 61/255, blue: 70/255, alpha: 1)
+        static let text = UIColor(red: 244/255, green: 247/255, blue: 250/255, alpha: 1)
+        static let danger = UIColor(red: 217/255, green: 117/255, blue: 117/255, alpha: 1)
+        static let warn = UIColor(red: 217/255, green: 182/255, blue: 111/255, alpha: 1)
 
         static func verdict(_ level: VerdictLevel) -> UIColor {
             switch level {
@@ -274,12 +293,13 @@ struct BleDeviceListSortFilterBar: View {
 }
 
 /// Einheitliche Unterseiten-Navigation (Zurück + Titel + optional Untertitel).
+/// UI 5.0: title defaults to pageTitle (18 medium) — no large title icon beside the text.
 struct FindSubpageHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
     var subtitleColor: Color = Theme.textSecondary
-    /// Default: sectionTitle — weniger dominant als früher pageTitle.
-    var titleFont: Font = Theme.sectionTitle
+    /// Default: pageTitle (18) — APPROVED chrome; no decorative title icon.
+    var titleFont: Font = Theme.pageTitle
     var onBack: (() -> Void)? = nil
     @ViewBuilder var trailing: () -> Trailing
 
@@ -287,7 +307,7 @@ struct FindSubpageHeader<Trailing: View>: View {
         title: String,
         subtitle: String? = nil,
         subtitleColor: Color = Theme.textSecondary,
-        titleFont: Font = Theme.sectionTitle,
+        titleFont: Font = Theme.pageTitle,
         onBack: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
     ) {
@@ -338,6 +358,7 @@ struct FindSubpageHeader<Trailing: View>: View {
 }
 
 /// Einheitliche Funktionskarte (Icon · Titel · Beschreibung · Chevron).
+/// Matte Theme.card + hairline — no glow/neon; 20 pt row icon (not a large title icon).
 struct ScootFunctionCard: View {
     let title: String
     let subtitle: String
@@ -349,7 +370,7 @@ struct ScootFunctionCard: View {
             HStack(alignment: .center, spacing: Theme.Space.md) {
                 Image(systemName: systemImage)
                     .font(.system(size: Theme.Icon.function, weight: .medium))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.textSecondary)
                     .frame(width: Theme.Icon.function + 2, height: Theme.Icon.function + 2)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -366,7 +387,7 @@ struct ScootFunctionCard: View {
                 Spacer(minLength: Theme.Space.sm)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
             }
             .padding(.horizontal, Theme.Space.cardPadding)
@@ -376,7 +397,7 @@ struct ScootFunctionCard: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
             )
         }
         .buttonStyle(.plain)
