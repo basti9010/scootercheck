@@ -3,16 +3,18 @@
 **Role:** QA & Security (readonly)  
 **Worktree:** `/tmp/scootercheck-5-uvi` · branch `cursor/ui50-approved-design-b100`  
 **Base (scootercheck-5-uvi tip):** `7da08e8f2cf6df16e836f256f7252d839a53b8f7`  
-**Reviewed HEAD:** `e160e727e97c57ea257a774cedcb732c9185a194`  
-**Range:** `7da08e8..e160e72` (4 sibling commits after ~2 min wait + fetch)  
-**Scope:** Design ingest + implementation plan + token delta + FAQ catalog honesty  
+**Reviewed HEAD:** `49e1f40781003291fd65a167f921c5717536d8c3`  
+**Range:** `7da08e8..49e1f40` (design ingest → FAQ honesty → APPROVED token/chrome → Home → settings/thumbnail honesty)  
+**Scope:** Design ingest + implementation + FAQ catalog honesty + APPROVED UI 5.0 chrome (matte tokens, Home, Settings, vehicle thumbs PENDING)  
 **Hard rule:** Never approve enabling vehicle manipulation / flash / unlock / limit-change BLE writes.
 
 ---
 
-## Verdict: **PASS**
+## Verdict: **PASS** (security / honesty gate) · **ACCEPTANCE open**
 
-All four design-gate hard checks hold on this branch vs UVI tip. `BleWriteGate` is byte-identical and default-deny; mockup/fictional data are explicitly non-authoritative and FAQ coverage is catalog-driven; all 25 vehicle motifs remain **PENDING** with `scooter_generic` fallback only; Batterie stays **IN_REVIEW** (style-only, not overclaimed as APPROVED). This gate does **not** approve merge, TestFlight, or pixel acceptance (`ACCEPTANCE.md` still open).
+Hard security and honesty checks hold on `49e1f40`. `BleWriteGate` remains byte-identical to UVI tip and default-deny; Wordmark has no version; chrome has no SwiftUI `.shadow` / neon; APPROVED surfaces do not show `DesignPendingBanner`; vehicle art stays PENDING → `scooter_generic` via `vehicleAssetsPending`; Batterie stays **IN_REVIEW** (caption, not overclaimed).  
+
+This gate does **not** approve merge, TestFlight, or pixel acceptance — every checkbox in `design/ui-5.0/ACCEPTANCE.md` remains unchecked. Owner visual/device acceptance and XCTest on macOS/Codemagic are still required.
 
 ---
 
@@ -24,30 +26,82 @@ All four design-gate hard checks hold on this branch vs UVI tip. `BleWriteGate` 
 | `abc725b` | docs: ScooterCheck 5.0 design implementation plan (module→Swift map) |
 | `2ff4640` | docs(ui): Theme.swift token delta for ScooterCheck 5.0 |
 | `e160e72` | feat(ios): supported vehicle types in collapsed FAQ from real catalog |
+| `6e69762` | docs(qa): ScooterCheck 5.0 design package QA gate (PASS) |
+| `1972e8d` | feat(ios): apply APPROVED UI 5.0 tokens and matte chrome |
+| `68d9dd0` | feat(ios): UI 5.0 Home landing without model catalog |
+| `49e1f40` | feat(ios): UI 5.0 settings groups + pending thumbnail honesty |
 
-**Diff footprint:** `design/ui-5.0/**`, `docs/SCOOTERCHECK_5_DESIGN_*.md`, FAQ + `ScooterFamily` manufacturer helpers + `FAQCatalogTests`. **No** `BleWriteGate.swift` / `BleClient.swift` / write-purpose changes.
+**Diff footprint (implementation):** `Theme.swift`, `ScootDesign.swift`, `AdaptiveTabBar.swift`, `VehicleModeViews.swift`, `ContentView.swift`, `FAQView.swift`, `SettingsView.swift`, `AdminViews.swift`, `AuthGateView.swift`, `ScooterThumbnail.swift` + thumbnail/FAQ tests. **No** `BleWriteGate.swift` / `BleClient.swift` / write-purpose changes vs UVI tip.
 
 ---
 
-## Hard checklist
+## Hard checklist (security / honesty)
 
 | Check | Result | Evidence |
 |-------|--------|----------|
-| **BleWriteGate untouched / default-deny** | **PASS** | Not in branch file list. SHA-256 of `Ninebot/BleWriteGate.swift` identical tip ↔ HEAD (`39d7140145facd3b1cf0fc27f45d7f07ebf4ec9f8e476c7a97e279b9072772e6`). `allowVehicleManipulation → false`; deny `.vehicleManipulation` / `.unknown`. Design master + ACCEPTANCE + implementation plan reaffirm read-only / no free writes. |
-| **No fake / invented product data** | **PASS** | `DESIGN_MASTER_SPEC.md`: mockup data are **fiktiv**, no claim of real vehicles/support from mockups. Every module `specification.md` + `screens/README.md`: mockups are visual examples; values not real. FAQ rewrite removes hard-coded “full model list” prose; builds “Unterstützte Fahrzeugtypen” from `ScooterFamily` / `ScooterProfile` only; tests forbid `navee` / `soflow` / `electric scooter 5` filler and require every real family. Collapsed-by-default FAQ matches ACCEPTANCE. |
-| **Vehicle assets PENDING → generic** | **PASS** | `vehicle-assets.json`: `fallback.status=PENDING`, `existingAppAsset=scooter_generic`; **25/25** assets `status=PENDING`, `path=null`, `manufacturerReferenceVerified=false`, `hardwareValidated=false`. `vehicles/` contains README only (no PNGs). `vehicles/README.md`, `DESIGN_APPROVALS.md`, implementation plan: use **`scooter_generic` only** until PENDING clears. |
-| **Battery IN_REVIEW not overclaimed** | **PASS** | `DESIGN_APPROVALS.md` + `05-battery/specification.md` + master overview: **Batterie = IN_REVIEW**. Spec: style released; final layout still open; SoH only with belastbarer Quelle else nicht verfügbar. Implementation plan §3.6 / out-of-scope / WP-D4: **style tokens only**, keep pending banner, no invented cell-diagram layout / SoH. Not listed among APPROVED modules. |
+| **BleWriteGate untouched / default-deny** | **PASS** | SHA-256 of `Ninebot/BleWriteGate.swift` identical tip ↔ HEAD (`39d7140145facd3b1cf0fc27f45d7f07ebf4ec9f8e476c7a97e279b9072772e6`). `allowVehicleManipulation → false`; deny `.vehicleManipulation` / `.unknown`. Allowlist only `{enc2Auth, identifyFind, capabilityAlert, capabilityNordicLed}`. `BleWriteGateTests` + `WriteDisableRegressionTests` still in ScooterCheckTests target. |
+| **No fake / invented product data** | **PASS** | FAQ “Unterstützte Fahrzeugtypen” built from `ScooterFamily` / `ScooterProfile` only (`FAQCatalogTests`). Tests forbid `navee` / `soflow` / `electric scooter 5` filler. Home landing drops model catalog listing (`68d9dd0`). Mockups remain labeled non-authoritative in design package. |
+| **Vehicle assets PENDING → generic** | **PASS** | `vehicle-assets.json`: `fallback.status=PENDING`, `existingAppAsset=scooter_generic`; **25/25** assets `PENDING`. Production resolvers gated by `ScooterThumbnailAsset.vehicleAssetsPending = true` (always `scooter_generic`). Symbol `approvedVehicleArtEnabled` **absent** — pending gate is `vehicleAssetsPending` (same intent: do not enable family art). `ScooterThumbnailAssetTests.testPendingAssetsAlwaysResolveGeneric`. |
+| **Battery IN_REVIEW not overclaimed** | **PASS** | `DESIGN_APPROVALS.md`: Batterie = **IN_REVIEW**. `VehicleBatteryView` shows caption `IN_REVIEW — Design noch nicht freigegeben` (style/tokens only; no APPROVED claim). |
 
 ---
 
-## Supporting honesty signals (non-blocking)
+## Implementation hygiene greps (this review)
 
-| Area | Status | Notes |
-|------|--------|-------|
-| Visual APPROVED vs tech acceptance | Correctly separated | APPROVED = visual direction + rules, not pixel/tech sign-off (`DESIGN_APPROVALS.md`). |
-| Merge / TF / prod | Still blocked | ACCEPTANCE unchecked; CURSOR_START + master forbid merge/deploy without Owner. |
-| Token delta | Docs only | `SCOOTERCHECK_5_DESIGN_TOKEN_DELTA.md` maps tokens; no Theme.swift mutation in this range. |
-| Screens JPGs | Mockups | Labeled generated; Settings/Admin final + tokens beat image artifacts. |
+| Probe | Result | Evidence |
+|-------|--------|----------|
+| Glow / neon / `shadow.radius` abuse on chrome | **PASS** (chrome) · **NOTE** (radar) | No SwiftUI `.shadow(` / `shadowRadius` / `shadow.radius` under `ios/ScooterCheck`. Theme/AdaptiveTabBar/ScootCard comments: matte, no glow/neon. Residual soft blip halo remains in `ScootDesign.SonarRadarView` (radar viz only — flagged in token delta; not chrome bloom). |
+| Version string in Wordmark | **PASS** | `Wordmark` renders only `Scooter`+`Check`; comment: “No version number in the logo”. `Theme.brandWordmark` = 24 semibold. |
+| `DesignPendingBanner` on APPROVED surfaces | **PASS** | `DesignPendingBanner(` **zero call sites**. Type retained for IN_REVIEW/DRAFT. APPROVED Live/Gerät/Daten/Analyse/Details use matte chrome without banner. Batterie uses IN_REVIEW caption (honesty equivalent). |
+| `approvedVehicleArtEnabled` | **N/A → PASS via equivalent** | Identifier not present. Equivalent kill-switch: `vehicleAssetsPending == true` forces generic on all production name resolvers. |
+| BleWriteGate default-deny intact | **PASS** | See hard checklist. |
+
+---
+
+## ACCEPTANCE.md checklist vs this gate
+
+Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still `[ ]`).
+
+| ACCEPTANCE item | Gate status | Notes |
+|-----------------|-------------|-------|
+| Wortmarke 24 pt, Seitentitel 18 pt, keine großen Titelicons, gleiche Hierarchie | **STATIC PASS** · Owner box open | `Theme.brandWordmark` 24 / `pageTitle` 18; `ScootPageHeader` has no large title icon. Device screenshots still needed. |
+| Matte Farben, kein Neon / weiße Bildhintergründe; Karten + 18-pt-Ränder | **STATIC PASS** · Owner box open | Card `#1D232A`, matte comments, `Space.page`/`xl` = 18. No chrome shadow/neon. Radar blip halo = residual NOTE. |
+| Native SF Pro, Dynamic Type, VoiceOver, Reduce Motion, 44-pt | **PARTIAL** · Owner box open | `Theme.Control.buttonMinHeight` / UX tests assert 44. Full a11y/Reduce Motion device pass not run here. |
+| Kleine/große iPhones, DE/EN, Hoch/Quer | **NOT RUN** · Owner box open | Requires Simulator / device matrix. |
+| Beide Navigationsmodi + Verbindungsverlust / Reconnect / Trennen | **NOT RUN** · Owner box open | Runtime BLE/nav scenarios. |
+| FAQ standardmäßig eingeklappt; Modellliste nur aus Katalog | **STATIC PASS** · Owner box open | `FAQView`: `expandedIDs = []`, `expandedCategoryID = nil`. Catalog-driven FAQ + tests. |
+| Fahrzeugname nur bei Name; Bildzuordnung / neutrales Fallback | **STATIC PASS** · Owner box open | Pending → always `scooter_generic`. |
+| Fehlende/alte/geschätzte/gemessene Daten unterscheiden | **STATIC PASS** (scaffolds) · Owner box open | Vehicle views render missing as `—`; quality/provenance models retained. Full data-honesty UX pass not re-audited here. |
+| Keine unberechtigten Schreibfunktionen; Security gates erhalten | **PASS** | BleWriteGate default-deny; no write-purpose expansion. |
+| Simulator-Screenshots vs Referenzen | **NOT RUN** · Owner box open | Pixel acceptance blocked until Owner. |
+| Regressionstests und CI; Hardwarevalidierung getrennt | **PARTIAL** | Tests present in target; **no CI run yet on this branch** (see CI). Hardware validation still separate. |
+| Keine automatische Veröffentlichung oder Merge | **PASS (process)** | ACCEPTANCE + this gate forbid auto merge/TF. |
+
+---
+
+## Unit tests (Linux agent environment)
+
+| Item | Status |
+|------|--------|
+| Swift / `xcodebuild` on this Linux VM | **Unavailable** (`swift` / `xcodebuild` not installed) |
+| `FAQCatalogTests` in ScooterCheckTests | **Present** — `FAQCatalogTests.swift` referenced in `project.pbxproj` Sources (fileRef `B100…2B`) |
+| `ScooterThumbnailAssetTests` | **Present** — asserts `vehicleAssetsPending` + always-generic |
+| `BleWriteGateTests` / `WriteDisableRegressionTests` | **Present** in same target |
+| Local XCTest execution | **NOT RUN** — must run on macOS via **GitHub Actions** (`ios-unit-tests.yml`) or **Codemagic** (`codemagic.yaml` TestFlight workflow uses same Xcode project; unit-test job is GHA) |
+
+---
+
+## CI status (`cursor/ui50-approved-design-b100`)
+
+| Signal | Status |
+|--------|--------|
+| Open PR for this head | **None** (`gh pr list --head cursor/ui50-approved-design-b100` → `[]`) |
+| `gh run list --branch cursor/ui50-approved-design-b100` | **Empty** — no workflow runs |
+| Check-runs on `origin` tip `68d9dd0` | **total 0** |
+| Workflow trigger note | `ios-unit-tests.yml` runs on **pull_request** (ios paths) or push to a fixed allowlist of branches — **this branch is not in the push allowlist**. CI will start after a PR is opened (or `workflow_dispatch`). |
+| Related green (UVI parent) | Latest success on `cursor/scootercheck-5-uvi-b100`: [run 47418781930](https://github.com/basti9010/scootercheck/actions/runs/47418781930) (iOS Unit Tests) — **not** a substitute for this branch. |
+
+**CI verdict for this branch:** **NO_RUN / pending PR** — not a red fail; XCTest not yet proven on `49e1f40`.
 
 ---
 
@@ -55,9 +109,9 @@ All four design-gate hard checks hold on this branch vs UVI tip. `BleWriteGate` 
 
 | ID | Severity | Finding |
 |----|----------|---------|
-| **P0-SEC-1** | **None new** | No BleWriteGate / BleClient / write-purpose change; FAQ helpers are read-only catalog presentation. |
-| **P0-DATA-1** | **None new** | No shipping of PENDING vehicle art; no Batterie APPROVED claim. |
-| **P0-PROC-1** | Process (carry) | This gate does not re-run XCTest / iOS CI on `e160e72`. FAQ tests added in-tree; CI green for HEAD remains to be proven on the PR. |
+| **P0-SEC-1** | **None new** | BleWriteGate / BleClient unchanged; default-deny intact. |
+| **P0-DATA-1** | **None new** | No shipping of PENDING vehicle art; Batterie not claimed APPROVED. |
+| **P0-PROC-1** | Process | No iOS CI on this branch yet; ACCEPTANCE Owner boxes all open; radar blip soft glow residual until SonarRadarView cleanup. |
 
 ---
 
@@ -65,8 +119,10 @@ All four design-gate hard checks hold on this branch vs UVI tip. `BleWriteGate` 
 
 - Not a full VehicleIntelligence security re-audit (see `docs/SCOOTERCHECK_5_QA_SECURITY_REVIEW.md`).
 - Not visual/screenshot acceptance against `design/ui-5.0/screens/`.
-- Not permission to remove `DesignPendingBanner` on Batterie or to wire family-specific thumbnails.
+- Not permission to flip `vehicleAssetsPending` / ship family-specific thumbnails.
+- Not permission to remove Batterie IN_REVIEW honesty caption.
 - Not merge / TestFlight / production release.
+- Not a claim that XCTest is green on `49e1f40`.
 
 ---
 
@@ -78,6 +134,10 @@ All four design-gate hard checks hold on this branch vs UVI tip. `BleWriteGate` 
 | No fake data / catalog honesty | **PASS** |
 | Vehicle assets PENDING → `scooter_generic` | **PASS** |
 | Battery IN_REVIEW not overclaimed | **PASS** |
-| **Overall design QA gate** | **PASS** |
+| Chrome: no neon / shadow.radius abuse; Wordmark no version | **PASS** |
+| DesignPendingBanner absent on APPROVED surfaces | **PASS** |
+| ACCEPTANCE.md Owner checkboxes | **OPEN** (all unchecked) |
+| iOS XCTest / CI on this branch | **NO_RUN** (Linux cannot; open PR or Codemagic/GHA required) |
+| **Overall design QA / security gate** | **PASS** |
 
-**Follow-on:** ios-developer may implement APPROVED modules on top of #151 with the constraints above; Batterie remains style-only until status flips; keep BleWriteGateTests + WriteDisableRegressionTests required on every UVI/design PR.
+**Follow-on:** Open a PR (or `workflow_dispatch`) so `ios-unit-tests.yml` proves FAQCatalogTests + BleWriteGateTests + thumbnail pending tests on macOS; keep Batterie IN_REVIEW and `vehicleAssetsPending=true` until Owner flips status; optional cleanup of SonarRadarView blip halo for full matte acceptance.
