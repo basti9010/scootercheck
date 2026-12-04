@@ -16,6 +16,8 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
         _ = Theme.caption
         _ = Theme.secondary
         XCTAssertEqual(Theme.Icon.chevron, 12)
+        XCTAssertEqual(Theme.Icon.standard, 20)
+        XCTAssertEqual(Theme.Radius.medium, 12)
         XCTAssertEqual(Theme.Control.buttonMinHeight, 44)
         XCTAssertEqual(Theme.Space.page, Theme.Space.xl)
     }
