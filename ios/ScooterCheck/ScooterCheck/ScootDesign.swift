@@ -515,10 +515,13 @@ struct VerdictBadge: View {
 struct StartHeroGraphic: View {
     var body: some View {
         ZStack {
-            Circle()
-                .fill(Theme.accent.opacity(0.07))
-                .frame(width: 200, height: 200)
-                .blur(radius: 28)
+            // UI 5.0: no blur bloom / glow behind hero (Theme.Effects.glowEnabled == false).
+            if Theme.Effects.glowEnabled {
+                Circle()
+                    .fill(Theme.accent.opacity(0.07))
+                    .frame(width: 200, height: 200)
+                    .blur(radius: 28)
+            }
             // Vektor-Radar als Hero — kein skaliertes Bitmap im Zentrum.
             SonarRadarView(
                 isScanning: false,
@@ -533,17 +536,22 @@ struct StartHeroGraphic: View {
 }
 
 /// Langsame mintfarbene Punkt-/Signalwellen am unteren Startscreen.
+/// UI 5.0: suppressed while glow/neon/gradients are disabled in Theme.Effects.
 struct AnimatedSignalWaves: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
-            if reduceMotion {
-                waveCanvas(time: 0)
-            } else {
-                TimelineView(.animation(minimumInterval: 1 / 24)) { timeline in
-                    waveCanvas(time: timeline.date.timeIntervalSinceReferenceDate)
+            if Theme.Effects.glowEnabled || Theme.Effects.neonEnabled || Theme.Effects.gradientsEnabled {
+                if reduceMotion {
+                    waveCanvas(time: 0)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1 / 24)) { timeline in
+                        waveCanvas(time: timeline.date.timeIntervalSinceReferenceDate)
+                    }
                 }
+            } else {
+                Color.clear
             }
         }
         .allowsHitTesting(false)
@@ -688,24 +696,31 @@ struct SonarRadarView: View {
             let mid = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
             let radius = min(canvasSize.width, canvasSize.height) / 2
 
-            // 1. Dunkler Radarbereich
+            // 1. Dunkler Radarbereich — matte fill (no radial glow when gradients off)
             let disk = Path(ellipseIn: CGRect(
                 x: mid.x - radius, y: mid.y - radius,
                 width: radius * 2, height: radius * 2
             ))
-            context.fill(
-                disk,
-                with: .radialGradient(
-                    Gradient(colors: [
-                        Theme.accent.opacity(0.05 * flashBoost),
-                        Theme.accent.opacity(0.012),
-                        .clear
-                    ]),
-                    center: mid,
-                    startRadius: 2,
-                    endRadius: radius
+            if Theme.Effects.gradientsEnabled || Theme.Effects.glowEnabled {
+                context.fill(
+                    disk,
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Theme.accent.opacity(0.05 * flashBoost),
+                            Theme.accent.opacity(0.012),
+                            .clear
+                        ]),
+                        center: mid,
+                        startRadius: 2,
+                        endRadius: radius
+                    )
                 )
-            )
+            } else {
+                context.fill(
+                    disk,
+                    with: .color(Theme.accent.opacity(0.03 * flashBoost))
+                )
+            }
 
             // 2. Achsen
             if style != .compact {
@@ -779,12 +794,15 @@ struct SonarRadarView: View {
                         : max(2.2, size * blip.dot)
                     let d = baseDot * (0.85 + 0.55 * intensity)
 
-                    let glow = d * (1.6 + intensity * 1.8)
-                    let glowRect = CGRect(x: bx - glow / 2, y: by - glow / 2, width: glow, height: glow)
-                    context.fill(
-                        Path(ellipseIn: glowRect),
-                        with: .color(Theme.accent.opacity(0.20 * intensity))
-                    )
+                    // UI 5.0: solid blip only — no soft glow ellipse under dots.
+                    if Theme.Effects.glowEnabled {
+                        let glow = d * (1.6 + intensity * 1.8)
+                        let glowRect = CGRect(x: bx - glow / 2, y: by - glow / 2, width: glow, height: glow)
+                        context.fill(
+                            Path(ellipseIn: glowRect),
+                            with: .color(Theme.accent.opacity(0.20 * intensity))
+                        )
+                    }
                     let dotRect = CGRect(x: bx - d / 2, y: by - d / 2, width: d, height: d)
                     context.fill(
                         Path(ellipseIn: dotRect),

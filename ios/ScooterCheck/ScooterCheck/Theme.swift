@@ -105,6 +105,15 @@ enum Theme {
         static let pill: CGFloat = 999
     }
 
+    // MARK: - Effects (design-tokens.json `effects`)
+
+    enum Effects {
+        /// UI 5.0: matte surfaces only — no outer glow / neon / chrome bloom.
+        static let glowEnabled: Bool = false
+        static let neonEnabled: Bool = false
+        static let gradientsEnabled: Bool = false
+    }
+
     // MARK: - Icons / Controls
 
     enum Icon {
@@ -114,6 +123,8 @@ enum Theme {
         static let function: CGFloat = 20
         /// Chevron / Mikro-Icons in Listen
         static let chevron: CGFloat = 12
+        /// design-tokens `icon.pageTitle: 0` — no large glyph beside page titles.
+        static let pageTitle: CGFloat = 0
     }
 
     enum Control {
@@ -282,12 +293,13 @@ struct BleDeviceListSortFilterBar: View {
 }
 
 /// Einheitliche Unterseiten-Navigation (Zurück + Titel + optional Untertitel).
+/// UI 5.0: title defaults to pageTitle (18 medium) — no large title icon beside the text.
 struct FindSubpageHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
     var subtitleColor: Color = Theme.textSecondary
-    /// Default: sectionTitle — weniger dominant als früher pageTitle.
-    var titleFont: Font = Theme.sectionTitle
+    /// Default: pageTitle (18) — APPROVED chrome; no decorative title icon.
+    var titleFont: Font = Theme.pageTitle
     var onBack: (() -> Void)? = nil
     @ViewBuilder var trailing: () -> Trailing
 
@@ -295,7 +307,7 @@ struct FindSubpageHeader<Trailing: View>: View {
         title: String,
         subtitle: String? = nil,
         subtitleColor: Color = Theme.textSecondary,
-        titleFont: Font = Theme.sectionTitle,
+        titleFont: Font = Theme.pageTitle,
         onBack: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
     ) {
@@ -346,6 +358,7 @@ struct FindSubpageHeader<Trailing: View>: View {
 }
 
 /// Einheitliche Funktionskarte (Icon · Titel · Beschreibung · Chevron).
+/// Matte Theme.card + hairline — no glow/neon; 20 pt row icon (not a large title icon).
 struct ScootFunctionCard: View {
     let title: String
     let subtitle: String
@@ -357,7 +370,7 @@ struct ScootFunctionCard: View {
             HStack(alignment: .center, spacing: Theme.Space.md) {
                 Image(systemName: systemImage)
                     .font(.system(size: Theme.Icon.function, weight: .medium))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.textSecondary)
                     .frame(width: Theme.Icon.function + 2, height: Theme.Icon.function + 2)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -374,7 +387,7 @@ struct ScootFunctionCard: View {
                 Spacer(minLength: Theme.Space.sm)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
             }
             .padding(.horizontal, Theme.Space.cardPadding)
@@ -384,7 +397,7 @@ struct ScootFunctionCard: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
             )
         }
         .buttonStyle(.plain)
