@@ -387,6 +387,10 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         XCTAssertTrue(hits.contains(where: { $0.trust == .validatedOriginalFirmware }))
         // Notes remind: catalog match alone is not a manipulation proof.
         XCTAssertTrue(hits.contains(where: { $0.notes.contains(where: { $0.contains("Manipulationsnachweis") }) }))
+        XCTAssertTrue(hits.contains(where: { $0.notes.contains(FactoryIntelligence.versionIsNotStockProof) }))
+        // UI trust label is German; matchLabel uses StockFirmwareCatalog.Match.label (not raw enum).
+        XCTAssertEqual(FactoryReferenceTrust.validatedOriginalFirmware.germanLabel, "Katalogtreffer (Serienliste)")
+        XCTAssertTrue(hits.contains(where: { $0.matchLabel == "im Serienkatalog" }))
     }
 
     func testFactoryIntelligenceUnknownFamilyIsUnverifiedCatalog() {
@@ -394,5 +398,11 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         reading.fwVcu = "9.9.9"
         let hits = FactoryIntelligence.stockHits(reading: reading, profile: .gt3D)
         XCTAssertTrue(hits.contains(where: { $0.id.hasPrefix("catalog-") && $0.trust == .unverifiedAssumption }))
+        XCTAssertEqual(FactoryReferenceTrust.unverifiedAssumption.germanLabel, "Unverifizierte Annahme")
+    }
+
+    func testFactoryIntelligenceVersionIsNotStockProofCopy() {
+        XCTAssertTrue(FactoryIntelligence.versionIsNotStockProof.contains("keine Originalfirmware"))
+        XCTAssertTrue(FactoryIntelligence.versionIsNotStockProof.contains("kein Manipulationsnachweis"))
     }
 }

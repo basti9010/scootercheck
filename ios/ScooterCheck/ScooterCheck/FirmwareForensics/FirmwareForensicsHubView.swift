@@ -46,13 +46,15 @@ struct FirmwareForensicsHubView: View {
     private var hubContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "Firmware-Forensik")
-                    Text("Direktzugriff auf die vorhandene Analyse. Der empfohlene Einstieg ist „E-Scooter untersuchen“.")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                ScootPageHeader(
+                    title: "Firmware-Forensik",
+                    subtitle: "Direktzugriff auf die vorhandene Analyse. Der empfohlene Einstieg ist „E-Scooter untersuchen“."
+                )
+
+                Text("Importierte Datei ≠ installierte Fahrzeug-Firmware. Keine Flash-, Aktivierungs- oder Tuning-Funktion. Abweichung allein ist kein Manipulationsbeweis.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 VStack(spacing: Theme.Space.listGap) {
                     ScootFunctionCard(
@@ -95,7 +97,7 @@ struct FirmwareForensicsHubView: View {
             .padding(.top, Theme.Space.sm)
         }
         .background(Theme.bg.ignoresSafeArea())
-        // Kein navigationTitle — PageTitle oben ist die einzige Überschrift (UX 3.0 / VUX-30).
+        // Kein navigationTitle — ScootPageHeader oben ist die einzige Überschrift (UI 5.0).
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

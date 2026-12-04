@@ -225,6 +225,11 @@ struct VehicleIdentityView: View {
                     ScootGroupedRowDivider()
                     identityRow("FW BLE", reading.fwBle)
                 }
+
+                Text(FactoryIntelligence.versionIsNotStockProof)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .scootPagePadding()
             .padding(.top, Theme.Space.sm)
@@ -388,6 +393,10 @@ struct VehicleAnalysePlaceholderView: View {
                     Text("Factory Intelligence")
                         .font(Theme.sectionTitle)
                         .foregroundStyle(Theme.textPrimary)
+                    Text(FactoryIntelligence.versionIsNotStockProof)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                     ForEach(FactoryIntelligence.stockHits(reading: reading, profile: profile)) { hit in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(hit.title)
@@ -400,13 +409,19 @@ struct VehicleAnalysePlaceholderView: View {
                                     .foregroundStyle(Theme.textSecondary)
                                     .textSelection(.enabled)
                             }
-                            Text("Trust: \(hit.trust.rawValue)")
+                            Text("Vertrauen: \(hit.trust.germanLabel)")
                                 .font(Theme.meta)
                                 .foregroundStyle(Theme.textMuted)
                             if let match = hit.matchLabel {
                                 Text(match)
                                     .font(Theme.meta)
                                     .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            ForEach(hit.notes.filter { !$0.hasPrefix("Raw ") }, id: \.self) { note in
+                                Text(note)
+                                    .font(Theme.meta)
+                                    .foregroundStyle(Theme.textMuted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
