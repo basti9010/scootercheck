@@ -116,14 +116,22 @@ enum RegisterScale {
         Double(raw) / 10.0
     }
 
+    /// SHU / Ninebot-Protokoll note [3]: 16 Bit = 4×4 Bit.
+    /// Oberstes Nibble = PCB (intern), Anzeige = Major.Minor.Patch aus den unteren 12 Bit.
+    /// Beispiel `0x1101` → PCB 1, Firmware **1.0.1** (nicht 17.0.1).
     static func firmware(_ raw: UInt16) -> String {
-        let major = (raw >> 8) & 0xFF
+        let major = (raw >> 8) & 0xF
         let minor = (raw >> 4) & 0xF
         let patch = raw & 0xF
         return "\(major).\(minor).\(patch)"
     }
 
-    /// Vier Nibbles → a.b.c.d (z. B. BMS 4.1.4.8 auf Max G3).
+    /// PCB-Nibble (oberste 4 Bit) — separat, wie in der Ninebot-Doku reserviert.
+    static func firmwarePcb(_ raw: UInt16) -> Int {
+        Int((raw >> 12) & 0xF)
+    }
+
+    /// Vier Nibbles → a.b.c.d — SHU-Anzeige für BMS (z. B. 4.1.6.8).
     static func firmwareFourNibbles(_ raw: UInt16) -> String {
         let a = (raw >> 12) & 0xF
         let b = (raw >> 8) & 0xF
@@ -132,18 +140,16 @@ enum RegisterScale {
         return "\(a).\(b).\(c).\(d)"
     }
 
-    /// Vier Bytes → a.b.c.d (längere G3-Versionen wie VCU 10.10.0.3).
-    /// Wenn die Bytes wie zwei LE-Firmware-Wörter wirken (z. B. `55 01 52 01` → 1.5.5 + 1.5.2),
-    /// wird das klassische 2-Byte-Format der ersten Wortgruppe bevorzugt — nicht 85.1.82.1.
+    /// 2- oder 4-Byte-Antwort: immer erstes u16 LE als Ninebot-Firmware (SHU-Parität).
+    /// 4-Byte-Dezimal (`97.1.87.1`) wird nicht mehr als Version akzeptiert.
     static func firmwareBytes(_ data: Data) -> String? {
-        guard data.count >= 4 else { return nil }
-        let components = [Int(data[0]), Int(data[1]), Int(data[2]), Int(data[3])]
-        // Ninebot-Semver-Komponenten sind typisch klein; Byte-als-Dezimal > 32 ist verdächtig.
-        if components.contains(where: { $0 > 32 }),
-           let raw = Nb.u16(Data(data.prefix(2))) {
-            return firmware(raw)
-        }
-        return "\(data[0]).\(data[1]).\(data[2]).\(data[3])"
+        guard data.count >= 2, let raw = Nb.u16(Data(data.prefix(2))) else { return nil }
+        return firmware(raw)
+    }
+
+    /// BMS-Version: SHU zeigt vier Nibbles; ESC/VCU/MCU/BLE drei Teile.
+    static func firmwareBms(_ raw: UInt16) -> String {
+        firmwareFourNibbles(raw)
     }
 }
 
@@ -462,7 +468,9 @@ enum DiagnosticMap {
         Spec(id: "g3_vcu_fw4", board: .vcuG3, register: Nb.G3Register.vcuVersion, readLen: 4, category: .firmware),
         Spec(id: "g3_mcu_fw", board: .mcuG3, register: Nb.G3Register.mcuVersion, readLen: 2, category: .firmware),
         Spec(id: "g3_mcu_fw_fb", board: .vcuG3, register: Nb.G3Register.mcuVersionFallback, readLen: 2, category: .firmware),
+        // VCU-Proxy 0x19 (Flasher) + direkte BMS-Board-Version 0x0E (NootNooot/SHU).
         Spec(id: "g3_bms_fw", board: .vcuG3, register: Nb.G3Register.bmsVersion, readLen: 2, category: .firmware),
+        Spec(id: "g3_bms_fw_direct", board: .bmsG3, register: 0x0E, readLen: 2, category: .firmware),
     ]
 
     private static let batteryFields: [Spec] = [
@@ -633,15 +641,15 @@ enum DiagnosticMap {
             if cells.isEmpty { return Nb.hex(data) }
             return cells.map(String.init).joined(separator: "/") + " mV"
 
-        case "dis_fw", "dis_mcu_fw", "dis_ecu_fw", "ble_fw", "mcu_fw", "bms_fw", "vcu_fw",
+        case "dis_fw", "dis_mcu_fw", "dis_ecu_fw", "ble_fw", "mcu_fw", "vcu_fw",
              "g3_ble_fw", "g3_vcu_fw", "g3_mcu_fw", "g3_mcu_fw_fb",
-             "g2_ctrl_fw", "g2_ble_fw", "g2_bms_fw", "d_ctrl_fw":
+             "g2_ctrl_fw", "g2_ble_fw", "d_ctrl_fw":
             guard let raw = Nb.u16(data) else { return nil }
             return RegisterScale.firmware(raw)
 
-        case "g3_bms_fw":
+        case "bms_fw", "g2_bms_fw", "g3_bms_fw", "g3_bms_fw_direct":
             guard let raw = Nb.u16(data) else { return nil }
-            return RegisterScale.firmwareFourNibbles(raw)
+            return RegisterScale.firmwareBms(raw)
 
         case "g3_vcu_fw4":
             return RegisterScale.firmwareBytes(data)
@@ -921,11 +929,14 @@ enum DiagnosticMap {
         case "ble_fw", "g3_ble_fw", "g2_ble_fw":
             if let raw = Nb.u16(data) { reading.fwBle = RegisterScale.firmware(raw) }
 
-        case "bms_fw", "g2_bms_fw":
-            if let raw = Nb.u16(data) { reading.fwBms = RegisterScale.firmware(raw) }
-
-        case "g3_bms_fw":
-            if let raw = Nb.u16(data) { reading.fwBms = RegisterScale.firmwareFourNibbles(raw) }
+        case "bms_fw", "g2_bms_fw", "g3_bms_fw", "g3_bms_fw_direct":
+            // Direkter BMS-Board-Wert (…_direct) überschreibt den VCU-Proxy.
+            if let raw = Nb.u16(data) {
+                let ver = RegisterScale.firmwareBms(raw)
+                if spec.id.hasSuffix("_direct") || reading.fwBms == nil {
+                    reading.fwBms = ver
+                }
+            }
 
         case "vcu_fw", "g3_vcu_fw":
             if let raw = Nb.u16(data) { reading.fwVcu = RegisterScale.firmware(raw) }

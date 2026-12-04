@@ -45,6 +45,7 @@
 		A1000000000000000000008B /* LiveTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008B /* LiveTelemetry.swift */; };
 		A1000000000000000000C58B /* ShuDeepReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C58B /* ShuDeepReadout.swift */; };
 		A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C58A /* ShuDeepReadoutTests.swift */; };
+		A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */; };
 		A1000000000000000000008C /* LiveTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008C /* LiveTelemetryTests.swift */; };
 		A1000000000000000000008D /* MinimalZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008D /* MinimalZipReader.swift */; };
 		A1000000000000000000008E /* FirmwareZipAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008E /* FirmwareZipAnalyzer.swift */; };
@@ -310,6 +311,7 @@
 		B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2PairingPasswordTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C58A /* ShuDeepReadoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuDeepReadoutTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C58B /* ShuDeepReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuDeepReadout.swift; sourceTree = "<group>"; };
+		B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuFirmwareDecodeTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000F6 /* AdminUserEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminUserEditView.swift; sourceTree = "<group>"; };
 		B10000000000000000000B32 /* AdminViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminViews.swift; sourceTree = "<group>"; };
 		B10000000000000000000B2F /* AuthAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAPIClient.swift; sourceTree = "<group>"; };
@@ -761,6 +763,7 @@
 				B1000000000000000000C56A /* RegionShuFwIdentityP0Tests.swift */,
 				B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */,
 				B1000000000000000000C58A /* ShuDeepReadoutTests.swift */,
+				B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */,
 				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
 				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
@@ -1117,6 +1120,7 @@
 				A1000000000000000000C56A /* RegionShuFwIdentityP0Tests.swift in Sources */,
 				A1000000000000000000C57A /* Enc2PairingPasswordTests.swift in Sources */,
 				A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */,
+				A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */,
 				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
 				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
