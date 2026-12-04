@@ -19,6 +19,7 @@
 		A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A0 /* VehicleModeViews.swift */; };
 		A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A1 /* VehicleChromeHost.swift */; };
 		A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */; };
+		A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A3 /* FactoryIntelligence.swift */; };
 		A10000000000000000000001 /* ScooterCheckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* ScooterCheckApp.swift */; };
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ContentView.swift */; };
 		A10000000000000000000003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Theme.swift */; };
@@ -823,6 +824,7 @@
 				B1000000000000000000C599 /* AdaptiveTabBar.swift */,
 				B1000000000000000000C5A0 /* VehicleModeViews.swift */,
 				B1000000000000000000C5A1 /* VehicleChromeHost.swift */,
+				B1000000000000000000C5A3 /* FactoryIntelligence.swift */,
 			);
 			path = VehicleIntelligence;
 			sourceTree = "<group>";
@@ -971,6 +973,7 @@
 				A1000000000000000000C599 /* AdaptiveTabBar.swift in Sources */,
 				A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */,
 				A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */,
+				A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */,
 				A10000000000000000000001 /* ScooterCheckApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
 				A10000000000000000000003 /* Theme.swift in Sources */,

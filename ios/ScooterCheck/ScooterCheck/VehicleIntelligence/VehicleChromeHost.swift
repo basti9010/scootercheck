@@ -55,7 +55,7 @@ struct VehicleChromeHost: View {
                 case .daten:
                     VehicleDatenPlaceholderView(reading: reading)
                 case .analyse:
-                    VehicleAnalysePlaceholderView(result: result)
+                    VehicleAnalysePlaceholderView(result: result, reading: reading, profile: profile)
                 case .details:
                     detailsStack
                 }

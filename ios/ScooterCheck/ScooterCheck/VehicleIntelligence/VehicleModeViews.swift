@@ -265,6 +265,8 @@ struct VehicleDatenPlaceholderView: View {
 
 struct VehicleAnalysePlaceholderView: View {
     let result: IntegrityResult?
+    let reading: IntegrityReading
+    let profile: ScooterProfile
 
     var body: some View {
         ScrollView {
@@ -282,6 +284,35 @@ struct VehicleAnalysePlaceholderView: View {
                         title: "Noch keine Analyse",
                         message: "Nach dem Auslesen erscheint das Urteil im bestehenden Ergebnis-Flow."
                     )
+                }
+                Text("Factory Intelligence")
+                    .font(Theme.sectionTitle)
+                    .foregroundStyle(Theme.textTitle)
+                ForEach(FactoryIntelligence.stockHits(reading: reading, profile: profile)) { hit in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(hit.title)
+                            .font(Theme.cardTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let fw = hit.firmwareHint {
+                            Text(fw)
+                                .font(Theme.body.monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                                .textSelection(.enabled)
+                        }
+                        Text("Trust: \(hit.trust.rawValue)")
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.textMuted)
+                        if let match = hit.matchLabel {
+                            Text(match)
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(Theme.Space.lg)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
                 }
             }
             .scootPagePadding()
