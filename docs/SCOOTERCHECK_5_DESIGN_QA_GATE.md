@@ -3,8 +3,10 @@
 **Role:** QA & Security (readonly)  
 **Worktree:** `/tmp/scootercheck-5-uvi` · branch `cursor/ui50-approved-design-b100`  
 **Base (scootercheck-5-uvi tip):** `7da08e8f2cf6df16e836f256f7252d839a53b8f7`  
-**Reviewed HEAD:** `49e1f40781003291fd65a167f921c5717536d8c3`  
-**Range:** `7da08e8..49e1f40` (design ingest → FAQ honesty → APPROVED token/chrome → Home → settings/thumbnail honesty)  
+**Reviewed HEAD:** `55377c9198e8b2efac5d692c6121ffc5a7b960f6`  
+**Implementation tip reviewed:** `49e1f40781003291fd65a167f921c5717536d8c3` (later commits are docs-only QA/BLE gates)  
+**Range:** `7da08e8..55377c9` (design ingest → FAQ honesty → APPROVED token/chrome → Home → settings/thumbnail honesty → QA/BLE docs)  
+**PR:** [#152](https://github.com/basti9010/scootercheck/pull/152)  
 **Scope:** Design ingest + implementation + FAQ catalog honesty + APPROVED UI 5.0 chrome (matte tokens, Home, Settings, vehicle thumbs PENDING)  
 **Hard rule:** Never approve enabling vehicle manipulation / flash / unlock / limit-change BLE writes.
 
@@ -12,7 +14,7 @@
 
 ## Verdict: **PASS** (security / honesty gate) · **ACCEPTANCE open**
 
-Hard security and honesty checks hold on `49e1f40`. `BleWriteGate` remains byte-identical to UVI tip and default-deny; Wordmark has no version; chrome has no SwiftUI `.shadow` / neon; APPROVED surfaces do not show `DesignPendingBanner`; vehicle art stays PENDING → `scooter_generic` via `vehicleAssetsPending`; Batterie stays **IN_REVIEW** (caption, not overclaimed).  
+Hard security and honesty checks hold through tip `55377c9` (implementation at `49e1f40`). `BleWriteGate` remains byte-identical to UVI tip and default-deny; Wordmark has no version; chrome has no SwiftUI `.shadow` / neon; APPROVED surfaces do not show `DesignPendingBanner`; vehicle art stays PENDING → `scooter_generic` via `vehicleAssetsPending`; Batterie stays **IN_REVIEW** (caption, not overclaimed).
 
 This gate does **not** approve merge, TestFlight, or pixel acceptance — every checkbox in `design/ui-5.0/ACCEPTANCE.md` remains unchecked. Owner visual/device acceptance and XCTest on macOS/Codemagic are still required.
 
@@ -30,6 +32,8 @@ This gate does **not** approve merge, TestFlight, or pixel acceptance — every 
 | `1972e8d` | feat(ios): apply APPROVED UI 5.0 tokens and matte chrome |
 | `68d9dd0` | feat(ios): UI 5.0 Home landing without model catalog |
 | `49e1f40` | feat(ios): UI 5.0 settings groups + pending thumbnail honesty |
+| `8f75fd8` | docs(qa): refresh SC5 design QA gate vs ACCEPTANCE on 49e1f40 |
+| `55377c9` | docs(ble): UI 5.0 design BLE safety regression gate (PASS) |
 
 **Diff footprint (implementation):** `Theme.swift`, `ScootDesign.swift`, `AdaptiveTabBar.swift`, `VehicleModeViews.swift`, `ContentView.swift`, `FAQView.swift`, `SettingsView.swift`, `AdminViews.swift`, `AuthGateView.swift`, `ScooterThumbnail.swift` + thumbnail/FAQ tests. **No** `BleWriteGate.swift` / `BleClient.swift` / write-purpose changes vs UVI tip.
 
@@ -74,7 +78,7 @@ Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still 
 | Fehlende/alte/geschätzte/gemessene Daten unterscheiden | **STATIC PASS** (scaffolds) · Owner box open | Vehicle views render missing as `—`; quality/provenance models retained. Full data-honesty UX pass not re-audited here. |
 | Keine unberechtigten Schreibfunktionen; Security gates erhalten | **PASS** | BleWriteGate default-deny; no write-purpose expansion. |
 | Simulator-Screenshots vs Referenzen | **NOT RUN** · Owner box open | Pixel acceptance blocked until Owner. |
-| Regressionstests und CI; Hardwarevalidierung getrennt | **PARTIAL** | Tests present in target; **no CI run yet on this branch** (see CI). Hardware validation still separate. |
+| Regressionstests und CI; Hardwarevalidierung getrennt | **PARTIAL** | Tests present in target; CI **in progress** on PR #152 (see CI). Hardware validation still separate. |
 | Keine automatische Veröffentlichung oder Merge | **PASS (process)** | ACCEPTANCE + this gate forbid auto merge/TF. |
 
 ---
@@ -95,13 +99,13 @@ Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still 
 
 | Signal | Status |
 |--------|--------|
-| Open PR for this head | **None** (`gh pr list --head cursor/ui50-approved-design-b100` → `[]`) |
-| `gh run list --branch cursor/ui50-approved-design-b100` | **Empty** — no workflow runs |
-| Check-runs on `origin` tip `68d9dd0` | **total 0** |
-| Workflow trigger note | `ios-unit-tests.yml` runs on **pull_request** (ios paths) or push to a fixed allowlist of branches — **this branch is not in the push allowlist**. CI will start after a PR is opened (or `workflow_dispatch`). |
-| Related green (UVI parent) | Latest success on `cursor/scootercheck-5-uvi-b100`: [run 47418781930](https://github.com/basti9010/scootercheck/actions/runs/47418781930) (iOS Unit Tests) — **not** a substitute for this branch. |
+| Open PR | [#152](https://github.com/basti9010/scootercheck/pull/152) — `feat(ios): ScooterCheck UI 5.0 APPROVED design implementation` |
+| iOS Unit Tests run | [47428309494](https://github.com/basti9010/scootercheck/actions/runs/47428309494) — **in_progress** (PR event; head at start `49e1f40`) |
+| Branch Actions filter | https://github.com/basti9010/scootercheck/actions?query=branch%3Acursor%2Fui50-approved-design-b100 |
+| Workflow trigger note | `ios-unit-tests.yml` on **pull_request** (ios paths). Docs-only tip commits after `49e1f40` may not re-fire; green on `49e1f40` covers FAQCatalogTests / BleWriteGate / thumbnail pending tests in-tree. |
+| Related green (UVI parent) | [run 47418781930](https://github.com/basti9010/scootercheck/actions/runs/47418781930) on `cursor/scootercheck-5-uvi-b100` — parent only. |
 
-**CI verdict for this branch:** **NO_RUN / pending PR** — not a red fail; XCTest not yet proven on `49e1f40`.
+**CI verdict for this branch:** **IN_PROGRESS** on PR #152 — not yet a proven green on this tip; Linux agent cannot run XCTest locally.
 
 ---
 
@@ -111,7 +115,7 @@ Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still 
 |----|----------|---------|
 | **P0-SEC-1** | **None new** | BleWriteGate / BleClient unchanged; default-deny intact. |
 | **P0-DATA-1** | **None new** | No shipping of PENDING vehicle art; Batterie not claimed APPROVED. |
-| **P0-PROC-1** | Process | No iOS CI on this branch yet; ACCEPTANCE Owner boxes all open; radar blip soft glow residual until SonarRadarView cleanup. |
+| **P0-PROC-1** | Process | iOS CI in progress on PR #152; ACCEPTANCE Owner boxes all open; radar blip soft glow residual until SonarRadarView cleanup. |
 
 ---
 
@@ -122,7 +126,7 @@ Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still 
 - Not permission to flip `vehicleAssetsPending` / ship family-specific thumbnails.
 - Not permission to remove Batterie IN_REVIEW honesty caption.
 - Not merge / TestFlight / production release.
-- Not a claim that XCTest is green on `49e1f40`.
+- Not a claim that XCTest is green on `49e1f40` / tip until CI concludes.
 
 ---
 
@@ -137,7 +141,7 @@ Source: `design/ui-5.0/ACCEPTANCE.md` (Owner Cursor abnahme — all boxes still 
 | Chrome: no neon / shadow.radius abuse; Wordmark no version | **PASS** |
 | DesignPendingBanner absent on APPROVED surfaces | **PASS** |
 | ACCEPTANCE.md Owner checkboxes | **OPEN** (all unchecked) |
-| iOS XCTest / CI on this branch | **NO_RUN** (Linux cannot; open PR or Codemagic/GHA required) |
+| iOS XCTest / CI on this branch | **IN_PROGRESS** ([47428309494](https://github.com/basti9010/scootercheck/actions/runs/47428309494) via PR #152); Linux cannot run XCTest |
 | **Overall design QA / security gate** | **PASS** |
 
-**Follow-on:** Open a PR (or `workflow_dispatch`) so `ios-unit-tests.yml` proves FAQCatalogTests + BleWriteGateTests + thumbnail pending tests on macOS; keep Batterie IN_REVIEW and `vehicleAssetsPending=true` until Owner flips status; optional cleanup of SonarRadarView blip halo for full matte acceptance.
+**Follow-on:** Wait for PR #152 iOS Unit Tests to go green; keep Batterie IN_REVIEW and `vehicleAssetsPending=true` until Owner flips status; optional cleanup of SonarRadarView blip halo for full matte acceptance.
