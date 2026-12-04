@@ -1719,11 +1719,192 @@ final class BleClient: NSObject, ObservableObject {
             return
         }
 
+        // SHU-Parität (read-only): SHFW-Marker, UIDs, AirLock-Rohstatus, Zellen.
+        statusMessage = "Erweiterte Auslese (SHFW/Security/UID)…"
+        reading.deepStatus = await probeDeepStatus(
+            crypto: crypto,
+            lengthMode: lengthMode,
+            useG3: useG3
+        )
+
         phase = .done
-        statusMessage = "Diagnose abgeschlossen (\(BleStack.ninebotEnc2.shortLabel), \(reading.rawRegisters.count) Register)"
+        let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
+        statusMessage = "Diagnose abgeschlossen (\(BleStack.ninebotEnc2.shortLabel)\(deepNote), \(reading.rawRegisters.count) Register)"
         liveTelemetryLengthMode = lengthMode
         seedLiveTelemetryFromReading()
         startLiveTelemetryPolling()
+    }
+
+    /// Read-only Deep-Probe nach Dump — keine Fahrzeug-Manipulation.
+    private func probeDeepStatus(
+        crypto: NbCrypto,
+        lengthMode: Nb.ReadLengthMode,
+        useG3: Bool
+    ) async -> DeepStatusSnapshot {
+        var deep = DeepStatusSnapshot()
+        let board: Nb.Board = useG3 ? .vcuG3 : .vcu
+        let bmsBoard: Nb.Board = useG3 ? .bmsG3 : .bms
+        let gen = protocolGen
+
+        // 1) SHFW-Marker rRand (0xE4)
+        if let data = await readRawRegister(
+            board: board,
+            register: ShuDeepReadout.vcuRandRegister,
+            length: 6,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            let interpreted = ShuDeepReadout.interpretVcuRand(data)
+            deep.shfwDetected = interpreted.detected
+            deep.shfwMarker = interpreted.marker
+            appendRaw(name: "vcu_rand", board: board, register: ShuDeepReadout.vcuRandRegister, data: data)
+        }
+
+        // 2) SHFW-Cmd 0x31 (ohne Schreibzugriff)
+        do {
+            let plain = Nb.rawCommand(
+                board: board,
+                cmd: ShuDeepReadout.shfwReadCmd,
+                index: 0x00,
+                data: Data(),
+                gen: gen
+            )
+            let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.8)
+            if let parsed = Nb.parse(resp), !parsed.data.isEmpty || parsed.cmd != 0 {
+                deep.shfwCommandResponded = true
+                if deep.shfwDetected != true {
+                    deep.shfwDetected = true
+                    deep.notes.append("SHFW-Cmd 0x31 antwortete (kein Stock-only)")
+                }
+            }
+        } catch {
+            deep.shfwCommandResponded = false
+        }
+
+        // 3) UIDs
+        if let data = await readRawRegister(
+            board: board,
+            register: ShuDeepReadout.vcuCpuIdRegister,
+            length: 12,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            deep.deviceUidHex = data.map { String(format: "%02X", $0) }.joined()
+            appendRaw(name: "vcu_cpuid", board: board, register: ShuDeepReadout.vcuCpuIdRegister, data: data)
+        }
+        if useG3, let data = await readRawRegister(
+            board: .mcuG3,
+            register: ShuDeepReadout.mcuCpuIdRegister,
+            length: 12,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            deep.mcuUidHex = data.map { String(format: "%02X", $0) }.joined()
+            appendRaw(name: "mcu_cpuid", board: .mcuG3, register: ShuDeepReadout.mcuCpuIdRegister, data: data)
+        }
+
+        // 4) FunBool / EncryptionFlag (Security-relevante Bits)
+        for (name, reg, keyPath) in [
+            ("vcu_g3_fun", Nb.G3Register.funBool, \DeepStatusSnapshot.funBool),
+            ("vcu_g3_fun2", Nb.G3Register.funBool2, \DeepStatusSnapshot.funBool2),
+            ("vcu_g3_fun3", Nb.G3Register.funBool3, \DeepStatusSnapshot.funBool3),
+            ("vcu_g3_fun4", ShuDeepReadout.vcuFunBool4Register, \DeepStatusSnapshot.funBool4),
+            ("vcu_g3_encflag", ShuDeepReadout.vcuEncryptionFlagRegister, \DeepStatusSnapshot.encryptionFlag)
+        ] as [(String, UInt8, WritableKeyPath<DeepStatusSnapshot, UInt16?>)] {
+            if let data = await readRawRegister(
+                board: board,
+                register: reg,
+                length: 2,
+                crypto: crypto,
+                mode: lengthMode
+            ), let raw = Nb.u16(data) {
+                deep[keyPath: keyPath] = raw
+                appendRaw(name: name, board: board, register: reg, data: data)
+            }
+        }
+
+        // 5) Scooter-Lock Register vorhanden?
+        if let data = await readRawRegister(
+            board: board,
+            register: ShuDeepReadout.vcuPwdRegister,
+            length: 2,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            deep.scooterLockRegisterPresent = true
+            appendRaw(name: "vcu_pwd", board: board, register: ShuDeepReadout.vcuPwdRegister, data: data)
+        }
+
+        // 6) AirLock BLE-Service-Cmd 0x6F (nur Lesen/Abfragen)
+        for (label, index, assign) in [
+            ("airlock_connect_mode", ShuDeepReadout.bleGetConnectModeIndex, { (d: inout DeepStatusSnapshot, v: UInt16) in d.airLockConnectMode = v }),
+            ("airlock_rssi", ShuDeepReadout.bleRssiGetIndex, { (d: inout DeepStatusSnapshot, v: UInt16) in d.airLockRssiRaw = Int16(bitPattern: v) })
+        ] as [(String, UInt8, (inout DeepStatusSnapshot, UInt16) -> Void)] {
+            do {
+                let plain = Nb.rawCommand(
+                    board: .ble,
+                    cmd: ShuDeepReadout.bleServiceCmd,
+                    index: index,
+                    data: Data([0x02]),
+                    gen: gen
+                )
+                let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.5)
+                if let parsed = Nb.parse(resp), let raw = Nb.u16(parsed.data) {
+                    assign(&deep, raw)
+                    appendRaw(name: label, board: .ble, register: index, data: parsed.data)
+                }
+            } catch {
+                // Board ohne AirLock → still
+            }
+        }
+
+        // 7) BMS-Zellen (wenn G3-Karte)
+        if useG3, let data = await readRawRegister(
+            board: bmsBoard,
+            register: ShuDeepReadout.bmsCellVolRegister,
+            length: 26,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if !cells.isEmpty {
+                deep.cellMillivolts = cells
+                appendRaw(name: "bms_cells", board: bmsBoard, register: ShuDeepReadout.bmsCellVolRegister, data: data)
+            }
+        }
+
+        return deep
+    }
+
+    private func readRawRegister(
+        board: Nb.Board,
+        register: UInt8,
+        length: Int,
+        crypto: NbCrypto,
+        mode: Nb.ReadLengthMode
+    ) async -> Data? {
+        let plain = Nb.readRequest(
+            board: board,
+            register: register,
+            length: length,
+            mode: mode,
+            gen: protocolGen
+        )
+        do {
+            let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.8)
+            guard let parsed = Nb.parse(resp), parsed.cmd == Nb.Cmd.readResp.rawValue else { return nil }
+            return parsed.data
+        } catch {
+            return nil
+        }
+    }
+
+    private func appendRaw(name: String, board: Nb.Board, register: UInt8, data: Data) {
+        let address = String(format: "%02X-%02X", board.rawValue, register)
+        let hex = data.map { String(format: "%02X", $0) }.joined(separator: " ")
+        reading.rawRegisters.append(
+            RawRegister(address: address, name: name, valueHex: hex, valueDecoded: nil)
+        )
     }
 
     private func seedLiveTelemetryFromReading() {

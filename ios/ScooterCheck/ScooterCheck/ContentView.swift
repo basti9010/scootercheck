@@ -1133,6 +1133,18 @@ struct ContentView: View {
                 liveMetric("Controller", snap.controllerTempC.map { String(format: "%.1f °C", $0) })
                 liveMetric("Batterie-Temp.", snap.batteryTempC.map { String(format: "%.1f °C", $0) })
             }
+            if let deep = ble.reading.deepStatus, deep.hasAnyValue {
+                Divider().overlay(Theme.line.opacity(0.5))
+                Text("Erweitert (SHFW / Security / UID)")
+                    .font(Theme.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textMuted)
+                ForEach(deep.summaryLines.prefix(8), id: \.self) { line in
+                    Text(line)
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.88))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
         .padding(Theme.Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)

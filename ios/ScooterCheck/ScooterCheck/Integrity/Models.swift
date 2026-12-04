@@ -802,6 +802,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
     var evidenceSha256: String?
     var rawRegisters: [RawRegister]
     var liveBoards: [String]
+    /// SHU-ähnliche Deep-Auslese (SHFW/UID/AirLock-Rohwerte) — nur Lesen.
+    var deepStatus: DeepStatusSnapshot?
 
     init(
         serialDisplay: String? = nil,
@@ -850,7 +852,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         bleStack: String? = nil,
         evidenceSha256: String? = nil,
         rawRegisters: [RawRegister] = [],
-        liveBoards: [String] = []
+        liveBoards: [String] = [],
+        deepStatus: DeepStatusSnapshot? = nil
     ) {
         self.serialDisplay = serialDisplay
         self.serialExpected = serialExpected
@@ -899,6 +902,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         self.evidenceSha256 = evidenceSha256
         self.rawRegisters = rawRegisters
         self.liveBoards = liveBoards
+        self.deepStatus = deepStatus
     }
 }
 
