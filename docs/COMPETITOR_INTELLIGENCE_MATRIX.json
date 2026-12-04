@@ -1,0 +1,715 @@
+{
+  "schemaVersion": "1.0.0",
+  "phase": "B",
+  "product": "ScooterCheck 5.0",
+  "generatedAt": "2026-12-04T19:45:00Z",
+  "disclaimer": "Lawful public sources and in-repo docs only. Does NOT claim full SHU parity. No reverse-engineering of protected payloads beyond prior documented findings.",
+  "statusEnum": [
+    "NOT_ANALYZED",
+    "IDENTIFIED",
+    "CLAIMED",
+    "DOCUMENTED",
+    "PARTIAL",
+    "IMPLEMENTED",
+    "VERIFIED",
+    "GAP",
+    "OUT_OF_SCOPE",
+    "BLOCKED",
+    "MISSING",
+    "DISCONTINUED"
+  ],
+  "artifacts": {
+    "shuIpaExactFilename": {
+      "expected": "utility-flutter-4.3.0-ios-adhoc.ipa",
+      "searchedRoots": [
+        "/opt",
+        "/tmp",
+        "/agent",
+        "/home"
+      ],
+      "status": "MISSING"
+    },
+    "shuIpaEquivalent": {
+      "path": "/tmp/shu-ipa/app.ipa",
+      "bundleId": "sh.cfw.utility",
+      "displayName": "ScooterHacking Utility",
+      "version": "4.3.0",
+      "build": "79",
+      "sha256": "6eebdb6e61f0a15d52c0078be790a12852293e8956d0c4860b8e771ee6418518",
+      "status": "PRESENT"
+    },
+    "shuAnalysisCache": {
+      "path": "/tmp/shu-analysis",
+      "files": [
+        "features.txt",
+        "all-strings.txt"
+      ],
+      "status": "PRESENT"
+    },
+    "scootbattApk": {
+      "packageId": "com.basse.scootbatt",
+      "searchedRoots": [
+        "/opt",
+        "/tmp",
+        "/agent",
+        "/home"
+      ],
+      "status": "MISSING"
+    },
+    "luna": {
+      "url": "https://luna.cfw.sh",
+      "status": "REACHABLE",
+      "observedVersion": "1.2.5",
+      "notes": "Browser gate: Chromium on PC/Android; Bluefy on iOS"
+    }
+  },
+  "competitors": [
+    {
+      "id": "shu",
+      "name": "ScooterHacking Utility",
+      "bundleOrPackage": "sh.cfw.utility",
+      "sources": [
+        "https://wiki.scooterhacking.org/doku.php?id=utility",
+        "https://scooterhacking.org/",
+        "/tmp/shu-ipa/app.ipa Info.plist",
+        "/tmp/shu-analysis/features.txt"
+      ]
+    },
+    {
+      "id": "scootbatt",
+      "name": "Scootbatt",
+      "bundleOrPackage": "com.basse.scootbatt",
+      "sources": [
+        "https://play.google.com/store/apps/details?id=com.basse.scootbatt"
+      ]
+    },
+    {
+      "id": "darknessbot",
+      "name": "DarknessBot",
+      "sources": [
+        "https://apps.apple.com/us/app/darknessbot/id1108403878",
+        "https://play.google.com/store/apps/details?id=com.darknessproduction.darknessbot",
+        "docs/DARKNESSBOT_PARITY.md"
+      ]
+    },
+    {
+      "id": "m365tools",
+      "name": "m365 Tools",
+      "bundleOrPackage": "app.peretti.m365tools",
+      "sources": [
+        "https://play.google.com/store/apps/details?id=app.peretti.m365tools"
+      ]
+    },
+    {
+      "id": "m365dash",
+      "name": "m365 Dashboard",
+      "bundleOrPackage": "adriandp.m365dashboard",
+      "sources": [
+        "https://play.google.com/store/apps/details?id=adriandp.m365dashboard"
+      ]
+    },
+    {
+      "id": "ninedash",
+      "name": "Nine Dash",
+      "bundleOrPackage": "adriandp.ninedash",
+      "sources": [
+        "https://play.google.com/store/apps/details?id=adriandp.ninedash"
+      ]
+    },
+    {
+      "id": "ninebot_iap",
+      "name": "Ninebot IAP",
+      "status": "DISCONTINUED",
+      "sources": [
+        "https://wiki.scooterhacking.org/doku.php?id=ninebot_iap"
+      ],
+      "notes": "Safe diagnostic research only; no flash/write reimplementation"
+    },
+    {
+      "id": "segway_official",
+      "name": "Segway Mobility",
+      "bundleOrPackage": "com.ninebot.segway",
+      "sources": [
+        "https://apps.apple.com/us/app/segway-mobility/id1484302191",
+        "https://play.google.com/store/apps/details?id=com.ninebot.segway"
+      ]
+    },
+    {
+      "id": "xiaomi_home",
+      "name": "Xiaomi Home",
+      "bundleOrPackage": "com.xiaomi.smarthome",
+      "sources": [
+        "https://play.google.com/store/apps/details?id=com.xiaomi.smarthome"
+      ]
+    },
+    {
+      "id": "scootercheck",
+      "name": "ScooterCheck",
+      "sources": [
+        "ios/ScooterCheck/ScooterCheck/Ninebot/DiagnosticMap.swift",
+        "ios/ScooterCheck/ScooterCheck/Integrity/Models.swift",
+        "docs/PROTOCOL_SOURCES.md",
+        "docs/DARKNESSBOT_PARITY.md",
+        "docs/UNIVERSAL_SCOOTER_DIAGNOSIS.md",
+        "docs/REGION_SHU_FW_IDENTITY_P0.md"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "DIAG-LIVE-SPEED",
+      "label": "Live speed",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-LIVE-POWER",
+      "label": "Live power / current\u00b7voltage",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "PARTIAL",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-BATT-PCT",
+      "label": "Battery percent",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-BATT-VOLT",
+      "label": "Pack voltage",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-BATT-TEMP",
+      "label": "Battery temperature",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-BATT-CYCLES",
+      "label": "Charge cycle count",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "PARTIAL",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-BATT-CELLS",
+      "label": "Per-cell voltages",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "PARTIAL",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "NOT_ANALYZED",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "DIAG-BATT-HEALTH",
+      "label": "Battery health grading",
+      "statuses": {
+        "shu": "PARTIAL",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "PARTIAL",
+        "m365tools": "PARTIAL",
+        "m365dash": "CLAIMED",
+        "ninedash": "PARTIAL",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "DIAG-BATT-CHARGE-ETA",
+      "label": "Charge time estimate",
+      "statuses": {
+        "shu": "PARTIAL",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "PARTIAL",
+        "m365dash": "PARTIAL",
+        "ninedash": "PARTIAL",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "PARTIAL"
+      }
+    },
+    {
+      "id": "DIAG-RANGE",
+      "label": "Remaining range",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-ODO",
+      "label": "Odometer",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-TRIP",
+      "label": "Trip distance and time",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-PEAK-SPEED",
+      "label": "Trip or stored peak speed",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-AVG-SPEED",
+      "label": "Average speed",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-LIMIT",
+      "label": "Configured speed limit (read)",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "PARTIAL",
+        "ninedash": "PARTIAL",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-FW-VERSIONS",
+      "label": "Multi-board firmware versions",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "PARTIAL",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "VERIFIED"
+      }
+    },
+    {
+      "id": "DIAG-SN-BOARDS",
+      "label": "Multi-board serial numbers",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "PARTIAL",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-ERROR-CODES",
+      "label": "Error and warning codes",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "PARTIAL",
+        "m365tools": "PARTIAL",
+        "m365dash": "PARTIAL",
+        "ninedash": "PARTIAL",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "PARTIAL"
+      }
+    },
+    {
+      "id": "DIAG-CTRL-TEMP",
+      "label": "Controller temperature",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-REGION",
+      "label": "Region identity",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "PARTIAL"
+      }
+    },
+    {
+      "id": "DIAG-UID",
+      "label": "Device or chip UID",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "NOT_ANALYZED",
+        "xiaomi_home": "NOT_ANALYZED",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "DIAG-SHFW-DETECT",
+      "label": "Detect SHFW installed",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "OUT_OF_SCOPE",
+        "xiaomi_home": "OUT_OF_SCOPE",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "DIAG-FUNBOOL",
+      "label": "FunBool and security flags",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "NOT_ANALYZED",
+        "xiaomi_home": "NOT_ANALYZED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "DIAG-TEA",
+      "label": "TEA or cipher service interaction",
+      "statuses": {
+        "shu": "IDENTIFIED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "NOT_ANALYZED",
+        "xiaomi_home": "NOT_ANALYZED",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "id": "TRIP-RECORD",
+      "label": "Trip logging and graphs",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "PARTIAL"
+      }
+    },
+    {
+      "id": "TRIP-MAP",
+      "label": "GPS trip map",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "PARTIAL",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "PARTIAL"
+      }
+    },
+    {
+      "id": "DASHBOARD-CUSTOM",
+      "label": "Custom live dashboard tiles",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "MAINT-REMINDERS",
+      "label": "Maintenance reminders",
+      "statuses": {
+        "shu": "PARTIAL",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "PARTIAL",
+        "m365tools": "PARTIAL",
+        "m365dash": "PARTIAL",
+        "ninedash": "PARTIAL",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "PARTIAL",
+        "scootercheck": "GAP"
+      }
+    },
+    {
+      "id": "ANTI-THEFT-LOCK",
+      "label": "App lock / AirLock",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "CLAIMED",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "id": "FLASH-FW",
+      "label": "Flash firmware",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "OUT_OF_SCOPE",
+        "darknessbot": "CLAIMED",
+        "m365tools": "OUT_OF_SCOPE",
+        "m365dash": "OUT_OF_SCOPE",
+        "ninedash": "OUT_OF_SCOPE",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "id": "FLASH-SHFW",
+      "label": "Install or configure SHFW",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "OUT_OF_SCOPE",
+        "darknessbot": "OUT_OF_SCOPE",
+        "m365tools": "OUT_OF_SCOPE",
+        "m365dash": "OUT_OF_SCOPE",
+        "ninedash": "OUT_OF_SCOPE",
+        "segway_official": "OUT_OF_SCOPE",
+        "xiaomi_home": "OUT_OF_SCOPE",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "id": "SETTINGS-WRITE",
+      "label": "Write vehicle settings",
+      "statuses": {
+        "shu": "CLAIMED",
+        "scootbatt": "OUT_OF_SCOPE",
+        "darknessbot": "CLAIMED",
+        "m365tools": "CLAIMED",
+        "m365dash": "CLAIMED",
+        "ninedash": "CLAIMED",
+        "segway_official": "CLAIMED",
+        "xiaomi_home": "CLAIMED",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    },
+    {
+      "id": "FORENSIC-DUAL-SOURCE",
+      "label": "BLE vs firmware dual-source compare",
+      "statuses": {
+        "shu": "NOT_ANALYZED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "NOT_ANALYZED",
+        "xiaomi_home": "NOT_ANALYZED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "FORENSIC-PDF",
+      "label": "Integrity / forensic PDF export",
+      "statuses": {
+        "shu": "NOT_ANALYZED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "NOT_ANALYZED",
+        "m365tools": "NOT_ANALYZED",
+        "m365dash": "NOT_ANALYZED",
+        "ninedash": "NOT_ANALYZED",
+        "segway_official": "PARTIAL",
+        "xiaomi_home": "NOT_ANALYZED",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "UNIVERSAL-GATT",
+      "label": "Unknown scooter GATT / DIS readonly",
+      "statuses": {
+        "shu": "NOT_ANALYZED",
+        "scootbatt": "NOT_ANALYZED",
+        "darknessbot": "PARTIAL",
+        "m365tools": "PARTIAL",
+        "m365dash": "PARTIAL",
+        "ninedash": "PARTIAL",
+        "segway_official": "OUT_OF_SCOPE",
+        "xiaomi_home": "OUT_OF_SCOPE",
+        "scootercheck": "IMPLEMENTED"
+      }
+    },
+    {
+      "id": "NINEBOT-IAP-UART",
+      "label": "Legacy Ninebot IAP UART",
+      "statuses": {
+        "shu": "DISCONTINUED",
+        "ninebot_iap": "DISCONTINUED",
+        "scootercheck": "OUT_OF_SCOPE"
+      }
+    }
+  ],
+  "topGapsVsShu": [
+    "DIAG-BATT-CELLS",
+    "DIAG-UID",
+    "DIAG-SHFW-DETECT",
+    "DASHBOARD-CUSTOM",
+    "TRIP-RECORD"
+  ],
+  "topGapsVsScootbatt": [
+    "DIAG-BATT-HEALTH",
+    "DIAG-BATT-CELLS",
+    "DASHBOARD-CUSTOM",
+    "MAINT-REMINDERS",
+    "TRIP-RECORD"
+  ],
+  "scootercheckStrengths": [
+    "FORENSIC-DUAL-SOURCE",
+    "FORENSIC-PDF",
+    "UNIVERSAL-GATT",
+    "DIAG-FUNBOOL",
+    "read-only Enc2 G3/x3 maps"
+  ]
+}

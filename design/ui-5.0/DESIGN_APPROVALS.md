@@ -1,33 +1,33 @@
-# ScooterCheck UI 5.0 — Design Approvals
+# ScooterCheck 5.0 — Design Approvals
 
-**Package:** `design/ui-5.0`  
-**Zeit (Europe/Berlin):** 2026-12-04  
-**Owner-Driven Design Workflow §32**
+**Policy:** No UI implementation for a module until status is `APPROVED`.  
+**Default:** all modules `DRAFT`.
 
-## Summary
+| Module | Path | Status | Owner | Approved at | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Design system | `00-design-system` | DRAFT | — | — | Tokens mirror Theme.swift |
+| Home | `01-home` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Navigation | `02-navigation` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Live dashboard | `03-live-dashboard` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Device | `04-device` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Battery | `05-battery` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Telemetry | `06-telemetry` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Forensics | `07-forensics` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Expert | `08-expert` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Discovery | `09-discovery` | DRAFT | — | — | awaiting owner APPROVED designs |
+| History | `10-history` | DRAFT | — | — | awaiting owner APPROVED designs |
+| Settings | `11-settings` | DRAFT | — | — | awaiting owner APPROVED designs |
 
-| Metric | Value |
-|--------|-------|
-| **APPROVED screens** | **0** |
-| **Pending review** | 0 |
-| **Rejected** | 0 |
-| Visual redesign status | **WAITING** for Owner-APPROVED artifacts |
+## Status enum
 
-No mockups, layout boards, or screen specs in this package have Owner approval yet.
+- `DRAFT` — stub only  
+- `IN_REVIEW` — owner reviewing  
+- `APPROVED` — implementation allowed  
+- `REVISE` — changes required  
+- `REJECTED` — do not implement  
 
-## Gate
+## Change log
 
-- Final visual redesign of chrome, tabs, VehicleDashboard, Identity, or Battery surfaces **must not ship** until the corresponding artifact is listed below as **APPROVED**.
-- Technical `TabView` / IA scaffolding may proceed using existing `Theme` / Scoot* tokens only — see `docs/SCOOTERCHECK_5_UI_NAV_CONSTRAINTS.md`.
-
-## Approval log
-
-| ID | Screen / artifact | Status | Owner | Date | Notes |
-|----|-------------------|--------|-------|------|-------|
-| — | — | — | — | — | *empty — zero approved screens* |
-
-## How to approve
-
-1. Add artifact under `design/ui-5.0/` (mock, PDF, or written layout).
-2. Append a row with Status **APPROVED**, Owner name, date (Europe/Berlin).
-3. Only then may implementation match that artifact’s visuals.
+| Date | Change |
+| --- | --- |
+| 2026-12-04 | Scaffold created; all modules DRAFT |
