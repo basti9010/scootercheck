@@ -12,6 +12,8 @@ final class AppNavigationCoordinator: ObservableObject {
     var valuesMarkedStale: Bool { session.valuesMarkedStale }
     var interruptState: VehicleConnectionInterruptState { session.interruptState }
     var isVehicleChrome: Bool { session.isVehicleChrome }
+    var presentsVehicleHost: Bool { session.presentsVehicleHost }
+    var suppressVehicleHost: Bool { session.suppressVehicleHost }
 
     func selectGeneral(_ tab: GeneralTab) {
         session.generalTab = tab
@@ -23,6 +25,8 @@ final class AppNavigationCoordinator: ObservableObject {
     func selectVehicle(_ tab: VehicleTab) {
         guard session.chromeMode == .vehicle else { return }
         session.vehicleTab = tab
+        // Returning to any vehicle tab restores the Live host (clears classic pin).
+        session.suppressVehicleHost = false
     }
 
     func enterVehicleMode(
@@ -41,6 +45,20 @@ final class AppNavigationCoordinator: ObservableObject {
         session.interruptState = .none
         session.enteredVehicleAt = at
         session.lastLiveAt = at
+        session.suppressVehicleHost = false
+    }
+
+    /// Keep vehicle session / BLE; show classic Untersuchung/Ergebnis without disconnect.
+    func openClassicShellWhileConnected() {
+        guard session.chromeMode == .vehicle else { return }
+        session.suppressVehicleHost = true
+    }
+
+    /// Return to VehicleChromeHost (default Live) without reconnect.
+    func resumeVehicleHost(tab: VehicleTab = .live) {
+        guard session.chromeMode == .vehicle else { return }
+        session.suppressVehicleHost = false
+        session.vehicleTab = tab
     }
 
     /// User-initiated disconnect (menu Trennen / intentional leave).
@@ -53,6 +71,7 @@ final class AppNavigationCoordinator: ObservableObject {
         session.valuesMarkedStale = false
         session.interruptState = .none
         session.lastLiveAt = nil
+        session.suppressVehicleHost = false
     }
 
     /// BLE drop / failed / idle while vehicle chrome was active — keep context, mark stale.

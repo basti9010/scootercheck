@@ -295,7 +295,7 @@ struct ContentView: View {
     private var rootChrome: some View {
         ZStack(alignment: .bottom) {
             Theme.bg.ignoresSafeArea()
-            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
                 VehicleChromeHost(
                     navigation: ui50Nav,
                     dashboardStore: dashboardStore,
@@ -304,7 +304,9 @@ struct ContentView: View {
                     isLiveTelemetryActive: ble.isLiveTelemetryActive,
                     reading: result?.reading ?? session?.reading ?? ble.reading,
                     result: result,
-                    profile: profile
+                    profile: profile,
+                    onOpenResult: { openClassicResultFromVehicleMode() },
+                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() }
                 )
                 .transition(.opacity)
             } else {
@@ -333,8 +335,19 @@ struct ContentView: View {
 
     @ViewBuilder
     private var ui50BottomChrome: some View {
-        if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+        if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
+            // VehicleChromeHost owns its own tab bar.
             EmptyView()
+        } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
+            // Classic Untersuchung/Ergebnis pinned — keep vehicle tabs to return to Live without disconnect.
+            VehicleChromeTabBar(
+                selection: Binding(
+                    get: { ui50Nav.vehicleTab },
+                    set: { tab in
+                        ui50Nav.resumeVehicleHost(tab: tab)
+                    }
+                )
+            )
         } else if AppFeatureFlags.ui50AdaptiveNavigation {
             VStack(spacing: 0) {
                 if !ui50Nav.isVehicleChrome {
@@ -2454,24 +2467,53 @@ struct ContentView: View {
         }
     }
 
+    /// P0-REG-1: Prüfbericht ohne BLE-Trennung aus dem Fahrzeugmodus.
+    private func openClassicResultFromVehicleMode() {
+        guard result != nil else {
+            openClassicInvestigateFromVehicleMode()
+            return
+        }
+        ui50Nav.openClassicShellWhileConnected()
+        screen = .result
+    }
+
+    private func openClassicInvestigateFromVehicleMode() {
+        ui50Nav.openClassicShellWhileConnected()
+        screen = .investigate
+    }
+
     private func navigateFromMenu(to target: AppScreen) {
         setMenuOpen(false)
         let apply = {
             switch target {
             case .investigate:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 screen = .investigate
             case .home:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    // Home while connected → resume Live host (session stays).
+                    ui50Nav.resumeVehicleHost(tab: .live)
+                    return
+                }
                 screen = .home
                 if ble.phase != .scanning, !isBusyPhase {
                     ble.startScan()
                 }
             case .overview:
                 if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 goToOverview()
             case .result:
                 guard result != nil else { return }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
                 screen = .result
             case .find:
                 if screen == .result { persistCurrentSession() }

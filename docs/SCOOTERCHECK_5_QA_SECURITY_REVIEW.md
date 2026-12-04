@@ -92,3 +92,10 @@ Not a full **PASS**: ContentView chrome occlusion of classic Untersuchung/Ergebn
 | Design-pending banners | PASS |
 | UVI XCTest suite present | PASS (gaps) |
 | **Overall** | **PARTIAL** |
+
+
+---
+
+## Follow-up (P0-REG-1 FIX)
+
+Landed after this review: `suppressVehicleHost` / `presentsVehicleHost` — Analyse + Side-Menu can open classic Untersuchung/Ergebnis **without BLE disconnect**; vehicle tab bar remains to return to Live. Tests: `testClassicShellPin*`, `testResumeVehicleHost*`, `testSelectVehicleClearsClassicPin`.

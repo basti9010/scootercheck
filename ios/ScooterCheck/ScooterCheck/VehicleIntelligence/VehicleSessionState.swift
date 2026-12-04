@@ -83,6 +83,11 @@ struct VehicleSessionState: Equatable, Sendable {
     var interruptState: VehicleConnectionInterruptState = .none
     var enteredVehicleAt: Date?
     var lastLiveAt: Date?
+    /// When true while still in vehicle session: show classic Untersuchung/Ergebnis/Find shell
+    /// without tearing down BLE. Live/Fahrzeug-Tabs clear this again.
+    var suppressVehicleHost: Bool = false
 
     var isVehicleChrome: Bool { chromeMode == .vehicle }
+    /// Full-screen VehicleChromeHost (Live dashboard etc.) — false when classic shell is pinned.
+    var presentsVehicleHost: Bool { chromeMode == .vehicle && !suppressVehicleHost }
 }

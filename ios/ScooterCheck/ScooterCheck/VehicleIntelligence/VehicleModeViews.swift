@@ -267,6 +267,8 @@ struct VehicleAnalysePlaceholderView: View {
     let result: IntegrityResult?
     let reading: IntegrityReading
     let profile: ScooterProfile
+    var onOpenResult: () -> Void = {}
+    var onOpenInvestigate: () -> Void = {}
 
     var body: some View {
         ScrollView {
@@ -284,6 +286,37 @@ struct VehicleAnalysePlaceholderView: View {
                         title: "Noch keine Analyse",
                         message: "Nach dem Auslesen erscheint das Urteil im bestehenden Ergebnis-Flow."
                     )
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    Text("Bestehende Prüfung")
+                        .font(Theme.sectionTitle)
+                        .foregroundStyle(Theme.textTitle)
+                    Text("Öffnet Untersuchung/Ergebnis ohne die BLE-Verbindung zu trennen.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: onOpenResult) {
+                        Label(
+                            result == nil ? "Zur Prüfung (Hub)" : "Prüfbericht öffnen",
+                            systemImage: "doc.text.magnifyingglass"
+                        )
+                        .font(Theme.buttonSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Theme.Space.lg)
+                        .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityHint("Bleibt verbunden")
+                    Button(action: onOpenInvestigate) {
+                        Label("Untersuchungs-Hub", systemImage: "magnifyingglass.circle")
+                            .font(Theme.buttonSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(Theme.Space.lg)
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.textPrimary)
                 }
                 Text("Factory Intelligence")
                     .font(Theme.sectionTitle)

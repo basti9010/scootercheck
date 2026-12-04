@@ -337,4 +337,62 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
     func testUi50AdaptiveNavigationFlagEnabled() {
         XCTAssertTrue(AppFeatureFlags.ui50AdaptiveNavigation)
     }
+
+    // MARK: - P0-REG-1 classic shell without disconnect
+
+    @MainActor
+    func testClassicShellPinKeepsVehicleSessionButHidesHost() {
+        let nav = AppNavigationCoordinator()
+        nav.enterVehicleMode(profile: .maxG3D, peripheralId: UUID())
+        XCTAssertTrue(nav.presentsVehicleHost)
+        nav.openClassicShellWhileConnected()
+        XCTAssertEqual(nav.chromeMode, .vehicle)
+        XCTAssertTrue(nav.isVehicleChrome)
+        XCTAssertTrue(nav.suppressVehicleHost)
+        XCTAssertFalse(nav.presentsVehicleHost)
+        XCTAssertNotNil(nav.session.peripheralId)
+    }
+
+    @MainActor
+    func testResumeVehicleHostClearsClassicPin() {
+        let nav = AppNavigationCoordinator()
+        nav.enterVehicleMode(profile: .maxG3D, peripheralId: UUID())
+        nav.openClassicShellWhileConnected()
+        nav.resumeVehicleHost(tab: .analyse)
+        XCTAssertFalse(nav.suppressVehicleHost)
+        XCTAssertTrue(nav.presentsVehicleHost)
+        XCTAssertEqual(nav.vehicleTab, .analyse)
+    }
+
+    @MainActor
+    func testSelectVehicleClearsClassicPin() {
+        let nav = AppNavigationCoordinator()
+        nav.enterVehicleMode(profile: .maxG3D, peripheralId: nil)
+        nav.openClassicShellWhileConnected()
+        nav.selectVehicle(.live)
+        XCTAssertFalse(nav.suppressVehicleHost)
+        XCTAssertEqual(nav.vehicleTab, .live)
+    }
+
+    // MARK: - Factory Intelligence
+
+    func testFactoryIntelligenceListedStockTrust() {
+        var reading = IntegrityReading()
+        reading.fwVcu = "1.5.8" // in maxG3 stock catalog
+        reading.fwBle = "0.3.14"
+        reading.fwBms = "4.1.6.8"
+        reading.fwMcu = "1.4.12"
+        let hits = FactoryIntelligence.stockHits(reading: reading, profile: .maxG3D)
+        XCTAssertFalse(hits.isEmpty)
+        XCTAssertTrue(hits.contains(where: { $0.trust == .validatedOriginalFirmware }))
+        // Notes remind: catalog match alone is not a manipulation proof.
+        XCTAssertTrue(hits.contains(where: { $0.notes.contains(where: { $0.contains("Manipulationsnachweis") }) }))
+    }
+
+    func testFactoryIntelligenceUnknownFamilyIsUnverifiedCatalog() {
+        var reading = IntegrityReading()
+        reading.fwVcu = "9.9.9"
+        let hits = FactoryIntelligence.stockHits(reading: reading, profile: .gt3D)
+        XCTAssertTrue(hits.contains(where: { $0.id.hasPrefix("catalog-") && $0.trust == .unverifiedAssumption }))
+    }
 }

@@ -11,6 +11,8 @@ struct VehicleChromeHost: View {
     let reading: IntegrityReading
     let result: IntegrityResult?
     let profile: ScooterProfile
+    var onOpenResult: () -> Void = {}
+    var onOpenInvestigate: () -> Void = {}
 
     @State private var detailsSegment: DetailsSegment = .battery
 
@@ -55,7 +57,13 @@ struct VehicleChromeHost: View {
                 case .daten:
                     VehicleDatenPlaceholderView(reading: reading)
                 case .analyse:
-                    VehicleAnalysePlaceholderView(result: result, reading: reading, profile: profile)
+                    VehicleAnalysePlaceholderView(
+                        result: result,
+                        reading: reading,
+                        profile: profile,
+                        onOpenResult: onOpenResult,
+                        onOpenInvestigate: onOpenInvestigate
+                    )
                 case .details:
                     detailsStack
                 }
