@@ -261,6 +261,7 @@
 		B1000000000000000000C5A0 /* VehicleModeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleModeViews.swift; sourceTree = "<group>"; };
 		B1000000000000000000C5A1 /* VehicleChromeHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleChromeHost.swift; sourceTree = "<group>"; };
 		B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheck5VehicleIntelligenceTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A3 /* FactoryIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FactoryIntelligence.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* ScooterCheckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheckApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };

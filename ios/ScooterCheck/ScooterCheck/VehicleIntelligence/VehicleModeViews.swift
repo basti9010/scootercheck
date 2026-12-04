@@ -303,7 +303,7 @@ struct VehicleAnalysePlaceholderView: View {
                         .font(Theme.buttonSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(Theme.Space.lg)
-                        .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                        .background(Theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.textPrimary)
@@ -313,7 +313,7 @@ struct VehicleAnalysePlaceholderView: View {
                             .font(Theme.buttonSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(Theme.Space.lg)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.textPrimary)
@@ -345,7 +345,7 @@ struct VehicleAnalysePlaceholderView: View {
                     }
                     .padding(Theme.Space.lg)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
             }
             .scootPagePadding()
