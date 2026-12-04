@@ -74,6 +74,122 @@ enum Nb {
         static let bmsTimeFull: UInt8 = 0x94
     }
 
+    /// Max G2 Enc2 (HW 131 / NootNooot) — CTRL = Board 0x20 (MCU).
+    enum G2Register {
+        static let serialNumber: UInt8 = 0x10
+        static let ctrlVersion: UInt8 = 0x1A
+        static let errorCode: UInt8 = 0x1B
+        static let warnCode: UInt8 = 0x1C
+        static let batteryPercent: UInt8 = 0x22
+        static let remainingMileage: UInt8 = 0x25
+        static let currentSpeed: UInt8 = 0x26
+        static let totalMileage: UInt8 = 0x29
+        static let singleRideMileage: UInt8 = 0x2F
+        static let runningTime: UInt8 = 0x3A
+        static let onceRunningTime: UInt8 = 0x3B
+        static let bodyTemp: UInt8 = 0x3E
+        static let maxSpeed: UInt8 = 0x64
+        static let bmsVersion: UInt8 = 0x67
+        static let bleVersion: UInt8 = 0x68
+        static let gearMode: UInt8 = 0x75
+        static let funBool: UInt8 = 0x7D
+        static let startSpeed: UInt8 = 0x7E
+        static let encryptionFlag: UInt8 = 0x91
+        static let cpuId: UInt8 = 0xDA
+        static let randMarker: UInt8 = 0xE4
+        /// BMS Zellen-mV (Board 0x22), 0x14 Bytes typisch.
+        static let bmsCellVol: UInt8 = 0x40
+        static let bmsVoltage: UInt8 = 0x34
+        static let bmsCurrent: UInt8 = 0x33
+        static let bmsTemp: UInt8 = 0x35
+        static let bmsRemainCapacity: UInt8 = 0x8A
+        static let bmsCycleCount: UInt8 = 0x1B
+        /// BLE AirLock/HID-Familie auf Max G2 (Cmd 0x6E, nicht 0x6F).
+        static let bleAirLockCmd: UInt8 = 0x6E
+        static let bleLock: UInt8 = 0x1C
+        static let blePwd: UInt8 = 0x1D
+    }
+
+    /// D-Serie Enc2 (D18/D28/D38) — CTRL-Offsets weichen von Max G2 ab.
+    enum DRegister {
+        static let serialNumber: UInt8 = 0x10
+        static let ctrlVersion: UInt8 = 0x1A
+        static let funBool: UInt8 = 0x7D
+        static let remainingMileage: UInt8 = 0x25
+        static let bodyTemp: UInt8 = 0x3E
+        static let batteryPercent: UInt8 = 0xB4
+        static let currentSpeed: UInt8 = 0xB5
+        static let totalMileage: UInt8 = 0xB7
+        static let singleMileage: UInt8 = 0xB9
+        static let runningTime: UInt8 = 0xBA
+        static let errorCode: UInt8 = 0xB0
+        static let warnCode: UInt8 = 0xB1
+        static let cpuId: UInt8 = 0xDA
+        static let randMarker: UInt8 = 0xE4
+        static let startSpeed: UInt8 = 0x7E
+        static let bmsVoltage: UInt8 = 0x34
+        static let bmsCurrent: UInt8 = 0x33
+    }
+
+    /// Proto2 Klartext (5A A5 + XOR-Checksumme) — G30 / F2 / E-Serie laut NootNooot.
+    enum Proto2 {
+        static func checksum(of body: Data) -> Data {
+            var sum: UInt32 = 0
+            for b in body { sum += UInt32(b) }
+            let ck = UInt16((~sum) & 0xFFFF)
+            return Data([UInt8(ck & 0xFF), UInt8((ck >> 8) & 0xFF)])
+        }
+
+        static func frame(
+            board: Board,
+            cmd: Cmd,
+            index: UInt8,
+            data: Data = Data()
+        ) -> Data {
+            var body = Data()
+            body.append(UInt8(data.count))
+            body.append(btId)
+            body.append(board.rawValue)
+            body.append(cmd.rawValue)
+            body.append(index)
+            body.append(data)
+            var out = Data([sync1, sync2BLE])
+            out.append(body)
+            out.append(checksum(of: body))
+            return out
+        }
+
+        static func read(board: Board, register: UInt8, length: Int) -> Data {
+            frame(
+                board: board,
+                cmd: .read,
+                index: register,
+                data: Data([UInt8(max(0, min(length, 255)))])
+            )
+        }
+
+        static func parse(_ raw: Data) -> ParsedFrame? {
+            guard raw.count >= 9 else { return nil }
+            guard raw[0] == sync1, raw[1] == sync2BLE else { return nil }
+            let length = Int(raw[2])
+            let total = length + 9
+            guard raw.count >= total else { return nil }
+            let body = raw.subdata(in: 2..<(total - 2))
+            guard checksum(of: body) == raw.subdata(in: (total - 2)..<total) else { return nil }
+            let src = raw[3]
+            let dst = raw[4]
+            guard src == btId || dst == btId else { return nil }
+            let boardId = (dst == btId) ? src : dst
+            return ParsedFrame(
+                length: length,
+                boardId: boardId,
+                cmd: raw[5],
+                index: raw[6],
+                data: raw.subdata(in: 7..<(7 + length))
+            )
+        }
+    }
+
     /// Register addresses are board-scoped; the same byte may mean different
     /// fields on DIS vs BMS, so these are constants rather than a raw UInt8 enum.
     enum Register {

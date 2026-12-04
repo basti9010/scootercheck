@@ -859,6 +859,8 @@ final class BleClient: NSObject, ObservableObject {
             || nameUpper.contains("ZT3")
             || nameUpper.hasPrefix("N2DT")
             || nameUpper.hasPrefix("N2ET")
+            || nameUpper.contains("MAXG2")
+            || nameUpper.hasPrefix("N4GS")
 
         if usesNordicEnc2Gen2 {
             guard hasXiaomiPipe else {
@@ -873,6 +875,17 @@ final class BleClient: NSObject, ObservableObject {
             maxG3Enc2RetryUsed = false
             await runMaxG3Enc2WithRetry(afterAuth: afterAuth)
             return
+        }
+
+        // Proto2-Familien (G30/F/E): zuerst Klartext, Enc2 als Fallback.
+        if profile.prefersProto2Plain, afterAuth == .dump || afterAuth == .identify {
+            if hasXiaomiPipe || hasNinebotPipe {
+                phase = .detecting
+                statusMessage = "Prüfe Ninebot Proto2 (Klartext)…"
+                if await dumpProto2(profile: profile, afterAuth: afterAuth) {
+                    return
+                }
+            }
         }
 
         let order = detectionOrder(profileHint: profile, name: name)
@@ -949,6 +962,13 @@ final class BleClient: NSObject, ObservableObject {
         }
 
         if phase == .failed { return }
+
+        // Enc2 fehlgeschlagen → Proto2 nachholen (falls Familie das unterstützt und noch nicht versucht).
+        if profile.prefersProto2Plain, afterAuth == .dump || afterAuth == .identify {
+            if await dumpProto2(profile: profile, afterAuth: afterAuth) {
+                return
+            }
+        }
 
         if sawEncryptedXiaomi {
             fail("Stack erkannt: \(BleStack.xiaomiEncrypted.label) — Klartext-Auslese nicht möglich")
@@ -1606,6 +1626,7 @@ final class BleClient: NSObject, ObservableObject {
 
         var evidence = Data()
         let useG3 = dumpProfileHint.usesG3RegisterMap
+        let useModernEnc2 = useG3 || dumpProfileHint.usesG2RegisterMap || dumpProfileHint.usesDRegisterMap
 
         // Board-Probe: G3 mit passenden Registern + u8/u16, sonst Error@0x01.
         let liveBoards: Set<String>
@@ -1617,8 +1638,8 @@ final class BleClient: NSObject, ObservableObject {
         reading.liveBoards = liveBoards.sorted()
 
         // Längenmodus: Flasher = u16 LE; manche FW (US beobachtet) antworten nur auf u8.
-        var lengthMode: Nb.ReadLengthMode = useG3 ? .u16LE : .u8
-        if useG3 {
+        var lengthMode: Nb.ReadLengthMode = useModernEnc2 ? .u16LE : .u8
+        if useModernEnc2 {
             statusMessage = "Ermittle Register-Leseformat…"
             lengthMode = await detectG3ReadLengthMode(crypto: crypto)
         }
@@ -1719,11 +1740,201 @@ final class BleClient: NSObject, ObservableObject {
             return
         }
 
+        // SHU-Parität (read-only): SHFW-Marker, UIDs, AirLock-Rohstatus, Zellen.
+        statusMessage = "Erweiterte Auslese (SHFW/Security/UID)…"
+        reading.deepStatus = await probeDeepStatus(
+            crypto: crypto,
+            lengthMode: lengthMode,
+            profile: dumpProfileHint
+        )
+
         phase = .done
-        statusMessage = "Diagnose abgeschlossen (\(BleStack.ninebotEnc2.shortLabel), \(reading.rawRegisters.count) Register)"
+        let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
+        statusMessage = "Diagnose abgeschlossen (\(BleStack.ninebotEnc2.shortLabel)\(deepNote), \(reading.rawRegisters.count) Register)"
         liveTelemetryLengthMode = lengthMode
         seedLiveTelemetryFromReading()
         startLiveTelemetryPolling()
+    }
+
+    /// Read-only Deep-Probe nach Dump — familienweite SHU-Parität, keine Writes.
+    private func probeDeepStatus(
+        crypto: NbCrypto,
+        lengthMode: Nb.ReadLengthMode,
+        profile: ScooterProfile
+    ) async -> DeepStatusSnapshot {
+        var deep = DeepStatusSnapshot()
+        let layout = ShuDeepLayout.forProfile(profile)
+        let board = layout.ctrlBoard
+        let bmsBoard = layout.bmsBoard
+        let gen = protocolGen
+
+        // 1) SHFW-Marker rRand
+        if let data = await readRawRegister(
+            board: board,
+            register: layout.randRegister,
+            length: 6,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            let interpreted = ShuDeepReadout.interpretVcuRand(data)
+            deep.shfwDetected = interpreted.detected
+            deep.shfwMarker = interpreted.marker
+            appendRaw(name: "ctrl_rand", board: board, register: layout.randRegister, data: data)
+        }
+
+        // 2) SHFW-Cmd 0x31
+        if layout.tryShfwCommand {
+            do {
+                let plain = Nb.rawCommand(
+                    board: board,
+                    cmd: ShuDeepReadout.shfwReadCmd,
+                    index: 0x00,
+                    data: Data(),
+                    gen: gen
+                )
+                let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.8)
+                if let parsed = Nb.parse(resp), !parsed.data.isEmpty || parsed.cmd != 0 {
+                    deep.shfwCommandResponded = true
+                    if deep.shfwDetected != true {
+                        deep.shfwDetected = true
+                        deep.notes.append("SHFW-Cmd 0x31 antwortete (kein Stock-only)")
+                    }
+                }
+            } catch {
+                deep.shfwCommandResponded = false
+            }
+        }
+
+        // 3) UIDs
+        if let data = await readRawRegister(
+            board: board,
+            register: layout.cpuIdRegister,
+            length: 12,
+            crypto: crypto,
+            mode: lengthMode
+        ) {
+            deep.deviceUidHex = data.map { String(format: "%02X", $0) }.joined()
+            appendRaw(name: "ctrl_cpuid", board: board, register: layout.cpuIdRegister, data: data)
+        }
+        if let mcuBoard = layout.mcuUidBoard,
+           let mcuReg = layout.mcuCpuIdRegister,
+           let data = await readRawRegister(
+               board: mcuBoard,
+               register: mcuReg,
+               length: 12,
+               crypto: crypto,
+               mode: lengthMode
+           ) {
+            deep.mcuUidHex = data.map { String(format: "%02X", $0) }.joined()
+            appendRaw(name: "mcu_cpuid", board: mcuBoard, register: mcuReg, data: data)
+        }
+
+        // 4) FunBool / EncryptionFlag
+        var flagProbes: [(String, UInt8, WritableKeyPath<DeepStatusSnapshot, UInt16?>)] = []
+        if let reg = layout.funBoolRegister { flagProbes.append(("ctrl_fun", reg, \.funBool)) }
+        if let reg = layout.funBool2Register { flagProbes.append(("ctrl_fun2", reg, \.funBool2)) }
+        if let reg = layout.funBool3Register { flagProbes.append(("ctrl_fun3", reg, \.funBool3)) }
+        if let reg = layout.funBool4Register { flagProbes.append(("ctrl_fun4", reg, \.funBool4)) }
+        if let reg = layout.encryptionFlagRegister { flagProbes.append(("ctrl_encflag", reg, \.encryptionFlag)) }
+        for (name, reg, keyPath) in flagProbes {
+            if let data = await readRawRegister(
+                board: board,
+                register: reg,
+                length: 2,
+                crypto: crypto,
+                mode: lengthMode
+            ), let raw = Nb.u16(data) {
+                deep[keyPath: keyPath] = raw
+                appendRaw(name: name, board: board, register: reg, data: data)
+            }
+        }
+
+        // 5) Lock/Pwd
+        if let pwdReg = layout.pwdRegister {
+            let pwdBoard: Nb.Board = (pwdReg == Nb.G2Register.blePwd) ? .ble : board
+            if let data = await readRawRegister(
+                board: pwdBoard,
+                register: pwdReg,
+                length: 2,
+                crypto: crypto,
+                mode: lengthMode
+            ) {
+                deep.scooterLockRegisterPresent = true
+                appendRaw(name: "lock_pwd", board: pwdBoard, register: pwdReg, data: data)
+            }
+        }
+
+        // 6) AirLock BLE-Cmd (0x6F x3 / 0x6E G2)
+        for (label, index, assign) in [
+            ("airlock_connect_mode", ShuDeepReadout.bleGetConnectModeIndex, { (d: inout DeepStatusSnapshot, v: UInt16) in d.airLockConnectMode = v }),
+            ("airlock_rssi", ShuDeepReadout.bleRssiGetIndex, { (d: inout DeepStatusSnapshot, v: UInt16) in d.airLockRssiRaw = Int16(bitPattern: v) })
+        ] as [(String, UInt8, (inout DeepStatusSnapshot, UInt16) -> Void)] {
+            do {
+                let plain = Nb.rawCommand(
+                    board: .ble,
+                    cmd: layout.airLockCmd,
+                    index: index,
+                    data: Data([0x02]),
+                    gen: gen
+                )
+                let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.5)
+                if let parsed = Nb.parse(resp), let raw = Nb.u16(parsed.data) {
+                    assign(&deep, raw)
+                    appendRaw(name: label, board: .ble, register: index, data: parsed.data)
+                }
+            } catch {
+                // Board ohne AirLock → still
+            }
+        }
+
+        // 7) BMS-Zellen
+        if let cellReg = layout.cellRegister,
+           let data = await readRawRegister(
+               board: bmsBoard,
+               register: cellReg,
+               length: layout.cellReadLen,
+               crypto: crypto,
+               mode: lengthMode
+           ) {
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if !cells.isEmpty {
+                deep.cellMillivolts = cells
+                appendRaw(name: "bms_cells", board: bmsBoard, register: cellReg, data: data)
+            }
+        }
+
+        return deep
+    }
+
+    private func readRawRegister(
+        board: Nb.Board,
+        register: UInt8,
+        length: Int,
+        crypto: NbCrypto,
+        mode: Nb.ReadLengthMode
+    ) async -> Data? {
+        let plain = Nb.readRequest(
+            board: board,
+            register: register,
+            length: length,
+            mode: mode,
+            gen: protocolGen
+        )
+        do {
+            let resp = try await sendReceive(plain: plain, crypto: crypto, timeout: 1.8)
+            guard let parsed = Nb.parse(resp), parsed.cmd == Nb.Cmd.readResp.rawValue else { return nil }
+            return parsed.data
+        } catch {
+            return nil
+        }
+    }
+
+    private func appendRaw(name: String, board: Nb.Board, register: UInt8, data: Data) {
+        let address = String(format: "%02X-%02X", board.rawValue, register)
+        let hex = data.map { String(format: "%02X", $0) }.joined(separator: " ")
+        reading.rawRegisters.append(
+            RawRegister(address: address, name: name, valueHex: hex, valueDecoded: nil)
+        )
     }
 
     private func seedLiveTelemetryFromReading() {
@@ -1945,6 +2156,172 @@ final class BleClient: NSObject, ObservableObject {
     }
 
 
+    /// Proto2-Klartext (G30/F/E) — SHU-Parität ohne AES. Returns true bei Erfolg.
+    @discardableResult
+    private func dumpProto2(profile: ScooterProfile, afterAuth: AfterAuth) async -> Bool {
+        // Nordic bevorzugt; Enc2-Assembler (5A A5), ohne AES — nicht Xiaomi-55-AA-Pfad.
+        if hasXiaomiPipe {
+            activateEnc2(useNordicUART: true)
+        } else if hasNinebotPipe {
+            activateEnc2(useNordicUART: false)
+        } else {
+            return false
+        }
+        assembler.reset()
+        xiaomiAssembler.reset()
+        crypto = nil
+
+        switch afterAuth {
+        case .identify:
+            if BleWriteGate.authorize(.identifyFind) {
+                let frame = Nb.Proto2.frame(
+                    board: .dis,
+                    cmd: .writeNR,
+                    index: Nb.Identify.lookingForScooter,
+                    data: Data([0x01, 0x00])
+                )
+                do {
+                    _ = try await requestResponse(frame, timeout: 1.2)
+                } catch {
+                    // Identify optional
+                }
+            }
+            phase = .done
+            statusMessage = "Verbunden (Proto2) — Piep ggf. am Scooter prüfen."
+            return true
+        case .dump:
+            break
+        }
+
+        phase = .dumping
+        statusMessage = "Proto2: lese Register…"
+        reading = IntegrityReading()
+        reading.protocolGen = 0
+        reading.bleStack = "ninebotProto2"
+        detectedStack = .ninebotEnc2 // UI: Ninebot-Familie
+
+        var evidence = Data()
+        var gotAny = false
+        var liveBoards = Set<String>()
+
+        for board in [Nb.Board.dis, .ble, .mcu, .bms, .vcu] {
+            let probe = Nb.Proto2.read(board: board, register: Nb.Register.error, length: 2)
+            do {
+                let resp = try await requestResponse(probe, timeout: 1.5)
+                if Nb.Proto2.parse(resp) != nil || Nb.parse(resp) != nil {
+                    liveBoards.insert(boardLabel(board))
+                    gotAny = true
+                }
+            } catch {
+                continue
+            }
+        }
+        reading.liveBoards = liveBoards.sorted()
+
+        let specs = DiagnosticMap.fields(for: profile)
+        let total = specs.count
+        for (index, spec) in specs.enumerated() {
+            statusMessage = "Proto2: \(spec.id) (\(index + 1)/\(total))…"
+            let request = Nb.Proto2.read(board: spec.board, register: spec.register, length: spec.readLen)
+            do {
+                let resp = try await requestResponse(request, timeout: 2.0)
+                let parsed = Nb.Proto2.parse(resp) ?? Nb.parse(resp)
+                guard let parsed,
+                      parsed.cmd == Nb.Cmd.readResp.rawValue || !parsed.data.isEmpty else {
+                    continue
+                }
+                gotAny = true
+                evidence.append(spec.key.data(using: .utf8) ?? Data())
+                evidence.append(parsed.data)
+                DiagnosticMap.apply(spec: spec, data: parsed.data, into: &reading)
+            } catch {
+                continue
+            }
+            try? await Task.sleep(nanoseconds: 40_000_000)
+        }
+
+        // Deep best-effort ohne Enc2-Crypto: rRand / CPU-ID / Zellen
+        var deep = DeepStatusSnapshot()
+        let layout = ShuDeepLayout.forProfile(profile)
+        for (name, board, reg, len, apply) in [
+            ("ctrl_rand", layout.ctrlBoard, layout.randRegister, 6, { (d: inout DeepStatusSnapshot, data: Data) in
+                let i = ShuDeepReadout.interpretVcuRand(data)
+                d.shfwDetected = i.detected
+                d.shfwMarker = i.marker
+            }),
+            ("ctrl_cpuid", layout.ctrlBoard, layout.cpuIdRegister, 12, { (d: inout DeepStatusSnapshot, data: Data) in
+                d.deviceUidHex = data.map { String(format: "%02X", $0) }.joined()
+            })
+        ] as [(String, Nb.Board, UInt8, Int, (inout DeepStatusSnapshot, Data) -> Void)] {
+            let req = Nb.Proto2.read(board: board, register: reg, length: len)
+            do {
+                let resp = try await requestResponse(req, timeout: 1.5)
+                if let parsed = Nb.Proto2.parse(resp) ?? Nb.parse(resp), !parsed.data.isEmpty {
+                    apply(&deep, parsed.data)
+                    appendRaw(name: name, board: board, register: reg, data: parsed.data)
+                    evidence.append(parsed.data)
+                }
+            } catch { continue }
+        }
+        if let cellReg = layout.cellRegister {
+            let req = Nb.Proto2.read(board: layout.bmsBoard, register: cellReg, length: layout.cellReadLen)
+            do {
+                let resp = try await requestResponse(req, timeout: 1.5)
+                if let parsed = Nb.Proto2.parse(resp) ?? Nb.parse(resp) {
+                    let cells = ShuDeepReadout.parseCellMillivolts(parsed.data)
+                    if !cells.isEmpty {
+                        deep.cellMillivolts = cells
+                        appendRaw(name: "bms_cells", board: layout.bmsBoard, register: cellReg, data: parsed.data)
+                    }
+                }
+            } catch { /* optional */ }
+        }
+        if deep.hasAnyValue {
+            reading.deepStatus = deep
+        }
+
+        guard gotAny else { return false }
+
+        reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
+        phase = .done
+        statusMessage = "Proto2-Diagnose abgeschlossen (\(gotAny ? "\(reading.rawRegisters.count) Register" : "leer"))"
+        seedLiveTelemetryFromReading()
+        // Proto2 Live-Poll: gleiche Legacy-Specs ohne Crypto.
+        stopLiveTelemetry()
+        isLiveTelemetryActive = true
+        let mode = Nb.ReadLengthMode.u8
+        liveTelemetryTask = Task { [weak self] in
+            while let self, !Task.isCancelled, self.isLiveTelemetryActive {
+                await self.pollProto2LiveOnce(profile: profile)
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+            }
+        }
+        _ = mode
+        return true
+    }
+
+    private func pollProto2LiveOnce(profile: ScooterProfile) async {
+        guard peripheral?.state == .connected else {
+            stopLiveTelemetry()
+            return
+        }
+        let specs = DiagnosticMap.liveTelemetryFields(for: profile)
+        var snap = liveTelemetry
+        for spec in specs {
+            let request = Nb.Proto2.read(board: spec.board, register: spec.register, length: spec.readLen)
+            do {
+                let resp = try await requestResponse(request, timeout: 1.2)
+                if let parsed = Nb.Proto2.parse(resp) ?? Nb.parse(resp), !parsed.data.isEmpty {
+                    snap.apply(spec: spec, data: parsed.data)
+                    DiagnosticMap.apply(spec: spec, data: parsed.data, into: &reading)
+                }
+            } catch {
+                continue
+            }
+        }
+        liveTelemetry = snap
+    }
+
     private func dumpXiaomi() async {
         phase = .dumping
         statusMessage = "Xiaomi-Protokoll: lese Register…"
@@ -2003,9 +2380,53 @@ final class BleClient: NSObject, ObservableObject {
             return
         }
 
+        // Deep: Lock + Zellen
+        var deep = reading.deepStatus ?? DeepStatusSnapshot()
+        if reading.safeLockActive != nil {
+            deep.scooterLockRegisterPresent = true
+        }
+        if deep.hasAnyValue {
+            reading.deepStatus = deep
+        }
+
         reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
         phase = .done
-        statusMessage = "Xiaomi-Diagnose abgeschlossen (\(BleStack.xiaomiPlain.shortLabel))"
+        let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
+        statusMessage = "Xiaomi-Diagnose abgeschlossen (\(BleStack.xiaomiPlain.shortLabel)\(deepNote))"
+        seedLiveTelemetryFromReading()
+        startXiaomiLiveTelemetryPolling()
+    }
+
+    private func startXiaomiLiveTelemetryPolling() {
+        stopLiveTelemetry()
+        isLiveTelemetryActive = true
+        liveTelemetryTask = Task { [weak self] in
+            while let self, !Task.isCancelled, self.isLiveTelemetryActive {
+                await self.pollXiaomiLiveOnce()
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+            }
+        }
+    }
+
+    private func pollXiaomiLiveOnce() async {
+        guard peripheral?.state == .connected else {
+            stopLiveTelemetry()
+            return
+        }
+        var snap = liveTelemetry
+        for spec in XiaomiDiagnosticMap.liveFields {
+            let request = Xiaomi.read(board: spec.board, register: spec.register, length: spec.readLen)
+            do {
+                let resp = try await sendReceiveXiaomi(request, timeout: 1.5)
+                guard let parsed = Xiaomi.parse(resp),
+                      parsed.cmd == Xiaomi.Cmd.readResp.rawValue else { continue }
+                XiaomiDiagnosticMap.applyLive(spec: spec, data: parsed.data, into: &snap)
+                XiaomiDiagnosticMap.apply(spec: spec, data: parsed.data, into: &reading)
+            } catch {
+                continue
+            }
+        }
+        liveTelemetry = snap
     }
 
     // MARK: - Transport

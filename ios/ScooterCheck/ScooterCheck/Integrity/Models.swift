@@ -84,19 +84,27 @@ enum ScooterFamily: String, CaseIterable, Codable, Sendable {
     var supportNote: String {
         switch self {
         case .maxG3:
-            return "Volle Enc2-Auslese inkl. G3-Registerkarte und Firmware-Katalog (DE 1CGB / EU 1CGE / US 1CGC)."
+            return "SHU-Parität Enc2: G3/x3-Karte + Deep (SHFW/UID/AirLock/Zellen) + Live. FW-Katalog DE/EU/US."
         case .gt3:
-            return "Volle Enc2-Auslese mit G3/x3-VCU-Registerkarte (NootNooot HW-ID 257 / scootscoot gt3_pro). Kein eigener Serien-FW-Katalog."
+            return "SHU-Parität Enc2: G3/x3-Karte + Deep + Live (HW-ID 257). Kein eigener Serien-FW-Katalog."
         case .ninebotF3:
-            return "Volle Enc2-Auslese inkl. G3-Registerkarte und Firmware-Katalog (F3 Pro: SN 1EFH… / VCU 1EFC…)."
+            return "SHU-Parität Enc2: G3/x3-Karte + Deep + Live. FW-Katalog F3 Pro (1EFH… / 1EFC…)."
         case .zt3Pro:
-            return "Volle Enc2-Auslese über Nordic-UART/Gen2 inkl. G3/x3-Registerkarte (VCU zt3_*/MCU x3_*)."
-        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD:
-            return "Ninebot Enc2 (Nordic zuerst, sonst Custom-UART) — Legacy-Registerkarte: SN, FW, Limit, Odo, Batterie, Temp."
+            return "SHU-Parität Enc2 Nordic/Gen2: G3/x3-Karte + Deep + Live (VCU zt3_*/MCU x3_*)."
+        case .maxG2:
+            return "SHU-Parität Enc2 Nordic/Gen2: Max-G2-CTRL-Karte (HW 131) + Deep (rRand/UID/FunBool/Zellen/AirLock 0x6E) + Live."
+        case .ninebotD:
+            return "SHU-Parität Enc2: D18/D28/D38-CTRL-Karte + Deep (UID/rRand/FunBool) + Live."
+        case .maxG30:
+            return "SHU-Parität: Proto2-Klartext (G30/Max) mit Legacy-DIS-Karte; Enc2-Fallback wenn Gerät AES spricht."
+        case .ninebotF:
+            return "SHU-Parität: Proto2-Klartext (F2/F-Serie) mit Legacy-DIS-Karte; Enc2-Fallback wenn verfügbar."
+        case .ninebotE:
+            return "SHU-Parität: Proto2-Klartext (E-Serie) mit Legacy-DIS-Karte; Enc2-Fallback wenn verfügbar."
         case .xiaomiClassic:
-            return "Xiaomi Klartext (55 AA) — typisch M365 / Pro 2 / Essential / 1S."
+            return "SHU-Parität Xiaomi Klartext (55 AA): ESC/BLE/BMS inkl. Lock, Zellen, Live — M365 / Pro 2 / Essential / 1S."
         case .xiaomiRecent:
-            return "Xiaomi 3/4/5/6: Klartext wenn möglich; bei 55 AB/Elliptic eingeschränkt (kein voller Dump)."
+            return "Xiaomi 3/4/5/6: Klartext (55 AA) wie Classic inkl. Live/Zellen; 55 AB/Elliptic nur Erkennung (kein Dump)."
         }
     }
 
@@ -104,13 +112,15 @@ enum ScooterFamily: String, CaseIterable, Codable, Sendable {
     var readoutSummary: String {
         switch self {
         case .maxG3, .ninebotF3, .zt3Pro, .gt3:
-            return "Identität (SN/Boards), FW VCU/MCU/BLE/BMS, Limits, Gear, Odo/Trip, Batterie, Temp, Live-Telemetrie"
-        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD:
-            return "Identität, FW, Speed/Limit, Odo, Batterie, Temp, Status — Legacy-Enc2-Karte"
+            return "Identität, FW, Limits/Gear, Odo/Trip, Batterie/Zellen, SHFW/UID/AirLock, Live"
+        case .maxG2, .ninebotD:
+            return "Identität, FW, Speed/Limit, Odo/Trip, Batterie/Zellen, SHFW/UID/FunBool/AirLock, Live"
+        case .maxG30, .ninebotF, .ninebotE:
+            return "Identität, FW, Speed/Limit, Odo, Batterie, Temp, Status — Proto2 oder Enc2"
         case .xiaomiClassic:
-            return "ESC/BLE SN, FW, Speed/Limit, Batterie — Xiaomi Klartext"
+            return "ESC/BLE/BMS SN+FW, Speed/Limit, Odo, Batterie/Zellen, Lock, Live"
         case .xiaomiRecent:
-            return "Wie Classic wenn Klartext; Encrypted/Elliptic nur Erkennung ohne vollen Register-Dump"
+            return "Wie Classic bei Klartext; Encrypted/Elliptic nur Erkennung ohne vollen Dump"
         }
     }
 }
@@ -253,12 +263,32 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
         family == .maxG3 || family == .ninebotF3 || family == .gt3 || family == .zt3Pro
     }
 
+    /// Max G2 Enc2-CTRL-Karte (NootNooot HW 131).
+    var usesG2RegisterMap: Bool {
+        family == .maxG2
+    }
+
+    /// D18/D28/D38 Enc2-CTRL-Karte.
+    var usesDRegisterMap: Bool {
+        family == .ninebotD
+    }
+
+    /// Proto2-Klartext bevorzugen (G30 / F / E) — Enc2 trotzdem als Fallback.
+    var prefersProto2Plain: Bool {
+        switch family {
+        case .maxG30, .ninebotF, .ninebotE:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Moderne Ninebot-Boards: Enc2 primär über Nordic-UART mit Gen2 (Gen3 trennt oft die BLE-Verbindung).
     var prefersNordicEnc2Gen2: Bool {
         switch family {
-        case .maxG3, .ninebotF3, .zt3Pro, .gt3:
+        case .maxG3, .ninebotF3, .zt3Pro, .gt3, .maxG2, .ninebotD:
             return true
-        case .maxG2, .maxG30, .ninebotF, .ninebotE, .ninebotD, .xiaomiClassic, .xiaomiRecent:
+        case .maxG30, .ninebotF, .ninebotE, .xiaomiClassic, .xiaomiRecent:
             return false
         }
     }
@@ -802,6 +832,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
     var evidenceSha256: String?
     var rawRegisters: [RawRegister]
     var liveBoards: [String]
+    /// SHU-ähnliche Deep-Auslese (SHFW/UID/AirLock-Rohwerte) — nur Lesen.
+    var deepStatus: DeepStatusSnapshot?
 
     init(
         serialDisplay: String? = nil,
@@ -850,7 +882,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         bleStack: String? = nil,
         evidenceSha256: String? = nil,
         rawRegisters: [RawRegister] = [],
-        liveBoards: [String] = []
+        liveBoards: [String] = [],
+        deepStatus: DeepStatusSnapshot? = nil
     ) {
         self.serialDisplay = serialDisplay
         self.serialExpected = serialExpected
@@ -899,6 +932,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         self.evidenceSha256 = evidenceSha256
         self.rawRegisters = rawRegisters
         self.liveBoards = liveBoards
+        self.deepStatus = deepStatus
     }
 }
 

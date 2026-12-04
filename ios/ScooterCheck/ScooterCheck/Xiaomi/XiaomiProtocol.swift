@@ -54,6 +54,8 @@ enum Xiaomi {
         static let bmsFirmware: UInt8 = 0x17
         static let speedLimit: UInt8 = 0x72
         static let lockStatus: UInt8 = 0x70
+        /// BMS Zellen-mV (klassisch ab 0x40, 20 Bytes / 10 Zellen).
+        static let cellVoltages: UInt8 = 0x40
     }
 
     struct ParsedFrame {

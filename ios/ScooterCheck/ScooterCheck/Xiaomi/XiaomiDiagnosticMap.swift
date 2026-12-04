@@ -48,6 +48,20 @@ enum XiaomiDiagnosticMap {
         Spec(id: "esc_motor_temp", board: .esc, register: Xiaomi.Register.motorTemp, readLen: 2),
         Spec(id: "esc_frame_temp", board: .esc, register: Xiaomi.Register.frameTemp, readLen: 2),
         Spec(id: "esc_lock", board: .esc, register: Xiaomi.Register.lockStatus, readLen: 2),
+
+        // BMS Zellen (SHU-Parität)
+        Spec(id: "bms_cells", board: .bms, register: Xiaomi.Register.cellVoltages, readLen: 20),
+    ]
+
+    /// Livedaten-Poll nach Xiaomi-Dump.
+    static let liveFields: [Spec] = [
+        Spec(id: "esc_speed", board: .esc, register: Xiaomi.Register.currentSpeed, readLen: 2),
+        Spec(id: "esc_battery", board: .esc, register: Xiaomi.Register.batteryPercent, readLen: 2),
+        Spec(id: "bms_voltage", board: .bms, register: Xiaomi.Register.voltage, readLen: 2),
+        Spec(id: "esc_range", board: .esc, register: Xiaomi.Register.remainingRange, readLen: 2),
+        Spec(id: "esc_trip", board: .esc, register: Xiaomi.Register.tripDistance, readLen: 2),
+        Spec(id: "esc_frame_temp", board: .esc, register: Xiaomi.Register.frameTemp, readLen: 2),
+        Spec(id: "esc_motor_temp", board: .esc, register: Xiaomi.Register.motorTemp, readLen: 2),
     ]
 
     static func decode(spec: Spec, data: Data) -> String? {
@@ -72,9 +86,12 @@ enum XiaomiDiagnosticMap {
         case "esc_trip_time":
             guard let raw = Nb.u16(data) else { return nil }
             return Format.minutes.format(Int(Double(raw) / 60.0))
-        case "esc_fw", "ble_fw", "bms_fw":
+        case "esc_fw", "ble_fw":
             guard let raw = Nb.u16(data) else { return nil }
             return RegisterScale.firmware(raw)
+        case "bms_fw":
+            guard let raw = Nb.u16(data) else { return nil }
+            return RegisterScale.firmwareBms(raw)
         case "esc_battery":
             guard let raw = Nb.u16(data) else { return nil }
             return "\(Int(raw)) %"
@@ -90,6 +107,10 @@ enum XiaomiDiagnosticMap {
         case "esc_motor_temp", "esc_frame_temp":
             guard let raw = Nb.i16(data) else { return nil }
             return String(format: "%.1f °C", RegisterScale.celsius(raw))
+        case "bms_cells":
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if cells.isEmpty { return Nb.hex(data) }
+            return cells.map(String.init).joined(separator: "/") + " mV"
         default:
             return Nb.hex(data)
         }
@@ -135,7 +156,7 @@ enum XiaomiDiagnosticMap {
         case "ble_fw":
             if let raw = Nb.u16(data) { reading.fwBle = RegisterScale.firmware(raw) }
         case "bms_fw":
-            if let raw = Nb.u16(data) { reading.fwBms = RegisterScale.firmware(raw) }
+            if let raw = Nb.u16(data) { reading.fwBms = RegisterScale.firmwareBms(raw) }
         case "esc_battery":
             if let raw = Nb.u16(data) { reading.batteryPercent = Int(raw) }
         case "bms_voltage":
@@ -153,8 +174,43 @@ enum XiaomiDiagnosticMap {
             if let raw = Nb.i16(data) { reading.mcuTempC = RegisterScale.celsius(raw) }
         case "esc_lock":
             if let raw = Nb.u16(data) { reading.safeLockActive = raw != 0 }
+        case "bms_cells":
+            let cells = ShuDeepReadout.parseCellMillivolts(data)
+            if !cells.isEmpty {
+                if reading.deepStatus == nil { reading.deepStatus = DeepStatusSnapshot() }
+                reading.deepStatus?.cellMillivolts = cells
+                reading.deepStatus?.scooterLockRegisterPresent = reading.safeLockActive != nil
+                    ? true
+                    : reading.deepStatus?.scooterLockRegisterPresent
+            }
         default:
             break
         }
+    }
+
+    static func applyLive(spec: Spec, data: Data, into snap: inout LiveTelemetrySnapshot) {
+        switch spec.id {
+        case "esc_speed":
+            if let raw = Nb.u16(data) {
+                let kmh = RegisterScale.kmh(raw)
+                if kmh >= 0, kmh < 120 { snap.speedKmh = kmh }
+            }
+        case "esc_battery":
+            if let raw = Nb.u16(data) { snap.batteryPercent = Int(raw) }
+        case "bms_voltage":
+            if let raw = Nb.u16(data) { snap.voltageV = RegisterScale.volts(raw) }
+        case "esc_range":
+            if let raw = Nb.u16(data) { snap.remainKm = Double(raw) / 100.0 }
+        case "esc_trip":
+            if let raw = Nb.u16(data) { snap.tripKm = Double(raw) / 100.0 }
+        case "esc_frame_temp":
+            if let raw = Nb.i16(data) { snap.controllerTempC = RegisterScale.celsius(raw) }
+        case "esc_motor_temp":
+            if let raw = Nb.i16(data) { snap.batteryTempC = RegisterScale.celsius(raw) }
+        default:
+            break
+        }
+        snap.rawRegisterCount += 1
+        snap.updatedAt = Date()
     }
 }
