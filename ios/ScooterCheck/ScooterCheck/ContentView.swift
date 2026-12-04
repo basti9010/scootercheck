@@ -573,51 +573,67 @@ struct ContentView: View {
 
     /// Startscreen laut Mockup: Hero, Statuskarte, Primär/Sekundär-Aktion.
     private var startLanding: some View {
-        VStack(spacing: 22) {
-            StartHeroGraphic()
-                .padding(.top, 12)
+        VStack(alignment: .leading, spacing: Theme.Space.section) {
+            ScootPageHeader(
+                title: "Home",
+                subtitle: ble.statusMessage.isEmpty ? "Kein Scooter verbunden" : ble.statusMessage
+            )
 
-            VStack(spacing: 14) {
-                VStack(spacing: 6) {
-                    Text("Kein Scooter verbunden")
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(ble.statusMessage.isEmpty ? "Bereit zum Scan" : ble.statusMessage)
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
+            VStack(alignment: .leading, spacing: Theme.Space.md) {
+                Text("Fahrzeug verbinden")
+                    .font(Theme.sectionTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Bluetooth-Scan starten. Unterstützte Fahrzeugtypen stehen nur in der FAQ.")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 ScootPrimaryButton(
-                    title: "Scooter suchen",
-                    systemImage: "magnifyingglass",
+                    title: "Scooter verbinden",
+                    systemImage: "dot.radiowaves.left.and.right",
                     enabled: primaryEnabled,
                     busy: busy
                 ) {
                     primaryAction()
                 }
-
-                ScootSecondaryButton(
-                    title: "Gespeicherte Analysen",
-                    systemImage: "doc.text",
-                    showsChevron: true
-                ) {
-                    screen = .overview
-                }
             }
-            .scootCard()
+            .padding(Theme.Space.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+            )
+
+            ScootGroupedListCard(sectionTitle: "Schnellzugriffe") {
+                ScootNavRow(
+                    icon: "folder",
+                    title: "Akten",
+                    subtitle: "Gespeicherte Prüfungen und Fahrten",
+                    action: { screen = .overview }
+                )
+                ScootGroupedRowDivider()
+                ScootNavRow(
+                    icon: "dot.radiowaves.left.and.right",
+                    title: "Finden",
+                    subtitle: "Radar, Karte und Signal-Finder",
+                    action: { screen = .find }
+                )
+            }
 
             AppCopyrightFooter()
-                .padding(.top, 4)
+                .frame(maxWidth: .infinity)
+                .padding(.top, Theme.Space.sm)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Theme.Space.sm)
     }
 
     private var devicesSearchHeader: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             HStack(alignment: .firstTextBaseline) {
-                PageTitle(text: "E-Scooter auslesen")
+                ScootPageHeader(title: "Prüfen", subtitle: "E-Scooter auslesen")
                 Spacer(minLength: Theme.Space.sm)
                 if ble.phase == .scanning {
                     HStack(spacing: Theme.Space.sm) {
