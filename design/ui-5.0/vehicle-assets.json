@@ -1,0 +1,210 @@
+{
+  "basis": "PR #151 7da08e8; 11 families / 23 regional profiles; motif list is design scope, not confirmed individual model coverage",
+  "motifCount": 25,
+  "fallback": {
+    "status": "PENDING",
+    "existingAppAsset": "scooter_generic"
+  },
+  "assets": [
+    {
+      "family": "zt3Pro",
+      "model": "ZT3 Pro",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "maxG3",
+      "model": "MAX G3",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "maxG2",
+      "model": "MAX G2",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "maxG30",
+      "model": "G30",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "maxG30",
+      "model": "G30D II",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "gt3",
+      "model": "GT3",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotF3",
+      "model": "F3",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotF3",
+      "model": "F3 Pro",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotF",
+      "model": "F20",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotF",
+      "model": "F40",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotF",
+      "model": "F2",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotE",
+      "model": "E2",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotE",
+      "model": "E25",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotE",
+      "model": "E45",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotD",
+      "model": "D18",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotD",
+      "model": "D28",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "ninebotD",
+      "model": "D38",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiClassic",
+      "model": "M365",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiClassic",
+      "model": "Pro 2",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiClassic",
+      "model": "Essential",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiClassic",
+      "model": "1S",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiRecent",
+      "model": "Scooter 3",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiRecent",
+      "model": "Scooter 4",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiRecent",
+      "model": "Scooter 5",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    },
+    {
+      "family": "xiaomiRecent",
+      "model": "Scooter 6",
+      "status": "PENDING",
+      "manufacturerReferenceVerified": false,
+      "hardwareValidated": false,
+      "path": null
+    }
+  ]
+}

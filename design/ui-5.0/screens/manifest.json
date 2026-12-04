@@ -1,0 +1,52 @@
+[
+  {
+    "file": "settings-admin-final.jpg",
+    "sha256": "1ce129b3c4fe05c7d83c7e7d15b6054187aa9d77453854d46458465a7cd93713",
+    "note": "Primärreferenz für Typografie, Header und kompakte Listen."
+  },
+  {
+    "file": "vehicle-tabs-matte.jpg",
+    "sha256": "c6a737e352b7cfa7f274c052beb0013cabb5ae1cfe70cbecc92e3d40aef5d37b",
+    "note": "Primärreferenz für Fahrzeugmodus; keine Beispielwerte übernehmen."
+  },
+  {
+    "file": "faq-expanded.jpg",
+    "sha256": "42ddebc0ad83e70455e3612477b3dd75badecc40a614e22eba3b6993f42f1de4",
+    "note": "Nur geöffneten Zustand übernehmen; Standard eingeklappt, Modelle aus Code."
+  },
+  {
+    "file": "home-layout-reference.jpg",
+    "sha256": "546c3c3f090d46b8c4e2ed3e4488d5f51e0dda5db3a2cbf66938848a66e736a1",
+    "note": "Nur Layoutanregung; FAQ-Modellübersicht von Home entfernen; allgemeiner Modus ohne Verbindung."
+  },
+  {
+    "file": "radar.jpg",
+    "sha256": "71b0540e66d3bc962dfa02e64273c810d2c6cbbaa8150cb1320dcff5c6b262f2",
+    "note": "Nur Layout; keine Bewertungen aus Scan, keine scheinpräzisen Distanzen."
+  },
+  {
+    "file": "signal-finder.jpg",
+    "sha256": "729d7c6c85fa242a897375da8bbd57c37ddd009652274cc0246348da71941903",
+    "note": "Nur autorisierte Geräte; allgemeine Tab-Bar mit Finden."
+  },
+  {
+    "file": "inspection.jpg",
+    "sha256": "90216f2ac6a1d533416610810fa506b90b725806f769d6ce76782ebd886a8c18",
+    "note": "Beispielbefunde nicht übernehmen; Evidenzregeln beachten."
+  },
+  {
+    "file": "archive.jpg",
+    "sha256": "2b51acca7fa1fba02a07455d4b80c492bb68fb43b96c9e4ecafd0f63428f9ad4",
+    "note": "Allgemeine Tab-Bar mit Akten; keine Beispielakten übernehmen."
+  },
+  {
+    "file": "historical-data.jpg",
+    "sha256": "b53aea22867c7c27bba447059bf9e37cc19a71fbb64ae6c089df3f7bf1a41909",
+    "note": "Nur echte Daten mit Quellen; Fahrten separat."
+  },
+  {
+    "file": "firmware-lab.jpg",
+    "sha256": "a46c2525343bd3dc8ee0233ce3a2f4c4eb090669f0cb013a70f18cd3433c086b",
+    "note": "Nur sichere Analyse bereitgestellter Dateien; keine Beispielbefunde oder Manipulationsparameter übernehmen."
+  }
+]
