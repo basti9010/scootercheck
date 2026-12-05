@@ -5,7 +5,7 @@ name: TestFlight
 #
 # Hardcoded pins (not workflow inputs):
 #   PRODUCT_PIN       = a4b33825988f553f01ffc24da8acb9d3d0a42ff2
-#   FASTLANE_INFRA_PIN= 71b935e6516e7b65d358469650b44da17af2ac99
+#   FASTLANE_INFRA_PIN= b79439bc26a8152ad0708db3af4a6cbe96f3e488
 #   ALLOWED_BRANCH    = cursor/testflight-readiness-rc-b100
 #
 # Jobs checkout the Owner-supplied full release_sha (RC tip), not main product tree.
@@ -47,7 +47,7 @@ jobs:
       CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
       TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
       PRODUCT_PIN: a4b33825988f553f01ffc24da8acb9d3d0a42ff2
-      FASTLANE_INFRA_PIN: 71b935e6516e7b65d358469650b44da17af2ac99
+      FASTLANE_INFRA_PIN: b79439bc26a8152ad0708db3af4a6cbe96f3e488
       ALLOWED_RELEASE_BRANCH: cursor/testflight-readiness-rc-b100
 
     steps:

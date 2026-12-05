@@ -74,8 +74,8 @@ assert_ok "preflight no push trigger" must_absent "$PF" '^[[:space:]]*push:'
 assert_ok "preflight no product_pin input" must_absent "$PF" '^[[:space:]]*product_pin:'
 assert_ok "hardcoded product pin in preflight" must_present "$PF" "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
 assert_ok "hardcoded product pin in testflight" must_present "$TF" "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
-assert_ok "fastlane infra pin in preflight" must_present "$PF" "71b935e6516e7b65d358469650b44da17af2ac99"
-assert_ok "fastlane infra pin in testflight" must_present "$TF" "71b935e6516e7b65d358469650b44da17af2ac99"
+assert_ok "fastlane infra pin in preflight" must_present "$PF" "b79439bc26a8152ad0708db3af4a6cbe96f3e488"
+assert_ok "fastlane infra pin in testflight" must_present "$TF" "b79439bc26a8152ad0708db3af4a6cbe96f3e488"
 assert_ok "no prefix glob in testflight" must_absent "$TF" '\$\{EXPECTED\}\*'
 assert_ok "no prefix glob in preflight" must_absent "$PF" '\$\{EXPECTED\}\*'
 assert_ok "preflight calls sc_verify_signed_ipa" must_present "$PF" 'sc_verify_signed_ipa'
