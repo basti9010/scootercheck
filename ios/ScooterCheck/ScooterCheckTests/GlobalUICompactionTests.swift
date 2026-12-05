@@ -14,8 +14,10 @@ final class GlobalUICompactionTests: XCTestCase {
     }
 
     func testHeaderTokensCompact() {
-        XCTAssertEqual(Theme.Chrome.headerHeight, 52)
+        XCTAssertEqual(Theme.Chrome.headerHeight, 46)
+        XCTAssertEqual(Theme.Chrome.navHeaderHeight, 46)
         XCTAssertEqual(Theme.Icon.headerAction, 18)
+        XCTAssertEqual(Theme.Icon.nav, 18)
         XCTAssertEqual(Theme.Icon.tab, 22)
         XCTAssertEqual(Theme.Control.toolbarIconHit, 44)
         XCTAssertEqual(Theme.Control.compactRowVertical, 8)

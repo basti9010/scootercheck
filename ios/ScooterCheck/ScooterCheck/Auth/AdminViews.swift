@@ -67,8 +67,7 @@ struct AdminHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Administration")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Administration")
         .preferredColorScheme(.dark)
     }
 
@@ -167,21 +166,17 @@ struct AdminUsersView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Benutzerverwaltung")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Benutzerverwaltung")
         .preferredColorScheme(.dark)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: Theme.Icon.headerAction, weight: .medium))
-                        .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
-                        .contentShape(Rectangle())
                 }
                 .disabled(busy)
-                .accessibilityLabel("Aktualisieren")
             }
         }
         .confirmationDialog(
@@ -315,11 +310,12 @@ struct AdminUsersView: View {
                 .disabled(user.id == auth.user?.id)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: Theme.Icon.headerAction, weight: .medium))
-                    .foregroundStyle(Theme.textMuted)
+                    .font(.system(size: Theme.Icon.nav, weight: .medium))
+                    .foregroundStyle(Theme.accent)
                     .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Aktionen")
         }
         .padding(.horizontal, Theme.Space.cardPadding)
@@ -512,20 +508,16 @@ struct AdminDomainsView: View {
                 }
             }
         }
-        .navigationTitle("Domains")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Domains")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: Theme.Icon.headerAction, weight: .medium))
-                        .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
-                        .contentShape(Rectangle())
                 }
                 .disabled(busy)
-                .accessibilityLabel("Aktualisieren")
             }
         }
         .task { await reload() }
@@ -719,14 +711,14 @@ struct AdminFirmwareUploadsView: View {
                 }
             }
         }
-        .navigationTitle("Firmware-Uploads")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Firmware-Uploads")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
                 }
                 .disabled(busy)
             }
@@ -760,11 +752,10 @@ struct AdminFirmwareUploadsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                 }
-                .navigationTitle("Ghidra .c")
-                .navigationBarTitleDisplayMode(.inline)
+                .scootCompactNavigationBar("Ghidra .c")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Schließen") { showPreview = false }
+                        ScootToolbarCloseButton { showPreview = false }
                     }
                 }
             }

@@ -85,8 +85,7 @@ struct AdminUserEditView: View {
                 .disabled(busy || user.id == auth.user?.id)
             }
         }
-        .navigationTitle("Benutzer bearbeiten")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Benutzer bearbeiten")
         .preferredColorScheme(.dark)
         .onAppear {
             displayName = user.displayName ?? ""

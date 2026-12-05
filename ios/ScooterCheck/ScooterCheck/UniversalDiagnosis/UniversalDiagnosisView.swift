@@ -54,12 +54,10 @@ struct UniversalDiagnosisView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Universelle Diagnose")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Universelle Diagnose")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton { dismiss() }
                 }
             }
             .preferredColorScheme(.dark)

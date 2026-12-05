@@ -28,15 +28,13 @@ struct PedelecReadoutView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Pedelec auslesen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Pedelec auslesen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") {
+                    ScootToolbarCloseButton {
                         gatt.cancel()
                         onDismiss()
                     }
-                    .foregroundStyle(Theme.accent)
                 }
             }
             .preferredColorScheme(.dark)

@@ -160,8 +160,10 @@ enum Theme {
     }
 
     enum Chrome {
-        /// App-Header (Wordmark-Zeile) — kompakt, ohne Safe Area
-        static let headerHeight: CGFloat = 52
+        /// App-Header (Wordmark-Zeile) — kompakt, ohne Safe Area (44–48 pt).
+        static let headerHeight: CGFloat = 46
+        /// Unterseiten-Nav-Header (Zurück + Titel) — ohne Safe Area.
+        static let navHeaderHeight: CGFloat = 46
         static let drawerWidthFraction: CGFloat = 0.76
 
         /// Bottom-Navigation — Höhe ohne untere Safe Area (54–58 pt).
@@ -313,7 +315,7 @@ struct BleDeviceListSortFilterBar: View {
     }
 }
 
-/// Einheitliche Unterseiten-Navigation (Zurück + Titel + optional Untertitel).
+/// Einheitliche Unterseiten-Navigation — Wrapper um `ScootCompactNavHeader`.
 struct FindSubpageHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -340,40 +342,22 @@ struct FindSubpageHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Space.sm) {
-            if let onBack {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: Theme.Icon.nav, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: Theme.Control.backHit, height: Theme.Control.backHit)
-                        .contentShape(Rectangle())
+        ScootCompactNavHeader(
+            title: title,
+            subtitle: subtitle,
+            subtitleColor: subtitleColor,
+            titleFont: titleFont,
+            leading: {
+                if let onBack {
+                    ScootNavIconButton(
+                        systemName: "chevron.left",
+                        accessibilityLabel: "Zurück",
+                        action: onBack
+                    )
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Zurück")
-            }
-
-            VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                Text(title)
-                    .font(titleFont)
-                    .foregroundStyle(Theme.textPrimary)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(Theme.meta)
-                        .foregroundStyle(subtitleColor)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, onBack == nil ? 0 : 10)
-
-            trailing()
-        }
+            },
+            trailing: trailing
+        )
     }
 }
 

@@ -16,8 +16,7 @@ struct SettingsView: View {
         Group {
             if embeddedInNavigation {
                 settingsChrome
-                    .navigationTitle("Einstellungen")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .scootCompactNavigationBar("Einstellungen")
             } else {
                 NavigationStack {
                     settingsChrome
