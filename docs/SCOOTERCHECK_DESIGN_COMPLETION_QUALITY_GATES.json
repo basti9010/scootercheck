@@ -1,0 +1,532 @@
+{
+  "meta": {
+    "document": "docs/SCOOTERCHECK_DESIGN_COMPLETION_QUALITY_GATES.json",
+    "masterTaskSection": 30,
+    "branch": "cursor/design-completion-visual-validation-b100",
+    "baseBranch": "cursor/ui50-approved-design-b100",
+    "baseCommit": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
+    "baseCi": {
+      "status": "success",
+      "workflow": "iOS Unit Tests",
+      "runId": 47433485997,
+      "url": "https://github.com/basti9010/scootercheck/actions/runs/47433485997",
+      "headSha": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c"
+    },
+    "tipCommitAtWrite": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+    "tipCi": {
+      "iosUnitTests": {
+        "status": "success",
+        "runId": 47487236854,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47487236854",
+        "headSha": "f8e5ca42f8ce219bf9506f77bb1639a765546b14"
+      },
+      "iosUiVisualValidation": {
+        "status": "success",
+        "runId": 47487232178,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47487232178",
+        "headSha": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+        "note": "Workflow green; artifact lacks PNG pack (xcresult + method docs only) — REAL_IOS_SIMULATOR_SCREENSHOTS_CREATED remains BLOCKED."
+      }
+    },
+    "pr": "https://github.com/basti9010/scootercheck/pull/153",
+    "stackParent": "https://github.com/basti9010/scootercheck/pull/152",
+    "policy": "Only evidenced gates may be PASS. No merge / deploy / TestFlight without owner approval. FORENSIC FIRST (docs/FORENSIC_FIRST_POLICY.md).",
+    "generatedAt": "2026-12-05T06:15:00Z",
+    "generatedBy": "project-manager",
+    "note": "Updated after tip CI success on f8e5ca4 (Forensic First policy commit)."
+  },
+  "gates": [
+    {
+      "id": "DESIGN_REFERENCE_MANIFEST_VALIDATED",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "9a4de6ebf252c7453c0ba0167ef3ca782f28b72e",
+      "evidence": "design/ui-5.0/screens/manifest.json schema 2.1 status=VALIDATED; 10/10 JPEG SHA-256 match on disk; previousSha256 audit trail for changed files; DesignReferenceManifestTests wired in ScooterCheckTests (pbxproj + source).",
+      "links": [
+        "design/ui-5.0/screens/manifest.json",
+        "ios/ScooterCheck/ScooterCheckTests/DesignReferenceManifestTests.swift",
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_QA.md"
+      ],
+      "limitations": "Manifest integrity ≠ visual owner acceptance of mockup pixels.",
+      "openTasks": []
+    },
+    {
+      "id": "GLOBAL_PAGE_HEADER_CONSISTENCY",
+      "status": "PARTIAL",
+      "agent": "ui-ux-designer",
+      "commit": "9a4de6ebf252c7453c0ba0167ef3ca782f28b72e",
+      "evidence": "D2: FloatingAppBrandWordmark left-biased geometry + AppChromeSheetHeader left Wordmark; Theme brandWordmark 24 / pageTitle 18; ScootPageHeader without large title icons on many APPROVED surfaces.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/ScootDesign.swift",
+        "docs/SCOOTERCHECK_5_DESIGN_DEVIATIONS.md",
+        "docs/SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md"
+      ],
+      "limitations": "Deviations board marks D2 CLOSED/PARTIAL (drawer X math vs device chrome). Full cross-screen device consistency not screenshot-proven.",
+      "openTasks": [
+        "Device/Simulator header contact-sheet review",
+        "Optional drawer X polish"
+      ]
+    },
+    {
+      "id": "HOME_APPROVED_COMPOSITION_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "cf90ae927c505690c1713d1628bc290c8378739d",
+      "evidence": "cf90ae9 wires Home recents to known vehicles + investigations with empty states and expanded Schnellzugriffe. Prior landing removed FAQ model catalog.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/ContentView.swift",
+        "design/ui-5.0/01-home"
+      ],
+      "limitations": "Deviations doc still lists D3 OPEN pending visual board update; no Simulator screenshots vs 01-home.",
+      "openTasks": [
+        "Update D3 end-status after visual comparison",
+        "REAL_IOS screenshots for home scenarios"
+      ]
+    },
+    {
+      "id": "LIVE_DASHBOARD_APPROVED_COMPOSITION",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "cf90ae927c505690c1713d1628bc290c8378739d",
+      "evidence": "cf90ae9 Live rebuild: vehicle header, Theme.speedometer (— when missing), capability-gated tiles, recording status, FAHRZEUG/AUFZEICHNUNG/IMPORT honesty sections. BleWriteGate untouched.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleModeViews.swift",
+        "design/ui-5.0/03-live-dashboard"
+      ],
+      "limitations": "PENDING vehicle art; D4 board still OPEN for visual close; photoreal Live mock not shippable until D5.",
+      "openTasks": [
+        "Visual comparison vs vehicle-tabs-matte",
+        "Owner art decision (D5)"
+      ]
+    },
+    {
+      "id": "DEVICE_IDENTITY_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "1972e8d4052e977eba755bd5177bf54fe30056f7",
+      "evidence": "Vehicle Gerät tab uses matte ScootPageHeader chrome from UI 5.0 APPROVED package; identity fields exist in VehicleModeViews. Exact tip chrome still evolving with design-completion commits.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleModeViews.swift",
+        "design/ui-5.0/04-device"
+      ],
+      "limitations": "No Simulator screenshot matrix; controller inventory completeness vs APPROVED template not fully evidenced this cycle.",
+      "openTasks": [
+        "Screenshot scenarios 15–16",
+        "Structural comparison report row for Gerät"
+      ]
+    },
+    {
+      "id": "TELEMETRY_HISTORY_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "cf90ae927c505690c1713d1628bc290c8378739d",
+      "evidence": "Live/Daten honesty sections distinguish FAHRZEUG / AUFZEICHNUNG / IMPORT; recorder + history stores remain in tree.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleModeViews.swift",
+        "ios/ScooterCheck/ScooterCheck/Ninebot/LiveTelemetry.swift"
+      ],
+      "limitations": "Full historical-data APPROVED composition + diagram honesty not screenshot-validated.",
+      "openTasks": [
+        "Screenshot scenarios 17–20",
+        "Source-separation UI audit"
+      ]
+    },
+    {
+      "id": "FORENSIC_RESULT_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "forensic-expert",
+      "commit": "5c13fa069bee705e0ff5b83110ab4c9b4eeb1ce8",
+      "evidence": "Analyse/Akten forensic chrome commits toward APPROVED refs; prior UI 5.0 matte Analyse on integrity result views (e025dbe); honesty docs present.",
+      "links": [
+        "docs/SCOOTERCHECK_5_DESIGN_FORENSIC_CHROME.md",
+        "ios/ScooterCheck/ScooterCheck/Integrity/IntegrityResultChrome.swift"
+      ],
+      "limitations": "Not visually validated against screenshots; concurrent work may still be in flight.",
+      "openTasks": [
+        "Screenshot scenarios 21–22",
+        "Evidence-traceability UI pass"
+      ]
+    },
+    {
+      "id": "FIRMWARE_LAB_APPROVED_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "firmware-analyst",
+      "commit": "0605b85cb392e3cccfa591fc57bf5ce6ed109209",
+      "evidence": "Firmware-Labor hub + analysis use ScootPageHeader/matte cards; version≠stock proof retained; no flash/unlock/write UI; honesty gate PASS documented.",
+      "links": [
+        "docs/SCOOTERCHECK_5_DESIGN_FIRMWARE_HONESTY.md",
+        "0605b85cb392e3cccfa591fc57bf5ce6ed109209"
+      ],
+      "limitations": "Composition vs firmware-lab.jpg mock not screenshot-closed; no fabricated findings.",
+      "openTasks": [
+        "Screenshot scenario 23",
+        "Owner visual acceptance"
+      ]
+    },
+    {
+      "id": "EXPERT_READONLY_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "1972e8d4052e977eba755bd5177bf54fe30056f7",
+      "evidence": "Expert/Details vehicle surfaces exist under matte chrome; read-only posture retained.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleModeViews.swift",
+        "design/ui-5.0/08-expert"
+      ],
+      "limitations": "Search/filter grouping vs APPROVED expert module not fully evidenced; no screenshots.",
+      "openTasks": [
+        "Screenshot scenario 24",
+        "Expert module structural audit"
+      ]
+    },
+    {
+      "id": "DISCOVERY_APPROVED_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "9ef4a43bf9a5323b740f784dd572e33e4eb9838b",
+      "evidence": "UI 5.0 APPROVED chrome for Find / Privacy landed earlier on stack; radar remains matte with residual sonar-blip NOTE from prior QA.",
+      "links": [
+        "docs/SCOOTERCHECK_5_DESIGN_QA_GATE.md",
+        "design/ui-5.0/09-discovery"
+      ],
+      "limitations": "Screenshot matrix for find/radar/device-search not produced; honesty vs exact distance claims needs UITest evidence.",
+      "openTasks": [
+        "Screenshot scenarios 04–06",
+        "Radar visual consistency device check"
+      ]
+    },
+    {
+      "id": "INVESTIGATION_ARCHIVE_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "forensic-expert",
+      "commit": "5c13fa069bee705e0ff5b83110ab4c9b4eeb1ce8",
+      "evidence": "Akten/Analyse forensic chrome updates toward APPROVED; prior Find/Akten chrome on 9ef4a43.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/History/ProtocolHistoryOverviewView.swift",
+        "ios/ScooterCheck/ScooterCheck/Investigation/InvestigationHubView.swift"
+      ],
+      "limitations": "Archive empty/detail matrix screenshots missing; access-control runtime not re-proven this cycle.",
+      "openTasks": [
+        "Screenshot scenarios 09–10 / 45",
+        "Archive access-control validation"
+      ]
+    },
+    {
+      "id": "FAQ_COLLAPSED_BY_DEFAULT",
+      "status": "PASS",
+      "agent": "ios-developer",
+      "commit": "e160e727e97c57ea257a774cedcb732c9185a194",
+      "evidence": "FAQView initializes expandedIDs=[] and expandedCategoryID=nil; categories start collapsed; prior design QA STATIC PASS.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/FAQView.swift",
+        "docs/SCOOTERCHECK_5_DESIGN_QA_GATE.md"
+      ],
+      "limitations": "No Simulator screenshot of collapsed FAQ yet (scenario 26).",
+      "openTasks": [
+        "Screenshot scenario 26"
+      ]
+    },
+    {
+      "id": "FAQ_CATALOG_CODE_BACKED",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "e160e727e97c57ea257a774cedcb732c9185a194",
+      "evidence": "FAQCatalogTests require catalog-backed families; forbid invented brands; supported types derived from ScooterFamily/ScooterProfile.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheckTests/FAQCatalogTests.swift",
+        "ios/ScooterCheck/ScooterCheck/FAQView.swift"
+      ],
+      "limitations": "Visual model-card layout vs faq-expanded.jpg not screenshot-validated.",
+      "openTasks": [
+        "Screenshot scenarios 27–28"
+      ]
+    },
+    {
+      "id": "SETTINGS_APPROVED_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ui-ux-designer",
+      "commit": "49e1f40781003291fd65a167f921c5717536d8c3",
+      "evidence": "Settings grouped matte chrome + real feature rows exist; D7 PARTIAL — mock marketing labels intentionally not shipped.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/SettingsView.swift",
+        "docs/SCOOTERCHECK_5_DESIGN_DEVIATIONS.md"
+      ],
+      "limitations": "Mock ALLGEMEIN labels (App-Darstellung / Benachrichtigungen) differ from shipped feature names.",
+      "openTasks": [
+        "Owner decision on mock label parity",
+        "Screenshot scenarios 29–32"
+      ]
+    },
+    {
+      "id": "ADMIN_APPROVED_UI_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "49e1f40781003291fd65a167f921c5717536d8c3",
+      "evidence": "AdminViews integrated into UI 5.0 chrome path; auth gate preserved in prior stack.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/Auth/AdminViews.swift",
+        "design/ui-5.0/screens/settings-admin-final.jpg"
+      ],
+      "limitations": "Admin screenshot matrix (33–40) not run; no claim of full APPROVED admin IA.",
+      "openTasks": [
+        "Admin screenshot pack",
+        "Role-gated surface audit"
+      ]
+    },
+    {
+      "id": "ADAPTIVE_NAVIGATION_COMPLETE",
+      "status": "PARTIAL",
+      "agent": "ios-developer",
+      "commit": "9a4de6ebf252c7453c0ba0167ef3ca782f28b72e",
+      "evidence": "GeneralTab.mehr.systemImage = line.3.horizontal (D8 CLOSED); AdaptiveTabBar matte; general↔vehicle mode scaffolding present; BLE re-verify PASS for Mehr nav.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleSessionState.swift",
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_BLE.md"
+      ],
+      "limitations": "Full both-modes + reconnect visual acceptance not screenshot-proven.",
+      "openTasks": [
+        "Nav mode screenshot scenarios",
+        "Owner visual acceptance of tab glyphs"
+      ]
+    },
+    {
+      "id": "VEHICLE_ASSET_REGISTRY_READY",
+      "status": "PASS",
+      "agent": "ios-developer",
+      "commit": "49c8f571d49bb732c1e0db5da994006862c7ae34",
+      "evidence": "vehicle-assets.json documents independent approval policy + PENDING counts; VehicleAssetRegistryTests assert pending motifs resolve scooter_generic.",
+      "links": [
+        "design/ui-5.0/vehicle-assets.json",
+        "ios/ScooterCheck/ScooterCheckTests/VehicleAssetRegistryTests.swift"
+      ],
+      "limitations": "Registry ready ≠ assets APPROVED for shipping photoreal art.",
+      "openTasks": [
+        "Owner asset approvals per motif"
+      ]
+    },
+    {
+      "id": "PENDING_VEHICLE_ASSETS_NOT_SHIPPED",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "49c8f571d49bb732c1e0db5da994006862c7ae34",
+      "evidence": "ScooterThumbnailAsset.vehicleAssetsPending = true; production resolvers always scooter_generic; ScooterThumbnailAssetTests + VehicleAssetRegistryTests cover pending→generic.",
+      "links": [
+        "ios/ScooterCheck/ScooterCheck/ScooterThumbnail.swift",
+        "ios/ScooterCheck/ScooterCheckTests/ScooterThumbnailAssetTests.swift"
+      ],
+      "limitations": "Do not flip vehicleAssetsPending without owner APPROVED assets.",
+      "openTasks": []
+    },
+    {
+      "id": "BATTERY_DESIGN_APPROVAL_RESPECTED",
+      "status": "PASS",
+      "agent": "ui-ux-designer",
+      "commit": "49e1f40781003291fd65a167f921c5717536d8c3",
+      "evidence": "DESIGN_APPROVALS.md Batterie=IN_REVIEW; VehicleBatteryView caption 'IN_REVIEW — Design noch nicht freigegeben'; no APPROVED claim.",
+      "links": [
+        "design/ui-5.0/DESIGN_APPROVALS.md",
+        "ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleModeViews.swift"
+      ],
+      "limitations": "Battery module remains incomplete vs Live mock until owner design approval (D6 OPEN).",
+      "openTasks": [
+        "Owner Batterie design decision"
+      ]
+    },
+    {
+      "id": "REAL_IOS_SIMULATOR_SCREENSHOTS_CREATED",
+      "status": "BLOCKED",
+      "agent": "qa-security",
+      "commit": "d0a945acab904d394d8b9e1def8a5ab80c91c0d2",
+      "evidence": "Workflow ios-ui-visual-validation SUCCESS on tip f8e5ca4 (run 47487232178) and uploaded artifact ui-visual-validation (~1.3 MB). Downloaded contents: xcresult + method/README docs — no PNG pack for the 45-scenario matrix. XCUIApplication UITest target still absent.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_QA.md",
+        "artifacts/ui-visual-validation/README.md",
+        ".github/workflows/ios-ui-visual-validation.yml",
+        "https://github.com/basti9010/scootercheck/actions/runs/47487232178"
+      ],
+      "limitations": "Green workflow ≠ owner-usable Simulator screenshot gallery. ImageRenderer PNGs not present in artifact.",
+      "openTasks": [
+        "Emit PNG snapshots into the Actions artifact",
+        "Or add XCUIApplication UITest pack for full-app shots"
+      ]
+    },
+    {
+      "id": "SCREENSHOT_MANIFEST_VALIDATED",
+      "status": "NOT_RUN",
+      "agent": "qa-security",
+      "commit": null,
+      "evidence": "screenshot-manifest schema documented under artifacts/ui-visual-validation/; no populated Simulator screenshot-manifest.json with run-linked SHAs yet.",
+      "links": [
+        "artifacts/ui-visual-validation/README.md"
+      ],
+      "limitations": "Blocked on REAL_IOS_SIMULATOR_SCREENSHOTS_CREATED.",
+      "openTasks": [
+        "Generate screenshot-manifest.json from CI run"
+      ]
+    },
+    {
+      "id": "APPROVED_DESIGNS_VISUALLY_VALIDATED",
+      "status": "NOT_RUN",
+      "agent": "ui-ux-designer",
+      "commit": "fee610e93f0ced9b689991978742f5996bb727fa",
+      "evidence": "Structural comparison method stubbed in SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md; checklist rows still pending device/Simulator shots.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md"
+      ],
+      "limitations": "No arbitrary % pixel match; cannot PASS without real screenshots.",
+      "openTasks": [
+        "Fill comparison tables after screenshot pack"
+      ]
+    },
+    {
+      "id": "ACCESSIBILITY_VALIDATED",
+      "status": "PARTIAL",
+      "agent": "qa-security",
+      "commit": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
+      "evidence": "Theme.Control.buttonMinHeight / UX tests assert 44-pt targets; Dynamic Type fonts via Theme. Full VoiceOver / Reduce Motion / size-class matrix not run.",
+      "links": [
+        "docs/SCOOTERCHECK_5_DESIGN_QA_GATE.md",
+        "ios/ScooterCheck/ScooterCheck/Theme.swift"
+      ],
+      "limitations": "Static/code assertions only.",
+      "openTasks": [
+        "Accessibility screenshot/report pack",
+        "VoiceOver + Dynamic Type device pass"
+      ]
+    },
+    {
+      "id": "NO_TEXT_CLIPPING",
+      "status": "NOT_RUN",
+      "agent": "qa-security",
+      "commit": null,
+      "evidence": "No Simulator small/large / long-string matrix executed this cycle.",
+      "links": [],
+      "limitations": "Requires screenshot or UITest evidence.",
+      "openTasks": [
+        "Long DE/EN string layout matrix"
+      ]
+    },
+    {
+      "id": "NO_LAYOUT_OVERLAP",
+      "status": "NOT_RUN",
+      "agent": "qa-security",
+      "commit": null,
+      "evidence": "No overlap audit from Simulator screenshots.",
+      "links": [],
+      "limitations": "Requires screenshot evidence.",
+      "openTasks": [
+        "Overlap review on contact sheet"
+      ]
+    },
+    {
+      "id": "BLE_READONLY_REGRESSION_PASS",
+      "status": "PASS",
+      "agent": "bluetooth-specialist",
+      "commit": "d7af43e118f6506833932d221cb6a8ef7c5285bc",
+      "evidence": "Design-completion BLE re-verify PASS vs e6a3571: BleWriteGate blob identical + default-deny; intentional/unexpected disconnect unchanged; P0-REG-1 suppressVehicleHost intact; Mehr icon nav OK; live stale marking wired; no code fixes required.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_BLE.md",
+        "docs/SCOOTERCHECK_5_DESIGN_BLE_REGRESSION.md"
+      ],
+      "limitations": "Re-verify tip was 9a4de6e; later chrome commits should be spot-checked if they touch BLE paths.",
+      "openTasks": [
+        "Re-spot-check after further vehicle chrome diffs if BleClient/ContentView disconnect paths change"
+      ]
+    },
+    {
+      "id": "NO_SECURITY_REGRESSION",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "d0a945acab904d394d8b9e1def8a5ab80c91c0d2",
+      "evidence": "BleWriteGate SHA-256 39d7140145facd3b1cf0fc27f45d7f07ebf4ec9f8e476c7a97e279b9072772e6 unchanged; allowVehicleManipulation=false; design-completion QA forbids write-purpose expansion; firmware honesty forbids flash/unlock UI.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_QA.md",
+        "ios/ScooterCheck/ScooterCheck/Ninebot/BleWriteGate.swift"
+      ],
+      "limitations": "Does not re-audit entire VehicleIntelligence threat model.",
+      "openTasks": []
+    },
+    {
+      "id": "IOS_BUILD_SUCCESS",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+      "evidence": "Tip f8e5ca4 iOS Unit Tests SUCCESS (run 47487236854, job Build & XCTest iOS Simulator). Visual-validation workflow also SUCCESS (run 47487232178).",
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47487236854",
+        "https://github.com/basti9010/scootercheck/actions/runs/47487232178",
+        "https://github.com/basti9010/scootercheck/pull/153"
+      ],
+      "limitations": "Does not imply XCUIApplication UITest coverage or owner visual acceptance.",
+      "openTasks": []
+    },
+    {
+      "id": "XCTEST_SUCCESS",
+      "status": "PASS",
+      "agent": "qa-security",
+      "commit": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+      "evidence": "XCTest SUCCESS on design-completion tip f8e5ca4 (run 47487236854), including DesignReferenceManifestTests / VehicleAssetRegistryTests / DesignVisualSnapshotTests / LiveTelemetry updates.",
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47487236854"
+      ],
+      "limitations": "Linux VM cannot run xcodebuild locally; evidence is GitHub Actions macos-15.",
+      "openTasks": []
+    },
+    {
+      "id": "UI_TESTS_SUCCESS",
+      "status": "NOT_RUN",
+      "agent": "qa-security",
+      "commit": null,
+      "evidence": "No ScooterCheckUITests XCUIApplication target; ImageRenderer suite is unit-test snapshots, not UI Tests.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_QA.md"
+      ],
+      "limitations": "UI_TESTS_SUCCESS reserved for XCUITest (or equivalent full-app UI automation).",
+      "openTasks": [
+        "Add/run UITest target or explicitly re-scope gate if ImageRenderer remains the chosen path"
+      ]
+    },
+    {
+      "id": "FULL_REGRESSION_PASS",
+      "status": "NOT_RUN",
+      "agent": "qa-security",
+      "commit": null,
+      "evidence": "No full regression declaration for design-completion tip; BLE readonly gate PASS is subset only.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_BLE.md"
+      ],
+      "limitations": "Requires green tip CI + screenshot/UI gates + BLE/security.",
+      "openTasks": [
+        "Aggregate tip CI + visual + BLE into full regression"
+      ]
+    },
+    {
+      "id": "OWNER_VISUAL_ACCEPTANCE_PENDING",
+      "status": "PENDING_OWNER_APPROVAL",
+      "agent": "project-manager",
+      "commit": null,
+      "evidence": "design/ui-5.0/ACCEPTANCE.md owner checkboxes remain open; no owner visual acceptance recorded this cycle.",
+      "links": [
+        "design/ui-5.0/ACCEPTANCE.md",
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_PLAN.md"
+      ],
+      "limitations": "Agents must not self-approve owner acceptance.",
+      "openTasks": [
+        "Owner review of Simulator screenshots vs APPROVED refs"
+      ]
+    },
+    {
+      "id": "NO_UNAUTHORIZED_RELEASE_ACTIONS",
+      "status": "PASS",
+      "agent": "project-manager",
+      "commit": "cf90ae927c505690c1713d1628bc290c8378739d",
+      "evidence": "No merge to main, no TestFlight upload, no Hetzner/production deploy, no App Store publish performed by agents. Release lock documented in plan + QA gate. Work stays on feature PR #153.",
+      "links": [
+        "docs/SCOOTERCHECK_DESIGN_COMPLETION_PLAN.md",
+        "https://github.com/basti9010/scootercheck/pull/153"
+      ],
+      "limitations": "Continues to require owner explicit release approval.",
+      "openTasks": []
+    }
+  ]
+}

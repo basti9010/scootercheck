@@ -1,52 +1,130 @@
-[
-  {
-    "file": "settings-admin-final.jpg",
-    "sha256": "1ce129b3c4fe05c7d83c7e7d15b6054187aa9d77453854d46458465a7cd93713",
-    "note": "Primärreferenz für Typografie, Header und kompakte Listen."
-  },
-  {
-    "file": "vehicle-tabs-matte.jpg",
-    "sha256": "c6a737e352b7cfa7f274c052beb0013cabb5ae1cfe70cbecc92e3d40aef5d37b",
-    "note": "Primärreferenz für Fahrzeugmodus; keine Beispielwerte übernehmen."
-  },
-  {
-    "file": "faq-expanded.jpg",
-    "sha256": "42ddebc0ad83e70455e3612477b3dd75badecc40a614e22eba3b6993f42f1de4",
-    "note": "Nur geöffneten Zustand übernehmen; Standard eingeklappt, Modelle aus Code."
-  },
-  {
-    "file": "home-layout-reference.jpg",
-    "sha256": "546c3c3f090d46b8c4e2ed3e4488d5f51e0dda5db3a2cbf66938848a66e736a1",
-    "note": "Nur Layoutanregung; FAQ-Modellübersicht von Home entfernen; allgemeiner Modus ohne Verbindung."
-  },
-  {
-    "file": "radar.jpg",
-    "sha256": "71b0540e66d3bc962dfa02e64273c810d2c6cbbaa8150cb1320dcff5c6b262f2",
-    "note": "Nur Layout; keine Bewertungen aus Scan, keine scheinpräzisen Distanzen."
-  },
-  {
-    "file": "signal-finder.jpg",
-    "sha256": "729d7c6c85fa242a897375da8bbd57c37ddd009652274cc0246348da71941903",
-    "note": "Nur autorisierte Geräte; allgemeine Tab-Bar mit Finden."
-  },
-  {
-    "file": "inspection.jpg",
-    "sha256": "90216f2ac6a1d533416610810fa506b90b725806f769d6ce76782ebd886a8c18",
-    "note": "Beispielbefunde nicht übernehmen; Evidenzregeln beachten."
-  },
-  {
-    "file": "archive.jpg",
-    "sha256": "2b51acca7fa1fba02a07455d4b80c492bb68fb43b96c9e4ecafd0f63428f9ad4",
-    "note": "Allgemeine Tab-Bar mit Akten; keine Beispielakten übernehmen."
-  },
-  {
-    "file": "historical-data.jpg",
-    "sha256": "b53aea22867c7c27bba447059bf9e37cc19a71fbb64ae6c089df3f7bf1a41909",
-    "note": "Nur echte Daten mit Quellen; Fahrten separat."
-  },
-  {
-    "file": "firmware-lab.jpg",
-    "sha256": "a46c2525343bd3dc8ee0233ce3a2f4c4eb090669f0cb013a70f18cd3433c086b",
-    "note": "Nur sichere Analyse bereitgestellter Dateien; keine Beispielbefunde oder Manipulationsparameter übernehmen."
-  }
-]
+{
+  "schemaVersion": "2.1",
+  "product": "ScooterCheck",
+  "status": "VALIDATED",
+  "validatedAt": "2026-12-05T05:55:07.499467+00:00",
+  "baseCommitHint": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
+  "integrityNote": "SHA-256 values are for the JPEG bytes currently in git. Prior manifest SHAs (schema 1 / chat package) differed after ChatGPT→GitHub ZIP compression; previousSha256 retained for audit.",
+  "screens": [
+    {
+      "file": "archive.jpg",
+      "sha256": "10e73ad0be6024b9676b0a927e30343ac8aeb6d2aa909b6a2127a4f249b99353",
+      "bytes": 334240,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Allgemeine Tab-Bar mit Akten; keine Beispielakten übernehmen.",
+      "previousSha256": "2b51acca7fa1fba02a07455d4b80c492bb68fb43b96c9e4ecafd0f63428f9ad4",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "faq-expanded.jpg",
+      "sha256": "b1dc7e48413d6666075e3f29db761bebfe6d194da69e040385931280045c4b63",
+      "bytes": 273996,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur geöffneten Zustand übernehmen; Standard eingeklappt, Modelle aus Code.",
+      "previousSha256": "42ddebc0ad83e70455e3612477b3dd75badecc40a614e22eba3b6993f42f1de4",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "firmware-lab.jpg",
+      "sha256": "009f30701d45d8216b7a523b0e267196125b20904b137605190b562b6f481da9",
+      "bytes": 354484,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur sichere Analyse bereitgestellter Dateien; keine Beispielbefunde oder Manipulationsparameter übernehmen.",
+      "previousSha256": "a46c2525343bd3dc8ee0233ce3a2f4c4eb090669f0cb013a70f18cd3433c086b",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "historical-data.jpg",
+      "sha256": "a6f0218f3ba7793ea448ed082dd82db03ef63a8848d1e9b49199343ac13791c1",
+      "bytes": 309554,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur echte Daten mit Quellen; Fahrten separat.",
+      "previousSha256": "b53aea22867c7c27bba447059bf9e37cc19a71fbb64ae6c089df3f7bf1a41909",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "home-layout-reference.jpg",
+      "sha256": "a9a34d6b8139d9aa2791cd677a6a777c31bceeafd605fbe483eacdcf43f6a8d1",
+      "bytes": 271872,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur Layoutanregung; FAQ-Modellübersicht von Home entfernen; allgemeiner Modus ohne Verbindung.",
+      "previousSha256": "546c3c3f090d46b8c4e2ed3e4488d5f51e0dda5db3a2cbf66938848a66e736a1",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "inspection.jpg",
+      "sha256": "7bd48b8a4fc339f3a3382277c6c9eb5b3120240709ffa91961769b0543859b5b",
+      "bytes": 334441,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Beispielbefunde nicht übernehmen; Evidenzregeln beachten.",
+      "previousSha256": "90216f2ac6a1d533416610810fa506b90b725806f769d6ce76782ebd886a8c18",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "radar.jpg",
+      "sha256": "9183f6fcf8306811defd091ff10da9b1d322525edb4d61b3317a57de99a6a841",
+      "bytes": 268120,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur Layout; keine Bewertungen aus Scan, keine scheinpräzisen Distanzen.",
+      "previousSha256": "71b0540e66d3bc962dfa02e64273c810d2c6cbbaa8150cb1320dcff5c6b262f2",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "settings-admin-final.jpg",
+      "sha256": "89b242eb7a35acd11938fa35e85244d8b35fc5a94b2351164157d9bf1a5e78ce",
+      "bytes": 266095,
+      "width": 1536,
+      "height": 1024,
+      "readable": true,
+      "note": "Primärreferenz für Typografie, Header und kompakte Listen.",
+      "previousSha256": "1ce129b3c4fe05c7d83c7e7d15b6054187aa9d77453854d46458465a7cd93713",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "signal-finder.jpg",
+      "sha256": "940f710a9eec8ad1fad105a5eda65517c63b1c398794a19c349e75337b2dd59d",
+      "bytes": 289439,
+      "width": 1024,
+      "height": 1536,
+      "readable": true,
+      "note": "Nur autorisierte Geräte; allgemeine Tab-Bar mit Finden.",
+      "previousSha256": "729d7c6c85fa242a897375da8bbd57c37ddd009652274cc0246348da71941903",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    },
+    {
+      "file": "vehicle-tabs-matte.jpg",
+      "sha256": "bfdaf7554f7e88c00d43f3ff705490acc40a80d16f793bee5124a39198835f8f",
+      "bytes": 319239,
+      "width": 1536,
+      "height": 1024,
+      "readable": true,
+      "note": "Primärreferenz für Fahrzeugmodus; keine Beispielwerte übernehmen.",
+      "previousSha256": "c6a737e352b7cfa7f274c052beb0013cabb5ae1cfe70cbecc92e3d40aef5d37b",
+      "shaChanged": true,
+      "changeReason": "upload-compression / package re-encode"
+    }
+  ]
+}

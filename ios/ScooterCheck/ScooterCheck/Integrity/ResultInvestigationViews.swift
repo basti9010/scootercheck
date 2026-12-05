@@ -40,6 +40,10 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
                 title: "Analyse",
                 subtitle: "Prüfung und Evidenz — fehlende Daten ≠ 0"
             )
+            Text("Abweichung allein ist kein Manipulationsbeweis. Fehlende oder nicht gelesene Werte werden nicht als 0 dargestellt.")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
             headerBlock
             banners()
             telemetry()
@@ -55,7 +59,8 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
             HStack(alignment: .center, spacing: Theme.Space.lg) {
                 ScoreRing(score: result.score, color: Theme.verdict(result.verdict))
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text(result.verdict.label)
+                    // Chrome uses badge titles — no unsupported “Manipuliert” wording.
+                    Text(Theme.verdictBadgeTitle(result.verdict))
                         .font(Theme.sectionTitle)
                         .foregroundStyle(Theme.verdict(result.verdict))
                         .accessibilityAddTraits(.isHeader)
@@ -119,11 +124,14 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
                         .foregroundStyle(qualityColor(item.status))
                         .frame(width: 18)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(item.topic) · \(item.status.rawValue)")
-                            .font(Theme.caption.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
+                            Text(item.topic)
+                                .font(Theme.caption.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            DataQualityBadge(status: item.status)
+                        }
                         Text(item.detail)
                             .font(Theme.meta)
                             .foregroundStyle(Theme.textMuted)
@@ -280,12 +288,12 @@ struct ResultFindingRow: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: Theme.Space.sm) {
-                Text(block.strengthLabel)
+                Text(FindingChrome.strengthLabel(for: block))
                     .font(Theme.badgeFont)
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Theme.warn.opacity(0.85))
+                    .background(FindingChrome.strengthColor(for: block).opacity(0.85))
                     .clipShape(Capsule())
                 Text(block.evidenceTier.rawValue)
                     .font(Theme.meta.weight(.semibold))
@@ -309,7 +317,7 @@ struct ResultFindingRow: View {
                 .stroke(Theme.line, lineWidth: Theme.Control.hairline)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(block.findingId) \(block.title) \(block.strengthLabel) \(block.evidenceTier.rawValue)")
+        .accessibilityLabel("\(block.findingId) \(block.title) \(FindingChrome.strengthLabel(for: block)) \(block.evidenceTier.rawValue)")
     }
 }
 
@@ -355,7 +363,12 @@ struct ResultFindingDetailView: View {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
                 ScootPageHeader(title: block.title, subtitle: block.findingId)
 
-                metaRow("Bewertungsstatus", block.strengthLabel)
+                Text("Marker \(block.markerId) · Evidenz nachvollziehbar — keine erfundenen Nachweise.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                metaRow("Bewertungsstatus", FindingChrome.strengthLabel(for: block))
                 metaRow("Evidenzgrad", block.evidenceTier.rawValue)
                 metaRow("Datengrundlage", block.dataBasis)
                 metaRow("Quelle", block.knowledgeSourceLabel)
@@ -658,12 +671,12 @@ struct ResultDataQualityListView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(item.topic)
-                            .font(Theme.cardTitle)
-                            .foregroundStyle(Theme.textPrimary)
-                        Text(item.status.rawValue)
-                            .font(Theme.caption.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
+                            Text(item.topic)
+                                .font(Theme.cardTitle)
+                                .foregroundStyle(Theme.textPrimary)
+                            DataQualityBadge(status: item.status)
+                        }
                         Text(item.detail)
                             .font(Theme.caption)
                             .foregroundStyle(Theme.textMuted)

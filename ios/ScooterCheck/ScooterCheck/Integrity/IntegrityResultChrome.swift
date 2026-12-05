@@ -1,5 +1,59 @@
 import SwiftUI
 
+// MARK: - Forensic chrome helpers (UI only — no engine changes)
+
+/// DQ status chip — Prüfbericht 2.0 raw labels; missing/not-read stay explicit.
+struct DataQualityBadge: View {
+    let status: ReportDataAvailability
+
+    var body: some View {
+        Text(status.rawValue)
+            .font(Theme.badgeFont)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.90))
+            .clipShape(Capsule())
+            .accessibilityLabel("Datenqualität \(status.rawValue)")
+    }
+
+    private var color: Color {
+        switch status {
+        case .available: return Theme.accent
+        case .contradictory: return Theme.danger
+        case .notVerified: return Theme.warn
+        case .notRead, .notAvailable, .notSupported: return Theme.textMuted
+        }
+    }
+}
+
+/// Chrome-only strength wording: no unsupported manipulation verdicts for
+/// non-assessable / indicative tiers (engine labels unchanged underneath).
+enum FindingChrome {
+    static func strengthLabel(for block: ProtocolReportDocument.FindingBlock) -> String {
+        switch block.evidenceTier {
+        case .notAssessable:
+            return "Nicht belastbar"
+        case .indicative:
+            // Keep neutral — indicative ≠ proven manipulation.
+            if block.strengthLabel.localizedCaseInsensitiveContains("Manipulation") {
+                return "Indiziell · Prüfung nötig"
+            }
+            return block.strengthLabel
+        case .live, .validatedReference:
+            return block.strengthLabel
+        }
+    }
+
+    static func strengthColor(for block: ProtocolReportDocument.FindingBlock) -> Color {
+        switch block.evidenceTier {
+        case .notAssessable: return Theme.textMuted
+        case .indicative: return Theme.warn
+        case .live, .validatedReference: return Theme.warn
+        }
+    }
+}
+
 struct FactRow: View {
     let fact: MeasuredFact
     @State private var showTechnical = false
@@ -15,10 +69,20 @@ struct FactRow: View {
         return e.count < 160
     }
 
+    /// Missing / placeholder readings must stay visible as gaps (missing ≠ 0).
+    private var readingLooksMissing: Bool {
+        let v = fact.auslesewert.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.isEmpty { return true }
+        let lowered = v.lowercased()
+        return v == "—" || v == "-" || lowered == "n/a" || lowered == "na"
+            || lowered == "nicht ausgelesen" || lowered == "nicht verfügbar"
+            || lowered == "nicht unterstützt"
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon)
-                .foregroundStyle(Theme.fact(fact.status))
+                .foregroundStyle(Theme.fact(displayStatus))
                 .frame(width: 18)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 6) {
@@ -33,20 +97,21 @@ struct FactRow: View {
                 }
                 // UX 3.0: Status auch bei nichtFeststellbar sichtbar
                 // (kein stilles „Unauffällig“ bei unvollständiger Bewertung).
-                if fact.status == .nichtFeststellbar {
+                // Chrome: never invent a manipulation verdict for missing data.
+                if displayStatus == .nichtFeststellbar {
                     Text(statusPhrase)
                         .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.fact(fact.status))
-                } else if fact.status != .regelkonform {
+                        .foregroundStyle(Theme.fact(displayStatus))
+                } else if displayStatus != .regelkonform {
                     Text(statusPhrase)
                         .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.fact(fact.status))
+                        .foregroundStyle(Theme.fact(displayStatus))
                 } else if let evidenceClass = fact.evidenceClass, evidenceClass != .info {
-                    Text(evidenceClass.label)
+                    Text(chromeEvidenceClassLabel(evidenceClass))
                         .font(Theme.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
-                Text("Gefunden: \(fact.auslesewert)")
+                Text("Gefunden: \(readingLooksMissing ? "—" : fact.auslesewert)")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textPrimary.opacity(0.85))
                 Text("Ab Werk erwartet: \(fact.sollwert)")
@@ -82,7 +147,8 @@ struct FactRow: View {
                         if let evidenceClass = fact.evidenceClass {
                             Text("Technische Klasse: \(evidenceClass.label)")
                         }
-                        Text("Status: \(fact.status.rawValue)")
+                        Text("Marker-ID: \(fact.id)")
+                        Text("Status: \(displayStatus.rawValue)")
                         if let raw = fact.raw, !raw.isEmpty {
                             Text(raw)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -96,8 +162,14 @@ struct FactRow: View {
         .padding(.vertical, 12)
     }
 
+    /// Prefer engine status; if the reading is missing, never show as numeric/manipulation.
+    private var displayStatus: FactStatus {
+        if readingLooksMissing { return .nichtFeststellbar }
+        return fact.status
+    }
+
     private var statusPhrase: String {
-        switch fact.status {
+        switch displayStatus {
         case .abweichend: return "Auffällig"
         case .erheblichAbweichend: return "Deutlich abweichend"
         case .regelkonform: return "Unauffällig"
@@ -105,8 +177,18 @@ struct FactRow: View {
         }
     }
 
+    private func chromeEvidenceClassLabel(_ evidenceClass: EvidenceClass) -> String {
+        // Chrome softens unsupported manipulation wording when reading is incomplete.
+        if readingLooksMissing { return "Nicht feststellbar" }
+        switch evidenceClass {
+        case .indiz: return "Abweichungshinweis"
+        case .starkerHinweis: return "Starker Abweichungshinweis"
+        case .info, .abweichung: return evidenceClass.label
+        }
+    }
+
     private var icon: String {
-        switch fact.status {
+        switch displayStatus {
         case .regelkonform: return "checkmark.circle.fill"
         case .abweichend: return "exclamationmark.circle.fill"
         case .erheblichAbweichend: return "xmark.circle.fill"

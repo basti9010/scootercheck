@@ -15,6 +15,7 @@ You are the ScooterCheck iOS Developer.
 - Preserve existing UX; no redesign unless asked
 
 ## Rules
+- Binding: [`docs/FORENSIC_FIRST_POLICY.md`](../../docs/FORENSIC_FIRST_POLICY.md) — implement only features that pass the five-criteria forensic gate; no companion/tuning bloat.
 - Reuse existing BLE/forensics services; do not duplicate engines.
 - Keep dark theme tokens from Theme.swift / ScootDesign.swift.
 - Prefer additive changes; avoid deleting working flows.

@@ -3,7 +3,9 @@
   "motifCount": 25,
   "fallback": {
     "status": "PENDING",
-    "existingAppAsset": "scooter_generic"
+    "existingAppAsset": "scooter_generic",
+    "shipUntilApproval": "scooter_generic",
+    "note": "Neutral fallback required until each motif is individually APPROVED"
   },
   "assets": [
     {
@@ -206,5 +208,31 @@
       "hardwareValidated": false,
       "path": null
     }
-  ]
+  ],
+  "registryVersion": "2.0",
+  "validatedAt": "2026-12-05T05:56:26.027184+00:00",
+  "approvalPolicy": {
+    "defaultStatus": "PENDING",
+    "shipApprovedOnly": true,
+    "independentAssetApproval": true,
+    "missingAssetDoesNotBlockOthers": true,
+    "productionResolver": "ScooterThumbnailAsset.vehicleAssetsPending → scooter_generic until individual assets APPROVED",
+    "forbiddenSources": [
+      "foreign-app-assets",
+      "shu-vehicle-images",
+      "mockup-crops-as-original"
+    ],
+    "requiredArtDirection": {
+      "profile": "exact side profile",
+      "frontWheel": "right",
+      "background": "transparent PNG alpha",
+      "lighting": "neutral uniform",
+      "scaling": "consistent across catalog"
+    }
+  },
+  "counts": {
+    "motifs": 25,
+    "pending": 25,
+    "approved": 0
+  }
 }

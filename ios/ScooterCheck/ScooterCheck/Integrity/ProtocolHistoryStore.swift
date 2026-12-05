@@ -122,6 +122,34 @@ final class ProtocolHistoryStore: ObservableObject {
             if serialDisplay != nil { return "bereits geprüft" }
             return nil
         }
+
+        /// Akten-Suche: Untersuchungs-ID, Modell, SN, Name — lowercase haystack.
+        var searchableText: String {
+            let verdictText: String? = verdict.map { level in
+                switch level {
+                case .stock: return "serie serienzustand"
+                case .auffaellig: return "auffaellig auffällig"
+                case .hinweise: return "hinweis"
+                case .eindeutig: return "abweichung"
+                }
+            }
+            return [
+                protocolNumber,
+                profile.family.title,
+                profile.label,
+                profile.shortLabel,
+                serialDisplay,
+                subjectSummary,
+                knownLabel,
+                bleAdvertisementName,
+                trackId,
+                verdictText
+            ]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .lowercased()
+        }
     }
 
     @Published private(set) var entries: [Entry] = []

@@ -1,0 +1,252 @@
+name: iOS UI Visual Validation
+
+# Simulator ImageRenderer chrome snapshots + ScooterCheckTests.
+# NOT XCUIApplication full-app screenshots. No TestFlight / no signing secrets.
+# Artifact name: ui-visual-validation
+
+on:
+  push:
+    branches:
+      - cursor/design-completion-visual-validation-b100
+  pull_request:
+    branches:
+      - cursor/ui50-approved-design-b100
+      - cursor/design-completion-visual-validation-b100
+    paths:
+      - "ios/ScooterCheck/**"
+      - "design/ui-5.0/**"
+      - "artifacts/ui-visual-validation/**"
+      - ".github/workflows/ios-ui-visual-validation.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ui-visual-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-validation:
+    name: Build, XCTest & ImageRenderer Snapshots
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ios/ScooterCheck
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode with usable simulators
+        id: xcode
+        run: |
+          set -euo pipefail
+          list_xcodes() {
+            ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V || true
+          }
+          echo "Installed Xcodes:"
+          list_xcodes
+
+          pick=""
+          # Prefer newest Xcode 26.x (matches TestFlight + iOS 26 simulators on macos-15),
+          # then newest 16.x. Probe newest-first without GNU `tac` (macOS).
+          CANDIDATES=""
+          for pattern in "/Applications/Xcode_26*.app" "/Applications/Xcode_16*.app"; do
+            # shellcheck disable=SC2086
+            MATCH=$(ls -d $pattern 2>/dev/null | sort -V | tail -1 || true)
+            if [ -n "$MATCH" ]; then
+              CANDIDATES="$CANDIDATES $MATCH"
+            fi
+          done
+          for app in $CANDIDATES; do
+            echo "Probing $app"
+            sudo xcode-select -s "$app/Contents/Developer"
+            sudo xcodebuild -runFirstLaunch >/dev/null 2>&1 || true
+            if xcodebuild -showdestinations -project ScooterCheck.xcodeproj -scheme ScooterCheck 2>/dev/null \
+              | grep -q 'platform:iOS Simulator'; then
+              pick="$app"
+              break
+            fi
+          done
+
+          if [ -z "$pick" ]; then
+            pick=$(list_xcodes | tail -1)
+            if [ -z "$pick" ]; then
+              echo "::error::No Xcode.app found"
+              exit 1
+            fi
+            echo "No destinations yet; selecting $pick and downloading iOS platform"
+            sudo xcode-select -s "$pick/Contents/Developer"
+            sudo xcodebuild -runFirstLaunch >/dev/null 2>&1 || true
+            xcodebuild -downloadPlatform iOS 2>&1 | tee "$RUNNER_TEMP/download-platform.log" || true
+          fi
+
+          echo "Using $pick"
+          sudo xcode-select -s "$pick/Contents/Developer"
+          echo "XCODE_PATH=$pick" >> "$GITHUB_ENV"
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          xcodebuild -showsdks | tee "$RUNNER_TEMP/xcode-sdks.txt" | head -60
+          xcrun --sdk iphonesimulator --show-sdk-version | tee "$RUNNER_TEMP/iphonesimulator-sdk.txt"
+
+      - name: Resolve iOS Simulator destination
+        id: sim
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available | tee "$RUNNER_TEMP/simctl-devices.txt" | head -100
+          xcodebuild -showdestinations -project ScooterCheck.xcodeproj -scheme ScooterCheck \
+            2>&1 | tee "$RUNNER_TEMP/xcode-destinations.txt" | head -120
+
+          DEST_LINE=$(grep 'platform:iOS Simulator' "$RUNNER_TEMP/xcode-destinations.txt" \
+            | grep -v 'placeholder' \
+            | grep -E 'iPhone 1[67]|iPhone 16|iPhone 15|iPhone' \
+            | head -1 || true)
+
+          DEST=""
+          if [ -n "$DEST_LINE" ]; then
+            UDID=$(echo "$DEST_LINE" | sed -n 's/.*id:\([A-Fa-f0-9-]*\).*/\1/p')
+            OS=$(echo "$DEST_LINE" | sed -n 's/.*OS:\([^,}]*\).*/\1/p' | tr -d ' ')
+            NAME=$(echo "$DEST_LINE" | sed -n 's/.*name:\([^,}]*\).*/\1/p' | sed 's/^ *//;s/ *$//')
+            if [ -n "$UDID" ]; then
+              DEST="platform=iOS Simulator,id=${UDID}"
+            elif [ -n "$NAME" ] && [ -n "$OS" ]; then
+              DEST="platform=iOS Simulator,OS=${OS},name=${NAME}"
+            fi
+          fi
+
+          if [ -z "$DEST" ]; then
+            echo "::error::No usable iOS Simulator destination for selected Xcode"
+            exit 1
+          fi
+          echo "destination=${DEST}" >> "$GITHUB_OUTPUT"
+          echo "Using destination: ${DEST}"
+
+      - name: Prepare visual snapshot output
+        id: snap
+        run: |
+          set -euo pipefail
+          OUT="${GITHUB_WORKSPACE}/artifacts/ui-visual-validation"
+          mkdir -p "$OUT/snapshots"
+          # Forward into the iOS Simulator test process (prefix stripped by simctl).
+          echo "SIMCTL_CHILD_UI_VISUAL_SNAPSHOT_DIR=$OUT" >> "$GITHUB_ENV"
+          echo "UI_VISUAL_SNAPSHOT_DIR=$OUT" >> "$GITHUB_ENV"
+          echo "dir=$OUT" >> "$GITHUB_OUTPUT"
+          {
+            echo "# ScooterCheck UI Visual Validation"
+            echo ""
+            echo "Screenshot path chosen: **SwiftUI ImageRenderer** snapshots inside \`ScooterCheckTests\`"
+            echo "(\`DesignVisualSnapshotTests.swift\`) — not XCUIApplication / ScooterCheckUITests."
+            echo ""
+            echo "Reason: adding a UITest target to \`project.pbxproj\` was judged too risky for this gate;"
+            echo "ImageRenderer suite covers Home header, Settings chrome, AdaptiveTabBar labels,"
+            echo "FAQ collapsed, and Wordmark as simulator-rendered view PNGs."
+            echo ""
+            echo "Matrix gaps (explicit NOT_RUN): XCUIApplication full-app, device pixel acceptance, TestFlight visual."
+          } | tee "$OUT/METHOD.md"
+
+      - name: Show project / schemes
+        run: |
+          set -euo pipefail
+          xcodebuild -list -project ScooterCheck.xcodeproj | tee "$RUNNER_TEMP/xcode-list.txt"
+
+      - name: Build for testing
+        id: build
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/test-results"
+          set -o pipefail
+          xcodebuild \
+            -project ScooterCheck.xcodeproj \
+            -scheme ScooterCheck \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/test-results/build.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build-for-testing \
+            2>&1 | tee "$RUNNER_TEMP/test-results/build-for-testing.log"
+
+      - name: Run ScooterCheckTests (incl. ImageRenderer snapshots)
+        id: test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/test-results"
+          set -o pipefail
+          # SIMCTL_CHILD_UI_VISUAL_SNAPSHOT_DIR is inherited from GITHUB_ENV.
+          xcodebuild \
+            -project ScooterCheck.xcodeproj \
+            -scheme ScooterCheck \
+            -destination "${{ steps.sim.outputs.destination }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/test-results/test.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            test-without-building \
+            2>&1 | tee "$RUNNER_TEMP/test-results/test.log"
+
+      - name: Collect snapshot layout + NOT_RUN matrix
+        if: always()
+        run: |
+          set -euo pipefail
+          OUT="${{ steps.snap.outputs.dir }}"
+          mkdir -p "$OUT/snapshots" "$OUT/logs"
+          cp -f "$RUNNER_TEMP/test-results/build-for-testing.log" "$OUT/logs/" 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/test-results/test.log" "$OUT/logs/" 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/xcode-version.txt" "$OUT/logs/" 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/xcode-destinations.txt" "$OUT/logs/" 2>/dev/null || true
+
+          if [ ! -f "$OUT/snapshots/screenshot-manifest.json" ]; then
+            echo "::warning::screenshot-manifest.json missing — ImageRenderer may have written only to simulator temp"
+            # Best-effort: copy from common temp locations if present
+            find "$RUNNER_TEMP" /tmp -type f -name 'screenshot-manifest.json' 2>/dev/null | head -5 || true
+          fi
+
+          {
+            echo "{"
+            echo "  \"schemaVersion\": 1,"
+            echo "  \"workflow\": \"ios-ui-visual-validation\","
+            echo "  \"screenshotMethod\": \"SwiftUI.ImageRenderer (ScooterCheckTests/DesignVisualSnapshotTests)\","
+            echo "  \"notXcuiApplication\": true,"
+            echo "  \"matrix\": {"
+            echo "    \"imagerenderer_key_chrome\": \"${{ steps.test.outcome == 'success' && 'RUN' || 'FAILED' }}\","
+            echo "    \"xcuiapplication_full_app\": \"NOT_RUN\","
+            echo "    \"scootercheck_uitests_target\": \"NOT_RUN\","
+            echo "    \"device_pixel_acceptance\": \"NOT_RUN\","
+            echo "    \"testflight_visual\": \"NOT_RUN\""
+            echo "  },"
+            echo "  \"build\": \"${{ steps.build.outcome }}\","
+            echo "  \"test\": \"${{ steps.test.outcome }}\""
+            echo "}"
+          } | tee "$OUT/matrix-status.json"
+
+          {
+            echo "## iOS UI Visual Validation"
+            echo ""
+            echo "- Method: **ImageRenderer** view snapshots (not XCUIApplication)"
+            echo "- Runner: macos-15"
+            echo "- Xcode: $(xcodebuild -version | tr '\n' ' ')"
+            echo "- Destination: ${{ steps.sim.outputs.destination }}"
+            echo "- Build: ${{ steps.build.outcome }}"
+            echo "- Test: ${{ steps.test.outcome }}"
+            echo "- Artifact: \`ui-visual-validation\`"
+            echo "- Matrix NOT_RUN: XCUIApplication, ScooterCheckUITests target, device pixels, TestFlight visual"
+            echo ""
+            echo "### Snapshot files"
+            ls -la "$OUT/snapshots" || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ui-visual-validation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-visual-validation
+          path: |
+            artifacts/ui-visual-validation/**
+            ${{ runner.temp }}/test-results/**
+            ${{ runner.temp }}/xcode-version.txt
+            ${{ runner.temp }}/xcode-sdks.txt
+            ${{ runner.temp }}/iphonesimulator-sdk.txt
+            ${{ runner.temp }}/simctl-devices.txt
+            ${{ runner.temp }}/xcode-list.txt
+            ${{ runner.temp }}/xcode-destinations.txt
+            ${{ runner.temp }}/download-platform.log
+          if-no-files-found: warn
+          retention-days: 14

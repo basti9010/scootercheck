@@ -9,25 +9,24 @@ struct VehicleLiveDashboardView: View {
     let isLive: Bool
     let isStale: Bool
     let configuration: DashboardConfiguration
+    let profile: ScooterProfile
+    var vehicleName: String? = nil
+    var reading: IntegrityReading? = nil
+    var isRecording: Bool = false
+    var recordingSampleCount: Int = 0
+    var recordingGapCount: Int = 0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
-                ScootPageHeader(title: "Live", subtitle: isLive ? "Live-Telemetrie" : "Keine aktive Live-Session")
+                ScootPageHeader(title: "Live", subtitle: liveSubtitle)
 
-                if isStale {
-                    Text("Telemetrie veraltet")
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.warn)
-                }
+                vehicleHeaderCard
+                speedometerHero
+                metricTiles
 
-                LazyVGrid(
-                    columns: [GridItem(.flexible()), GridItem(.flexible())],
-                    spacing: Theme.Space.md
-                ) {
-                    ForEach(configuration.visibleCards, id: \.rawValue) { card in
-                        liveCard(card)
-                    }
+                if isRecording {
+                    recordingStatusCard
                 }
 
                 if !isLive && !telemetry.hasAnyValue {
@@ -44,44 +43,141 @@ struct VehicleLiveDashboardView: View {
         .background(Theme.bg.ignoresSafeArea())
     }
 
-    @ViewBuilder
-    private func liveCard(_ card: DashboardCardID) -> some View {
-        let (title, value): (String, String?) = {
-            switch card.rawValue {
-            case DashboardCardID.speed.rawValue:
-                return ("Speed", telemetry.speedKmh.map { String(format: "%.1f km/h", $0) })
-            case DashboardCardID.battery.rawValue:
-                return ("Batterie", telemetry.batteryPercent.map { "\($0) %" })
-            case DashboardCardID.power.rawValue:
-                return ("Leistung", telemetry.powerW.map { String(format: "%.0f W", $0) })
-            case DashboardCardID.temperature.rawValue:
-                return ("Temp.", telemetry.batteryTempC.map { String(format: "%.0f °C", $0) }
-                    ?? telemetry.controllerTempC.map { String(format: "%.0f °C", $0) })
-            case DashboardCardID.trip.rawValue:
-                return ("Trip", telemetry.tripKm.map { String(format: "%.2f km", $0) })
-            case DashboardCardID.identity.rawValue:
-                return ("Identität", "Gerät-Tab")
-            case DashboardCardID.cells.rawValue:
-                return ("Zellen", "Batterie-Ansicht")
-            case DashboardCardID.soh.rawValue:
-                return ("SoH", "nur wenn Reading")
-            case DashboardCardID.findings.rawValue:
-                return ("Befunde", "Analyse-Tab")
-            case DashboardCardID.rawDump.rawValue:
-                return ("Rohdaten", "Daten-Tab")
-            default:
-                return (card.rawValue, nil)
+    private var liveSubtitle: String {
+        if isStale { return "Telemetrie veraltet" }
+        if isLive { return "Live-Telemetrie" }
+        return "Keine aktive Live-Session"
+    }
+
+    private var vehicleHeaderCard: some View {
+        HStack(alignment: .center, spacing: Theme.Space.lg) {
+            ScooterModelThumbnail(
+                assetName: ScooterThumbnailAsset.name(for: profile),
+                width: 88,
+                height: 76
+            )
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(profile.shortLabel)
+                    .font(Theme.sectionTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                if let vehicleName, !vehicleName.isEmpty {
+                    Text(vehicleName)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                } else {
+                    Text(profile.family.manufacturer)
+                        .font(Theme.body)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                connectionPill
             }
+            Spacer(minLength: 0)
+        }
+        .padding(Theme.Space.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
+    }
+
+    private var connectionPill: some View {
+        let (label, tint): (String, Color) = {
+            if isStale { return ("Veraltet", Theme.warn) }
+            if isLive { return ("Verbunden", Theme.success) }
+            return ("Getrennt", Theme.textMuted)
         }()
+        return HStack(spacing: 6) {
+            Circle()
+                .fill(tint)
+                .frame(width: 7, height: 7)
+            Text(label)
+                .font(Theme.meta)
+                .foregroundStyle(tint)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.12), in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Verbindungsstatus \(label)")
+    }
+
+    private var speedometerHero: some View {
+        VStack(spacing: Theme.Space.sm) {
+            Text(speedDisplay)
+                .font(Theme.speedometer)
+                .foregroundStyle(Theme.textPrimary)
+                .monospacedDigit()
+                .accessibilityLabel(speedAccessibility)
+            Text("km/h")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textSecondary)
+            if !VehicleCapabilityRegistry.isUsable(.liveSpeed, for: profile) {
+                Text("Geschwindigkeit für dieses Profil nicht unterstützt")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Theme.Space.lg)
+    }
+
+    /// Missing speed must never render as 0.
+    private var speedDisplay: String {
+        guard VehicleCapabilityRegistry.isUsable(.liveSpeed, for: profile) else { return "—" }
+        guard let speed = telemetry.speedKmh else { return "—" }
+        if speed < 10 {
+            return String(format: "%.1f", speed)
+        }
+        return String(format: "%.0f", speed)
+    }
+
+    private var speedAccessibility: String {
+        if let speed = telemetry.speedKmh, VehicleCapabilityRegistry.isUsable(.liveSpeed, for: profile) {
+            return "Geschwindigkeit \(String(format: "%.1f", speed)) Kilometer pro Stunde"
+        }
+        return "Geschwindigkeit nicht verfügbar"
+    }
+
+    private var metricTiles: some View {
+        let tiles = capabilityGatedTiles
+        return Group {
+            if tiles.isEmpty {
+                EmptyView()
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.flexible()), GridItem(.flexible())],
+                    spacing: Theme.Space.md
+                ) {
+                    ForEach(tiles) { tile in
+                        metricTile(tile)
+                    }
+                }
+            }
+        }
+    }
+
+    private func metricTile(_ tile: LiveMetricTile) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(title)
+            Text(tile.title)
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
-            Text(value ?? "—")
-                .font(Theme.sectionTitle)
+            Text(tile.value)
+                .font(Theme.measurement)
                 .foregroundStyle(Theme.textPrimary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .monospacedDigit()
+            if let note = tile.note {
+                Text(note)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Space.cardPadding)
@@ -91,7 +187,120 @@ struct VehicleLiveDashboardView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                 .stroke(Theme.line, lineWidth: Theme.Control.hairline)
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(tile.title): \(tile.value)")
     }
+
+    private var recordingStatusCard: some View {
+        HStack(spacing: Theme.Space.md) {
+            Circle()
+                .fill(Theme.danger)
+                .frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Aufzeichnung aktiv")
+                    .font(Theme.cardTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                Text("\(recordingSampleCount) Samples · \(recordingGapCount) Lücken")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Theme.Space.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
+    }
+
+    /// Capability-gated tiles from real telemetry / reading — no invented metrics.
+    private var capabilityGatedTiles: [LiveMetricTile] {
+        var tiles: [LiveMetricTile] = []
+        let wanted = configuration.visibleCards
+
+        func wants(_ id: DashboardCardID) -> Bool {
+            wanted.contains(id)
+        }
+
+        if wants(.battery), VehicleCapabilityRegistry.isUsable(.liveBattery, for: profile) {
+            tiles.append(LiveMetricTile(
+                id: "battery",
+                title: "Batterie",
+                value: telemetry.batteryPercent.map { "\($0) %" } ?? "—",
+                note: nil
+            ))
+        }
+
+        if wants(.power) {
+            let powerValue = telemetry.powerW.map { String(format: "%.0f W", $0) } ?? "—"
+            tiles.append(LiveMetricTile(
+                id: "power",
+                title: "Leistung",
+                value: powerValue,
+                note: telemetry.powerW != nil && telemetry.powerIsComputed ? "Berechnet (U×I)" : nil
+            ))
+        }
+
+        if wants(.trip), VehicleCapabilityRegistry.isUsable(.odometer, for: profile) {
+            tiles.append(LiveMetricTile(
+                id: "trip",
+                title: "Trip",
+                value: telemetry.tripKm.map { String(format: "%.2f km", $0) } ?? "—",
+                note: nil
+            ))
+        }
+
+        if wants(.temperature) {
+            let temp = telemetry.batteryTempC ?? telemetry.controllerTempC
+            tiles.append(LiveMetricTile(
+                id: "temp",
+                title: "Temp.",
+                value: temp.map { String(format: "%.0f °C", $0) } ?? "—",
+                note: telemetry.batteryTempC != nil ? "Batterie" : (telemetry.controllerTempC != nil ? "Controller" : nil)
+            ))
+        }
+
+        // Always-available live extras when present (not fake).
+        if let voltage = telemetry.voltageV {
+            tiles.append(LiveMetricTile(
+                id: "voltage",
+                title: "Spannung",
+                value: String(format: "%.1f V", voltage),
+                note: nil
+            ))
+        }
+
+        if let remain = telemetry.remainKm {
+            tiles.append(LiveMetricTile(
+                id: "remain",
+                title: "Restreichweite",
+                value: String(format: "%.1f km", remain),
+                note: nil
+            ))
+        }
+
+        if let odo = reading?.odometerKm, VehicleCapabilityRegistry.isUsable(.odometer, for: profile) {
+            tiles.append(LiveMetricTile(
+                id: "odo",
+                title: "Gesamt",
+                value: String(format: "%.1f km", odo),
+                note: "Fahrzeug"
+            ))
+        }
+
+        // Cap grid to a sensible Live layout (mock is 2×3).
+        return Array(tiles.prefix(6))
+    }
+}
+
+private struct LiveMetricTile: Identifiable {
+    let id: String
+    let title: String
+    let value: String
+    let note: String?
 }
 
 struct VehicleBatteryView: View {
@@ -194,9 +403,13 @@ struct VehicleIdentityView: View {
                         Text(profile.shortLabel)
                             .font(Theme.sectionTitle)
                             .foregroundStyle(Theme.textPrimary)
-                        Text(serialHint ?? reading.serialDisplay ?? "SN unbekannt")
+                        Text(profile.family.manufacturer)
                             .font(Theme.body)
                             .foregroundStyle(Theme.textSecondary)
+                        Text(serialHint ?? reading.serialDisplay ?? "SN unbekannt")
+                            .font(Theme.body.monospaced())
+                            .foregroundStyle(Theme.textSecondary)
+                            .textSelection(.enabled)
                         if isStale {
                             Text("Session veraltet")
                                 .font(Theme.caption)
@@ -214,6 +427,21 @@ struct VehicleIdentityView: View {
                         .stroke(Theme.line, lineWidth: Theme.Control.hairline)
                 )
 
+                ScootGroupedListCard(sectionTitle: "Fahrzeug") {
+                    identityRow("Modell", profile.shortLabel)
+                    ScootGroupedRowDivider()
+                    identityRow("Hersteller", profile.family.manufacturer)
+                    ScootGroupedRowDivider()
+                    identityRow("Marktprofil", marketProfileLabel)
+                    ScootGroupedRowDivider()
+                    identityRow(
+                        "SN-Region",
+                        TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu).label
+                    )
+                    ScootGroupedRowDivider()
+                    identityRow("Seriennummer", serialHint ?? reading.serialDisplay)
+                }
+
                 ScootGroupedListCard(sectionTitle: "Serien & Firmware") {
                     identityRow("VCU", reading.serialVcu)
                     ScootGroupedRowDivider()
@@ -224,9 +452,17 @@ struct VehicleIdentityView: View {
                     identityRow("FW VCU", reading.fwVcu)
                     ScootGroupedRowDivider()
                     identityRow("FW BLE", reading.fwBle)
+                    ScootGroupedRowDivider()
+                    identityRow("FW BMS", reading.fwBms)
+                    ScootGroupedRowDivider()
+                    identityRow("FW MCU", reading.fwMcu)
                 }
 
                 Text(FactoryIntelligence.versionIsNotStockProof)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("SN-Region ist aus der Seriennummer abgeleitet — kein aktiver Regioncode.")
                     .font(Theme.meta)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -238,13 +474,23 @@ struct VehicleIdentityView: View {
         .background(Theme.bg.ignoresSafeArea())
     }
 
+    private var marketProfileLabel: String {
+        switch profile.market {
+        case .de20: return "DE · 20 km/h"
+        case .eu25: return "EU · 25 km/h"
+        case .us37: return "US · ~37 km/h"
+        }
+    }
+
     private func identityRow(_ title: String, _ value: String?) -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline) {
             Text(title).font(Theme.caption).foregroundStyle(Theme.textSecondary)
-            Spacer()
+            Spacer(minLength: Theme.Space.sm)
             Text(value?.isEmpty == false ? value! : "—")
                 .font(Theme.body)
                 .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
         }
         .padding(.horizontal, Theme.Space.cardPadding)
         .padding(.vertical, 11)
@@ -300,40 +546,104 @@ struct VehicleExpertInspectorView: View {
 
 struct VehicleDatenPlaceholderView: View {
     let reading: IntegrityReading
+    var isRecording: Bool = false
+    var recordingSampleCount: Int = 0
+    var archivedRecordingCount: Int = 0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
                 ScootPageHeader(title: "Daten", subtitle: "Roh- und Messdaten")
 
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text("Roh-/Messdaten")
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("\(reading.rawRegisters.count) Rohregister · Boards: \(reading.liveBoards.joined(separator: ", ").ifEmpty("—"))")
+                ScootGroupedListCard(sectionTitle: "Fahrzeug") {
+                    datenRow("Rohregister", "\(reading.rawRegisters.count)")
+                    ScootGroupedRowDivider()
+                    datenRow("Boards", reading.liveBoards.joined(separator: ", ").ifEmpty("—"))
+                    ScootGroupedRowDivider()
+                    datenRow(
+                        "Gesamtstrecke",
+                        reading.odometerKm.map { String(format: "%.1f km", $0) }
+                    )
+                    ScootGroupedRowDivider()
+                    datenRow(
+                        "Trip",
+                        reading.tripKm.map { String(format: "%.2f km", $0) }
+                    )
+                    ScootGroupedRowDivider()
+                    datenRow(
+                        "Fahrzeit",
+                        reading.totalRideTimeMinutes.map { formatMinutes($0) }
+                            ?? reading.rideTimeMinutes.map { formatMinutes($0) }
+                    )
+                    ScootGroupedRowDivider()
+                    datenRow(
+                        "Ladezyklen",
+                        reading.chargeCycles.map { "\($0)" }
+                    )
+                }
+
+                ScootGroupedListCard(sectionTitle: "Aufzeichnung") {
+                    if isRecording {
+                        datenRow("Status", "Aktiv")
+                        ScootGroupedRowDivider()
+                        datenRow("Samples", "\(recordingSampleCount)")
+                    } else if archivedRecordingCount > 0 {
+                        datenRow("Status", "Gestoppt")
+                        ScootGroupedRowDivider()
+                        datenRow("Archivierte Sessions", "\(archivedRecordingCount)")
+                    } else {
+                        Text("Keine App-Aufzeichnung in dieser Session.")
+                            .font(Theme.secondary)
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, Theme.Space.cardPadding)
+                            .padding(.vertical, 11)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: Theme.Control.buttonMinHeight)
+                    }
+                }
+
+                ScootGroupedListCard(sectionTitle: "Import") {
+                    Text("Keine autorisierten Importe vorhanden.")
                         .font(Theme.secondary)
                         .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Theme.Space.cardPadding)
+                        .padding(.vertical, 11)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minHeight: Theme.Control.buttonMinHeight)
                 }
-                .padding(Theme.Space.cardPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                        .stroke(Theme.line, lineWidth: Theme.Control.hairline)
-                )
 
-                ScootEmptyStateCard(
-                    title: "Daten-Ansicht",
-                    message: "Fact-Gruppen und Registerlisten bleiben im bestehenden Ergebnis-Flow; dieses Tab ist ein technisches Scaffold."
-                )
+                Text("Fahrzeugwerte stammen aus der Auslese. Aufzeichnungen nur bei aktiver Telemetrie-Aufnahme. Keine erfundenen Fahrten.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .scootPagePadding()
             .padding(.top, Theme.Space.sm)
             .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
+    }
+
+    private func datenRow(_ title: String, _ value: String?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Theme.caption).foregroundStyle(Theme.textSecondary)
+            Spacer(minLength: Theme.Space.sm)
+            Text(value?.isEmpty == false ? value! : "—")
+                .font(Theme.measurement)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, 11)
+        .frame(minHeight: Theme.Control.buttonMinHeight)
+    }
+
+    private func formatMinutes(_ minutes: Int) -> String {
+        let h = minutes / 60
+        let m = minutes % 60
+        if h > 0 { return "\(h) h \(m) min" }
+        return "\(m) min"
     }
 }
 

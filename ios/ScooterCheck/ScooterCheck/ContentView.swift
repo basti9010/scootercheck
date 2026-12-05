@@ -300,11 +300,15 @@ struct ContentView: View {
                     navigation: ui50Nav,
                     dashboardStore: dashboardStore,
                     expertStore: expertStore,
+                    telemetryRecorder: telemetryRecorder,
                     telemetry: ble.liveTelemetry,
                     isLiveTelemetryActive: ble.isLiveTelemetryActive,
                     reading: result?.reading ?? session?.reading ?? ble.reading,
                     result: result,
                     profile: profile,
+                    vehicleName: knownVehicleDisplayName(
+                        for: result?.reading ?? session?.reading ?? ble.reading
+                    ),
                     onOpenResult: { openClassicResultFromVehicleMode() },
                     onOpenInvestigate: { openClassicInvestigateFromVehicleMode() }
                 )
@@ -606,7 +610,31 @@ struct ContentView: View {
                     .stroke(Theme.line, lineWidth: Theme.Control.hairline)
             )
 
+            homeRecentVehiclesSection
+            homeRecentInvestigationsSection
+
             ScootGroupedListCard(sectionTitle: "Schnellzugriffe") {
+                ScootNavRow(
+                    icon: "dot.radiowaves.left.and.right",
+                    title: "Verbinden",
+                    subtitle: "Bluetooth-Scan starten",
+                    action: { primaryAction() }
+                )
+                ScootGroupedRowDivider()
+                ScootNavRow(
+                    icon: "magnifyingglass.circle",
+                    title: "Neue Untersuchung",
+                    subtitle: "Analyse-Hub öffnen",
+                    action: { navigateFromMenu(to: .investigate) }
+                )
+                ScootGroupedRowDivider()
+                ScootNavRow(
+                    icon: "doc.text.magnifyingglass",
+                    title: "Firmware-Labor",
+                    subtitle: "Firmwaredateien forensisch prüfen",
+                    action: { openFirmwareForensicsHub(mode: .fileOnly) }
+                )
+                ScootGroupedRowDivider()
                 ScootNavRow(
                     icon: "folder",
                     title: "Akten",
@@ -615,7 +643,7 @@ struct ContentView: View {
                 )
                 ScootGroupedRowDivider()
                 ScootNavRow(
-                    icon: "dot.radiowaves.left.and.right",
+                    icon: "location.magnifyingglass",
                     title: "Finden",
                     subtitle: "Radar, Karte und Signal-Finder",
                     action: { screen = .find }
@@ -628,6 +656,150 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Theme.Space.sm)
+    }
+
+    /// Real known scooters from local history only — never sample/catalog vehicles.
+    private var homeRecentVehicles: [ProtocolHistoryStore.Entry] {
+        var seen = Set<String>()
+        var out: [ProtocolHistoryStore.Entry] = []
+        for entry in history.entries where ScooterVerification.qualifiesAsKnownScooter(entry) {
+            let key = (entry.serialDisplay?.uppercased()).flatMap { $0.isEmpty ? nil : $0 }
+                ?? entry.blePeripheralId?.uuidString
+                ?? entry.id.uuidString
+            if seen.insert(key).inserted {
+                out.append(entry)
+            }
+            if out.count >= 5 { break }
+        }
+        return out
+    }
+
+    @ViewBuilder
+    private var homeRecentVehiclesSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text("Zuletzt verwendete Fahrzeuge")
+                .font(Theme.sectionTitle)
+                .foregroundStyle(Theme.textPrimary)
+
+            if homeRecentVehicles.isEmpty {
+                ScootEmptyStateCard(
+                    title: "Noch keine Fahrzeuge",
+                    message: "Nach einer erfolgreichen Auslese erscheinen bekannte Scooter hier — ohne Beispieldaten."
+                )
+            } else {
+                VStack(spacing: Theme.Space.listGap) {
+                    ForEach(homeRecentVehicles) { entry in
+                        Button {
+                            openHistoryEntry(entry)
+                        } label: {
+                            HStack(spacing: Theme.Space.md) {
+                                ScooterModelThumbnail(
+                                    assetName: ScooterThumbnailAsset.name(for: entry.profile),
+                                    width: 56,
+                                    height: 50
+                                )
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.profile.shortLabel)
+                                        .font(Theme.cardTitle)
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                    if let name = entry.knownLabel ?? entry.subjectSummary, !name.isEmpty {
+                                        Text(name)
+                                            .font(Theme.secondary)
+                                            .foregroundStyle(Theme.textSecondary)
+                                            .lineLimit(1)
+                                    } else if let serial = entry.serialDisplay, !serial.isEmpty {
+                                        Text(serial)
+                                            .font(Theme.meta.monospaced())
+                                            .foregroundStyle(Theme.textMuted)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                                    .foregroundStyle(Theme.textMuted)
+                            }
+                            .padding(Theme.Space.cardPadding)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var homeRecentInvestigationsSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text("Letzte Untersuchungen")
+                .font(Theme.sectionTitle)
+                .foregroundStyle(Theme.textPrimary)
+
+            let recent = Array(investigationStore.records.prefix(5))
+            if recent.isEmpty {
+                ScootEmptyStateCard(
+                    title: "Noch keine Untersuchungen",
+                    message: "Neue Untersuchungen erscheinen hier aus dem lokalen Untersuchungsarchiv."
+                )
+            } else {
+                ScootGroupedListCard {
+                    ForEach(Array(recent.enumerated()), id: \.element.id) { index, rec in
+                        if index > 0 { ScootGroupedRowDivider() }
+                        ScootNavRow(
+                            icon: "list.clipboard",
+                            title: rec.title,
+                            subtitle: homeInvestigationSubtitle(rec),
+                            action: {
+                                investigationDetailId = rec.id
+                                showInvestigationDetail = true
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private func homeInvestigationSubtitle(_ rec: InvestigationRecord) -> String {
+        let when = rec.updatedAt.formatted(date: .abbreviated, time: .shortened)
+        if let model = rec.readout?.modelLabel, !model.isEmpty {
+            return "\(model) · \(when)"
+        }
+        return "\(rec.kind.label) · \(when)"
+    }
+
+    /// Optional assigned name from KnownScooterAlias / history for the connected vehicle.
+    private func knownVehicleDisplayName(for reading: IntegrityReading) -> String? {
+        let candidates = [
+            reading.serialDisplay,
+            reading.serialVcu,
+            reading.serialBle
+        ].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !candidates.isEmpty else { return nil }
+
+        for entry in history.entries where ScooterVerification.qualifiesAsKnownScooter(entry) {
+            let entryKeys = [
+                entry.serialDisplay,
+                entry.bleAdvertisementName
+            ].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            let matched = candidates.contains { cand in
+                entryKeys.contains { $0.caseInsensitiveCompare(cand) == .orderedSame }
+            }
+            guard matched else { continue }
+            if let label = entry.knownLabel, !label.isEmpty { return label }
+            if let subject = entry.subjectSummary, !subject.isEmpty { return subject }
+        }
+        return nil
     }
 
     private var devicesSearchHeader: some View {
