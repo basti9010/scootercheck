@@ -139,10 +139,10 @@ struct ScooterModelThumbnail: View {
     private var resolvedHeight: CGFloat { height ?? preset.height }
 
     var body: some View {
+        // Kein Innen-Padding: Assets sind bereits mit ~5 % Sicherheitsrand normalisiert.
         Image(assetName)
             .resizable()
             .scaledToFit()
-            .padding(6)
             .frame(width: resolvedWidth, height: resolvedHeight)
             .opacity(isUncertain ? 0.85 : 1)
             .accessibilityHidden(true)

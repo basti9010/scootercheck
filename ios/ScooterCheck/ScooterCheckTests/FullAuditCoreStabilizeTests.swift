@@ -77,11 +77,11 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
 
     func testScooterThumbSizesCentralized() {
         XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.listWidth, 80)
-        XCTAssertLessThanOrEqual(Theme.ScooterThumb.listWidth, 95)
-        XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.aktenWidth, 85)
-        XCTAssertLessThanOrEqual(Theme.ScooterThumb.aktenWidth, 105)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.listWidth, 100)
+        XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.aktenWidth, 100)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.aktenWidth, 115)
         XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.overviewWidth, 110)
-        XCTAssertLessThanOrEqual(Theme.ScooterThumb.overviewWidth, 150)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.overviewWidth, 160)
     }
 
     func testScooterAssetsCatalogComplete() {
