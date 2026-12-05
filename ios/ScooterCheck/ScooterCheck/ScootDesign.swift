@@ -74,17 +74,16 @@ struct AppChromeSheetHeader: View {
     }
 }
 
-/// Runder ☰-Button wie im Mockup — eine Fläche, keine äußere Kontur.
+/// Kompaktes Header-Icon — Touch ≥ 44 pt, ohne großen Kreis-Hintergrund.
 struct MenuGlyphButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
+                .font(.system(size: Theme.Icon.headerAction, weight: .medium))
                 .foregroundStyle(Theme.textPrimary)
-                .frame(width: 44, height: 44)
-                .background(Theme.surfaceSecondary)
-                .clipShape(Circle())
+                .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Menü öffnen")

@@ -91,7 +91,9 @@ struct VehicleChromeHost: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+        }
+        // Eine Safe-Area-Quelle für die Fahrzeug-Tabs (wie GeneralChrome via ContentView).
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VehicleChromeTabBar(
                 selection: Binding(
                     get: { navigation.vehicleTab },

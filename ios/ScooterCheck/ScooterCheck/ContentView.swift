@@ -2182,9 +2182,9 @@ struct ContentView: View {
                         }
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.body.weight(.semibold))
+                            .font(.system(size: Theme.Icon.headerAction, weight: .medium))
                             .foregroundStyle(Theme.accent)
-                            .frame(width: 44, height: 44)
+                            .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Prüfbericht schließen")
