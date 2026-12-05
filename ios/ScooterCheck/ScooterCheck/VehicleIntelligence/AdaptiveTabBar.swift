@@ -120,7 +120,12 @@ struct GeneralChromeTabBar: View {
 
     private func clampSelectionIfNeeded() {
         let allowed = AppFeatureFlags.visibleGeneralTabs
-        guard !allowed.contains(selection), let first = allowed.first else { return }
+        let resolved = selection.resolvedVisible
+        if allowed.contains(resolved) {
+            if selection != resolved { selection = resolved }
+            return
+        }
+        guard let first = allowed.first else { return }
         selection = first
     }
 }

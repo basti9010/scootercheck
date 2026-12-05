@@ -12,11 +12,16 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         XCTAssertTrue(src.contains("Trennen"))
         XCTAssertFalse(src.contains("sideMenuOverlay"))
         XCTAssertFalse(src.contains("Hamburger"))
-        // Active scan maps to Prüfen tab, not Home.
-        XCTAssertTrue(src.contains("showsStartLanding ? .home : .pruefen"))
+        // Diagnoseablauf (Start/Suche/Auslese) bleibt auf Tab Prüfen.
+        XCTAssertTrue(src.contains("case .home, .investigate, .result:"))
+        XCTAssertTrue(src.contains("return .pruefen"))
         // Classic shell uses General tabs (not VehicleChromeTabBar while suppressVehicleHost).
         XCTAssertTrue(src.contains("ui50Nav.suppressVehicleHost"))
         XCTAssertTrue(src.contains("GeneralChromeTabBar("))
+        XCTAssertFalse(src.contains("AnimatedSignalWaves("))
+        XCTAssertFalse(src.contains("RotatingSonarIcon("))
+        XCTAssertTrue(src.contains("homeRecentVehicleEntries"))
+        XCTAssertTrue(src.contains("Alle anzeigen"))
         // Persist failures must announce / block leave.
         XCTAssertTrue(src.contains("persistCurrentSession(announce: true)"))
         XCTAssertTrue(src.contains("guard persistCurrentSession(announce: true) else { return }"))
@@ -71,7 +76,7 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         XCTAssertFalse(AppFeatureFlags.radarMapEnabled)
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["home", "pruefen", "akten", "mehr"]
+            ["pruefen", "akten", "mehr"]
         )
     }
 

@@ -53,11 +53,18 @@ enum AppFeatureFlags {
             || radarMapEnabled
     }
 
-    /// Sichtbare General-Tabs (ohne Finden, wenn Flag aus).
+    /// Sichtbare General-Tabs.
+    /// 5.1: Home ist in Prüfen aufgegangen → drei Tabs: Prüfen | Akten | Mehr.
     static var visibleGeneralTabs: [GeneralTab] {
         GeneralTab.allCases.filter { tab in
-            if tab == .finden { return findenTabVisible }
-            return true
+            switch tab {
+            case .home:
+                return false
+            case .finden:
+                return findenTabVisible
+            case .pruefen, .akten, .mehr:
+                return true
+            }
         }
     }
 }
