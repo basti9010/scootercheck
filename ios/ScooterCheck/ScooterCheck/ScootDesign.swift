@@ -49,7 +49,7 @@ struct AppChromeHeaderBar<Trailing: View>: View {
     }
 }
 
-/// Sheet-Header: Wordmark links, Schließen rechts.
+/// Sheet-Header: Wordmark links, Schließen-Icon rechts (18 pt, ohne Kreis).
 struct AppChromeSheetHeader: View {
     var closeTitle: String = "Schließen"
     var onClose: () -> Void
@@ -58,9 +58,11 @@ struct AppChromeSheetHeader: View {
         HStack(alignment: .center, spacing: Theme.Space.md) {
             Wordmark()
             Spacer(minLength: 0)
-            Button(closeTitle, action: onClose)
-                .font(Theme.buttonSecondary)
-                .foregroundStyle(Theme.accent)
+            ScootNavIconButton(
+                systemName: "xmark",
+                accessibilityLabel: closeTitle,
+                action: onClose
+            )
         }
         .frame(maxWidth: .infinity)
         .frame(height: Theme.Chrome.headerHeight)
@@ -74,20 +76,131 @@ struct AppChromeSheetHeader: View {
     }
 }
 
-/// Runder ☰-Button wie im Mockup — eine Fläche, keine äußere Kontur.
+/// Kompaktes Header-/Toolbar-Icon: 18 pt, Mint, unsichtbare 44×44 Hit-Fläche, kein Kreis/Schatten.
+struct ScootNavIconButton: View {
+    var systemName: String
+    var accessibilityLabel: String
+    var weight: Font.Weight = .medium
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: Theme.Icon.nav, weight: weight))
+                .foregroundStyle(Theme.accent)
+                .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+/// Zentrale Unterseiten-Header: zentrierter 18-pt-Titel, Leading/Trailing unabhängig.
+struct ScootCompactNavHeader<Leading: View, Trailing: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    var subtitleColor: Color = Theme.textSecondary
+    var titleFont: Font = Theme.pageTitle
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: subtitle == nil ? 0 : 2) {
+                Text(title)
+                    .font(titleFont)
+                    .foregroundStyle(Theme.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(Theme.meta)
+                        .foregroundStyle(subtitleColor)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Theme.Control.toolbarIconHit + Theme.Space.sm)
+
+            HStack(spacing: 0) {
+                leading()
+                    .frame(minWidth: Theme.Control.toolbarIconHit, alignment: .leading)
+                Spacer(minLength: 0)
+                trailing()
+                    .frame(minWidth: Theme.Control.toolbarIconHit, alignment: .trailing)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: Theme.Chrome.navHeaderHeight)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Globale UIKit-NavigationBar: kompakter Chevron, 18-pt-Titel, Mint, ohne Schatten.
+enum ScootNavigationChrome {
+    static func applyGlobalAppearance() {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = Theme.UI.bg
+        appearance.shadowColor = .clear
+        appearance.shadowImage = UIImage()
+        let titleFont = UIFont.systemFont(ofSize: 18, weight: .medium)
+        appearance.titleTextAttributes = [
+            .foregroundColor: Theme.UI.text,
+            .font: titleFont
+        ]
+        appearance.largeTitleTextAttributes = appearance.titleTextAttributes
+
+        let chevronConfig = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+        if let chevron = UIImage(systemName: "chevron.left", withConfiguration: chevronConfig)?
+            .withTintColor(Theme.UI.accent, renderingMode: .alwaysOriginal) {
+            appearance.setBackIndicatorImage(chevron, transitionMaskImage: chevron)
+        }
+
+        let backItem = UIBarButtonItemAppearance(style: .plain)
+        backItem.normal.titleTextAttributes = [
+            .foregroundColor: UIColor.clear,
+            .font: UIFont.systemFont(ofSize: 1)
+        ]
+        appearance.backButtonAppearance = backItem
+
+        let nav = UINavigationBar.appearance()
+        nav.tintColor = Theme.UI.accent
+        nav.isTranslucent = false
+        nav.standardAppearance = appearance
+        nav.compactAppearance = appearance
+        nav.scrollEdgeAppearance = appearance
+        nav.compactScrollEdgeAppearance = appearance
+    }
+}
+
+/// Kompaktes Header-Icon — Touch ≥ 44 pt, ohne großen Kreis-Hintergrund.
 struct MenuGlyphButton: View {
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Theme.textPrimary)
-                .frame(width: 44, height: 44)
-                .background(Theme.surfaceSecondary)
-                .clipShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Menü öffnen")
+        ScootNavIconButton(
+            systemName: "line.3.horizontal",
+            accessibilityLabel: "Menü öffnen",
+            action: action
+        )
+    }
+}
+
+extension View {
+    /// Einheitliche Inline-Navigation für gepushte Unterseiten (System-Zurück bleibt für Swipe-Geste).
+    /// Kein `navigationBarBackButtonDisplayMode` — nicht in allen CI-SDKs als SwiftUI-API verfügbar.
+    func scootCompactNavigationBar(_ title: String) -> some View {
+        self
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 
@@ -304,15 +417,18 @@ struct ScootActionChipButton: View {
     }
 }
 
-/// Einheitliche Toolbar-/Sheet-Schließaktion (Text „Schließen“).
+/// Einheitliche Toolbar-/Sheet-Schließaktion — Icon 18 pt, optional Textlabel für Accessibility.
 struct ScootToolbarCloseButton: View {
     var title: String = "Schließen"
+    var systemName: String = "xmark"
     let action: () -> Void
 
     var body: some View {
-        Button(title, action: action)
-            .font(Theme.buttonSecondary)
-            .foregroundStyle(Theme.accent)
+        ScootNavIconButton(
+            systemName: systemName,
+            accessibilityLabel: title,
+            action: action
+        )
     }
 }
 
@@ -374,17 +490,17 @@ struct StartHeroGraphic: View {
         ZStack {
             Circle()
                 .fill(Theme.accent.opacity(0.07))
-                .frame(width: 200, height: 200)
-                .blur(radius: 28)
-            // Vektor-Radar als Hero — kein skaliertes Bitmap im Zentrum.
+                .frame(width: 120, height: 120)
+                .blur(radius: 18)
+            // Kompakter Status — Startseite priorisiert CTA und letzte Fahrzeuge.
             SonarRadarView(
                 isScanning: false,
-                blipCount: 4,
-                size: 196,
+                blipCount: 3,
+                size: 112,
                 style: .hero
             )
         }
-        .frame(height: 210)
+        .frame(height: 120)
         .accessibilityHidden(true)
     }
 }

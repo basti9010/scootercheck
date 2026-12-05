@@ -1,0 +1,559 @@
+{
+  "margin": 0.05,
+  "canvas": 900,
+  "assets": [
+    {
+      "name": "scooter_d_series",
+      "display": "D-Serie",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_d_series.imageset/scooter_d_series.png",
+        "name": "scooter_d_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          81,
+          99,
+          797,
+          776
+        ],
+        "fill_w_pct": 79.6,
+        "fill_h_pct": 75.2,
+        "margin_l_pct": 9.0,
+        "margin_r_pct": 11.4,
+        "margin_t_pct": 11.0,
+        "margin_b_pct": 13.8,
+        "ground_y": 776
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_d_series.imageset/scooter_d_series.png",
+        "name": "scooter_d_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          91,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 84.7,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 10.1,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_e_series",
+      "display": "E-Serie",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_e_series.imageset/scooter_e_series.png",
+        "name": "scooter_e_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          68,
+          74,
+          820,
+          788
+        ],
+        "fill_w_pct": 83.6,
+        "fill_h_pct": 79.3,
+        "margin_l_pct": 7.6,
+        "margin_r_pct": 8.9,
+        "margin_t_pct": 8.2,
+        "margin_b_pct": 12.4,
+        "ground_y": 788
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_e_series.imageset/scooter_e_series.png",
+        "name": "scooter_e_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          88,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 85.0,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 9.8,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_f3pro",
+      "display": "F3 Pro",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_f3pro.imageset/scooter_f3pro.png",
+        "name": "scooter_f3pro",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          84,
+          94,
+          797,
+          769
+        ],
+        "fill_w_pct": 79.2,
+        "fill_h_pct": 75.0,
+        "margin_l_pct": 9.3,
+        "margin_r_pct": 11.4,
+        "margin_t_pct": 10.4,
+        "margin_b_pct": 14.6,
+        "ground_y": 769
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_f3pro.imageset/scooter_f3pro.png",
+        "name": "scooter_f3pro",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          90,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 84.8,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 10.0,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_f_series",
+      "display": "F-Serie",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_f_series.imageset/scooter_f_series.png",
+        "name": "scooter_f_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          98,
+          108,
+          792,
+          765
+        ],
+        "fill_w_pct": 77.1,
+        "fill_h_pct": 73.0,
+        "margin_l_pct": 10.9,
+        "margin_r_pct": 12.0,
+        "margin_t_pct": 12.0,
+        "margin_b_pct": 15.0,
+        "ground_y": 765
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_f_series.imageset/scooter_f_series.png",
+        "name": "scooter_f_series",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          90,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 84.8,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 10.0,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_generic",
+      "display": "Generic",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_generic.imageset/scooter_generic.png",
+        "name": "scooter_generic",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          126,
+          107,
+          743,
+          722
+        ],
+        "fill_w_pct": 68.6,
+        "fill_h_pct": 68.3,
+        "margin_l_pct": 14.0,
+        "margin_r_pct": 17.4,
+        "margin_t_pct": 11.9,
+        "margin_b_pct": 19.8,
+        "ground_y": 722
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_generic.imageset/scooter_generic.png",
+        "name": "scooter_generic",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          50,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 89.2,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 5.6,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_gt3",
+      "display": "GT3",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_gt3.imageset/scooter_gt3.png",
+        "name": "scooter_gt3",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          97,
+          216,
+          789,
+          649
+        ],
+        "fill_w_pct": 76.9,
+        "fill_h_pct": 48.1,
+        "margin_l_pct": 10.8,
+        "margin_r_pct": 12.3,
+        "margin_t_pct": 24.0,
+        "margin_b_pct": 27.9,
+        "ground_y": 649
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_gt3.imageset/scooter_gt3.png",
+        "name": "scooter_gt3",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          302,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 61.2,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 33.6,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_max_g2",
+      "display": "Max G2",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g2.imageset/scooter_max_g2.png",
+        "name": "scooter_max_g2",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          59,
+          70,
+          831,
+          771
+        ],
+        "fill_w_pct": 85.8,
+        "fill_h_pct": 77.9,
+        "margin_l_pct": 6.6,
+        "margin_r_pct": 7.7,
+        "margin_t_pct": 7.8,
+        "margin_b_pct": 14.3,
+        "ground_y": 771
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g2.imageset/scooter_max_g2.png",
+        "name": "scooter_max_g2",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          121,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 81.3,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 13.4,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_max_g3",
+      "display": "Max G3",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g3.imageset/scooter_max_g3.png",
+        "name": "scooter_max_g3",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          190,
+          230,
+          705,
+          640
+        ],
+        "fill_w_pct": 57.2,
+        "fill_h_pct": 45.6,
+        "margin_l_pct": 21.1,
+        "margin_r_pct": 21.7,
+        "margin_t_pct": 25.6,
+        "margin_b_pct": 28.9,
+        "ground_y": 640
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g3.imageset/scooter_max_g3.png",
+        "name": "scooter_max_g3",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          48,
+          212,
+          852,
+          852
+        ],
+        "fill_w_pct": 89.3,
+        "fill_h_pct": 71.1,
+        "margin_l_pct": 5.3,
+        "margin_r_pct": 5.3,
+        "margin_t_pct": 23.6,
+        "margin_b_pct": 5.3,
+        "ground_y": 852
+      }
+    },
+    {
+      "name": "scooter_max_g30",
+      "display": "Max G30",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g30.imageset/scooter_max_g30.png",
+        "name": "scooter_max_g30",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          124,
+          86,
+          755,
+          767
+        ],
+        "fill_w_pct": 70.1,
+        "fill_h_pct": 75.7,
+        "margin_l_pct": 13.8,
+        "margin_r_pct": 16.1,
+        "margin_t_pct": 9.6,
+        "margin_b_pct": 14.8,
+        "ground_y": 767
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_max_g30.imageset/scooter_max_g30.png",
+        "name": "scooter_max_g30",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          76,
+          47,
+          823,
+          853
+        ],
+        "fill_w_pct": 83.0,
+        "fill_h_pct": 89.6,
+        "margin_l_pct": 8.4,
+        "margin_r_pct": 8.6,
+        "margin_t_pct": 5.2,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_xiaomi_classic",
+      "display": "Xiaomi Classic",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_xiaomi_classic.imageset/scooter_xiaomi_classic.png",
+        "name": "scooter_xiaomi_classic",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          92,
+          106,
+          790,
+          763
+        ],
+        "fill_w_pct": 77.6,
+        "fill_h_pct": 73.0,
+        "margin_l_pct": 10.2,
+        "margin_r_pct": 12.2,
+        "margin_t_pct": 11.8,
+        "margin_b_pct": 15.2,
+        "ground_y": 763
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_xiaomi_classic.imageset/scooter_xiaomi_classic.png",
+        "name": "scooter_xiaomi_classic",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          47,
+          94,
+          853,
+          853
+        ],
+        "fill_w_pct": 89.6,
+        "fill_h_pct": 84.3,
+        "margin_l_pct": 5.2,
+        "margin_r_pct": 5.2,
+        "margin_t_pct": 10.4,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_xiaomi_recent",
+      "display": "Xiaomi Recent",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_xiaomi_recent.imageset/scooter_xiaomi_recent.png",
+        "name": "scooter_xiaomi_recent",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          129,
+          91,
+          732,
+          749
+        ],
+        "fill_w_pct": 67.0,
+        "fill_h_pct": 73.1,
+        "margin_l_pct": 14.3,
+        "margin_r_pct": 18.7,
+        "margin_t_pct": 10.1,
+        "margin_b_pct": 16.8,
+        "ground_y": 749
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_xiaomi_recent.imageset/scooter_xiaomi_recent.png",
+        "name": "scooter_xiaomi_recent",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          80,
+          47,
+          819,
+          853
+        ],
+        "fill_w_pct": 82.1,
+        "fill_h_pct": 89.6,
+        "margin_l_pct": 8.9,
+        "margin_r_pct": 9.0,
+        "margin_t_pct": 5.2,
+        "margin_b_pct": 5.2,
+        "ground_y": 853
+      }
+    },
+    {
+      "name": "scooter_zt3pro",
+      "display": "ZT3 Pro",
+      "before": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_zt3pro.imageset/scooter_zt3pro.png",
+        "name": "scooter_zt3pro",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          230,
+          235,
+          657,
+          616
+        ],
+        "fill_w_pct": 47.4,
+        "fill_h_pct": 42.3,
+        "margin_l_pct": 25.6,
+        "margin_r_pct": 27.0,
+        "margin_t_pct": 26.1,
+        "margin_b_pct": 31.6,
+        "ground_y": 616
+      },
+      "after": {
+        "path": "/agent/repos/scootercheck/ios/ScooterCheck/ScooterCheck/Assets.xcassets/scooter_zt3pro.imageset/scooter_zt3pro.png",
+        "name": "scooter_zt3pro",
+        "size": [
+          900,
+          900
+        ],
+        "bbox": [
+          48,
+          134,
+          852,
+          852
+        ],
+        "fill_w_pct": 89.3,
+        "fill_h_pct": 79.8,
+        "margin_l_pct": 5.3,
+        "margin_r_pct": 5.3,
+        "margin_t_pct": 14.9,
+        "margin_b_pct": 5.3,
+        "ground_y": 852
+      }
+    }
+  ],
+  "quality_failures": []
+}

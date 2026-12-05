@@ -36,6 +36,8 @@ struct ContentView: View {
     @State private var historyShelf: ProtocolHistoryShelf = .active
     @State private var historySelecting = false
     @State private var selectedHistoryIds: Set<UUID> = []
+    /// Akten-Detail (5.1) statt direktem Sprung in die Ergebnisansicht.
+    @State private var aktenDetailEntry: ProtocolHistoryStore.Entry?
     @State private var powerCyclePhase: PowerCyclePhase = .idle
     @State private var powerCycleScanA: IntegrityReading? = nil
     @State private var powerCycleDevice: ScannedDevice? = nil
@@ -49,7 +51,6 @@ struct ContentView: View {
     /// Nach Aktivierungs-Scan automatisch Persistenz-Phase (Power-Cycle) anschließen.
     @State private var comparisonChainsPersistenz = false
     @State private var screen: AppScreen = .home
-    @State private var pulse = false
     /// Nach der Auswertung: Kennzeichen/Nutzer erfassen, bevor das Protokoll erscheint.
     @State private var showSubjectPrompt = false
     @State private var pendingUnlockRescanAfterSubject = false
@@ -70,9 +71,6 @@ struct ContentView: View {
     @State private var pendingDevice: ScannedDevice? = nil
     @State private var identifyBusy = false
     @State private var identifyNote: String? = nil
-    /// Kurzer Glow-Boost im Sonar, wenn ein neues BLE-Gerät auftaucht.
-    @State private var sonarDiscoveryFlash = false
-    @State private var lastSonarDeviceCount = 0
     /// Detailansicht für allgemeine BLE-Geräte (kein Scooter-Persistieren).
     @State private var bleDetailDevice: ScannedDevice? = nil
     /// Unbekannte Scooter ohne natives Protokoll → universelle Diagnose (kein Fake-Dump).
@@ -87,6 +85,7 @@ struct ContentView: View {
         case home
         case result
         case overview
+        case fahrzeuge
         case find
         case pedelec
         case investigate
@@ -184,6 +183,10 @@ struct ContentView: View {
         }
         .onChange(of: ble.phase) { phase in
             syncUi50SessionFromBle(phase: phase)
+            // Diagnose-Flow bleibt auf Tab Prüfen (auch ohne screen-Wechsel).
+            if AppFeatureFlags.ui50AdaptiveNavigation, screen == .home, !ui50Nav.isVehicleChrome {
+                ui50Nav.selectGeneral(.pruefen)
+            }
         }
         .onChange(of: ble.liveTelemetry) { snap in
             guard AppFeatureFlags.ui50AdaptiveNavigation else { return }
@@ -203,10 +206,87 @@ struct ContentView: View {
         }
     }
 
-    /// Chrome + modal presentations (split across two computed props for the type-checker).
+    /// Chrome + Share/Banner. Modals liegen in `rootChrome` unter dem Tab-Bar-Inset —
+    /// System-Sheets/FullScreenCover würden die untere Navigation verdecken.
     private var rootChromeWithModals: some View {
-        rootWithPrimarySheets
-            .sheet(item: $bleDetailDevice) { device in
+        rootChrome
+            .onAppear {
+                if screen == .pedelec, !AppFeatureFlags.pedelecAuslesenVisible {
+                    screen = .home
+                }
+            }
+            .shareIntegrityPack(
+                session: session ?? CheckSession(profile: profile),
+                result: result ?? IntegrityAnalyzer.demoResult(.stock, profile: profile),
+                isPresented: $showShare
+            )
+            .overlay(alignment: .top) {
+                if let banner = watchService.lastBanner, screen != .find || findDestination == .hub {
+                    BLERadarBannerView(text: banner)
+                        .padding(.horizontal, Theme.Space.xl)
+                        .padding(.top, Theme.Chrome.headerHeight + 8)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+    }
+
+    private var rootChrome: some View {
+        ZStack(alignment: .bottom) {
+            Theme.bg.ignoresSafeArea()
+            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
+                VehicleChromeHost(
+                    navigation: ui50Nav,
+                    dashboardStore: dashboardStore,
+                    expertStore: expertStore,
+                    telemetry: ble.liveTelemetry,
+                    isLiveTelemetryActive: ble.isLiveTelemetryActive,
+                    reading: result?.reading ?? session?.reading ?? ble.reading,
+                    result: result,
+                    profile: profile,
+                    onOpenResult: { openClassicResultFromVehicleMode() },
+                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() },
+                    onDisconnect: { performIntentionalDisconnect(navigateHome: true) }
+                )
+                .transition(.opacity)
+            } else {
+                rootScreenLayer
+                    .animation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade, value: screen)
+            }
+
+            // Persistente Overlays: bleiben oberhalb des Inhalts, aber unter/mit Tab-Bar-Inset.
+            persistentChromeOverlays
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { appChromeHeader }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ui50BottomChrome }
+    }
+
+    /// Untere Hauptnavigation (Prüfen|Fahrzeuge|Akten|Mehr) — immer sichtbar, egal welcher Screen/Overlay.
+    @ViewBuilder
+    private var ui50BottomChrome: some View {
+        if AppFeatureFlags.ui50AdaptiveNavigation {
+            VStack(spacing: 0) {
+                if !ui50Nav.isVehicleChrome, screen == .home, !showsStartLanding {
+                    bottomBar
+                }
+                GeneralChromeTabBar(
+                    selection: Binding(
+                        get: { generalTab(for: screen) },
+                        set: { applyGeneralTab($0) }
+                    )
+                )
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Hauptnavigation")
+        } else {
+            bottomBar
+        }
+    }
+
+    @ViewBuilder
+    private var persistentChromeOverlays: some View {
+        if let device = bleDetailDevice {
+            chromeOverlayContainer {
                 BleDeviceDetailSheet(
                     device: device,
                     isKnownScooter: history.entries.contains {
@@ -220,25 +300,24 @@ struct ContentView: View {
                     onDismiss: { bleDetailDevice = nil }
                 )
             }
-            .sheet(item: $pedelecReadout) { target in
-                Group {
-                    if AppFeatureFlags.pedelecAuslesenVisible {
-                        PedelecReadoutView(
-                            device: target.device,
-                            match: target.match,
-                            onDismiss: { pedelecReadout = nil }
-                        )
-                    } else {
-                        Color.clear.onAppear { pedelecReadout = nil }
-                    }
+        }
+
+        if let target = pedelecReadout {
+            chromeOverlayContainer {
+                if AppFeatureFlags.pedelecAuslesenVisible {
+                    PedelecReadoutView(
+                        device: target.device,
+                        match: target.match,
+                        onDismiss: { pedelecReadout = nil }
+                    )
+                } else {
+                    Color.clear.onAppear { pedelecReadout = nil }
                 }
             }
-            .onAppear {
-                if screen == .pedelec, !AppFeatureFlags.pedelecAuslesenVisible {
-                    screen = .home
-                }
-            }
-            .sheet(item: $universalDiagnosisDevice) { device in
+        }
+
+        if let device = universalDiagnosisDevice {
+            chromeOverlayContainer {
                 UniversalDiagnosisView(
                     device: device,
                     onNativeDump: {
@@ -264,109 +343,69 @@ struct ContentView: View {
                         : nil
                 )
             }
-            .shareIntegrityPack(
-                session: session ?? CheckSession(profile: profile),
-                result: result ?? IntegrityAnalyzer.demoResult(.stock, profile: profile),
-                isPresented: $showShare
-            )
-            .overlay(alignment: .top) {
-                if let banner = watchService.lastBanner, screen != .find || findDestination == .hub {
-                    BLERadarBannerView(text: banner)
-                        .padding(.horizontal, Theme.Space.xl)
-                        .padding(.top, Theme.Chrome.headerHeight + 8)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-    }
+        }
 
-    private var rootWithPrimarySheets: some View {
-        rootChrome
-            .sheet(isPresented: $showSubjectPrompt) { subjectPromptSheet }
-            .sheet(isPresented: $showProfileConfirm, onDismiss: {
-                if !busy { pendingDevice = nil }
-            }) {
+        if showSubjectPrompt {
+            chromeOverlayContainer { subjectPromptSheet }
+        }
+
+        if showProfileConfirm {
+            chromeOverlayContainer {
                 profileConfirmSheet
-            }
-            .sheet(isPresented: $showFAQ) { FAQView() }
-            .sheet(isPresented: $showSettings) { settingsSheetContent }
-            .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
-            .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
-            .fullScreenCover(isPresented: $showInvestigationDetail) { investigationDetailCover }
-    }
-
-    private var rootChrome: some View {
-        ZStack(alignment: .bottom) {
-            Theme.bg.ignoresSafeArea()
-            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
-                VehicleChromeHost(
-                    navigation: ui50Nav,
-                    dashboardStore: dashboardStore,
-                    expertStore: expertStore,
-                    telemetry: ble.liveTelemetry,
-                    isLiveTelemetryActive: ble.isLiveTelemetryActive,
-                    reading: result?.reading ?? session?.reading ?? ble.reading,
-                    result: result,
-                    profile: profile,
-                    onOpenResult: { openClassicResultFromVehicleMode() },
-                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() }
-                )
-                .transition(.opacity)
-            } else {
-                rootScreenLayer
-                    .animation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade, value: screen)
-                if showsStartLanding {
-                    AnimatedSignalWaves()
-                        .frame(height: 110)
-                        .mask(
-                            LinearGradient(
-                                colors: [.clear, .white, .white],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .allowsHitTesting(false)
-                        .padding(.bottom, 8)
-                }
+                    .onDisappear {
+                        if !busy, !showProfileConfirm { pendingDevice = nil }
+                    }
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { appChromeHeader }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ui50BottomChrome }
-    }
 
-    @ViewBuilder
-    private var ui50BottomChrome: some View {
-        if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
-            // VehicleChromeHost owns its own tab bar.
-            EmptyView()
-        } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
-            // Classic Untersuchung/Ergebnis pinned — keep vehicle tabs to return to Live without disconnect.
-            VehicleChromeTabBar(
-                selection: Binding(
-                    get: { ui50Nav.vehicleTab },
-                    set: { tab in
-                        ui50Nav.resumeVehicleHost(tab: tab)
+        if showFAQ {
+            chromeOverlayContainer {
+                FAQView(onClose: { showFAQ = false })
+            }
+        }
+
+        if showSettings {
+            chromeOverlayContainer {
+                SettingsView(onClose: { showSettings = false })
+                    .environmentObject(auth)
+            }
+        }
+
+        if showFirmwareForensicsHub {
+            chromeOverlayContainer { firmwareForensicsHubSheet }
+        }
+
+        if showReuseReadoutPrompt {
+            chromeOverlayContainer { reuseReadoutPromptSheet }
+        }
+
+        if showInvestigationDetail {
+            chromeOverlayContainer { investigationDetailCover }
+        }
+
+        if let entry = aktenDetailEntry {
+            chromeOverlayContainer {
+                AktenDetailView(
+                    entry: entry,
+                    onDismiss: { aktenDetailEntry = nil },
+                    onOpenClassicResult: { selected in
+                        aktenDetailEntry = nil
+                        openClassicResultFromHistory(selected)
                     }
-                )
-            )
-        } else if AppFeatureFlags.ui50AdaptiveNavigation {
-            VStack(spacing: 0) {
-                if !ui50Nav.isVehicleChrome {
-                    // Keep legacy primary actions on Home scan surfaces.
-                    if screen == .home, !showsStartLanding {
-                        bottomBar
-                    }
-                }
-                GeneralChromeTabBar(
-                    selection: Binding(
-                        get: { generalTab(for: screen) },
-                        set: { applyGeneralTab($0) }
-                    )
                 )
             }
-        } else {
-            bottomBar
         }
+    }
+
+    /// Volle Fläche über dem Inhalt; Safe-Area-Inset der Tab-Bar bleibt erhalten.
+    private func chromeOverlayContainer<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.bg.ignoresSafeArea())
+            .transition(.opacity)
+            .zIndex(20)
     }
 
     @ViewBuilder
@@ -418,6 +457,9 @@ struct ContentView: View {
                 onOpen: { openHistoryEntry($0) }
             )
             .transition(.opacity)
+        } else if screen == .fahrzeuge {
+            FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
+                .transition(.opacity)
         } else if screen == .result {
             resultNavigationStack
                 .transition(.opacity)
@@ -454,7 +496,7 @@ struct ContentView: View {
                     errorBanner(err)
                 }
                 switch screen {
-                case .overview, .find, .pedelec, .investigate, .result:
+                case .overview, .fahrzeuge, .find, .pedelec, .investigate, .result, .mehr:
                     EmptyView()
                 case .home:
                     if isBusyPhase {
@@ -476,12 +518,6 @@ struct ContentView: View {
             .padding(.top, 8)
             .padding(.bottom, scrollBottomPadding)
         }
-    }
-
-    @ViewBuilder
-    private var settingsSheetContent: some View {
-        SettingsView()
-            .environmentObject(auth)
     }
 
     private var firmwareForensicsHubSheet: some View {
@@ -588,60 +624,69 @@ struct ContentView: View {
         }
     }
 
-    /// Startscreen: Wordmark (Overlay), Bluetooth-Status, Verbinden, letzte Fahrzeuge/Untersuchungen.
+    /// Diagnose-Startseite (Tab Prüfen): Wordmark im Chrome, dezenter BLE-Status,
+    /// zentrale Diagnostik-Karte (statische Transfer-Grafik), letzte Fahrzeuge.
     private var startLanding: some View {
-        VStack(spacing: 22) {
-            StartHeroGraphic()
-                .padding(.top, 12)
+        VStack(spacing: Theme.Space.section) {
+            HStack(spacing: Theme.Space.sm) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.system(size: Theme.Icon.compact, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                Text(homeBluetoothStatusText)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, Theme.Space.xs)
 
-            VStack(spacing: 14) {
-                VStack(spacing: 6) {
-                    Text("Kein Scooter verbunden")
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(homeBluetoothStatusText)
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
+            VStack(spacing: Theme.Space.md) {
+                ScooterDataTransferView(
+                    ecuProgress: nil,
+                    vehicleProgress: nil,
+                    batteryProgress: nil,
+                    isTransferring: false,
+                    statusText: "",
+                    height: 168
+                )
+
+                Text("Fahrzeugdiagnostik")
+                    .font(Theme.sectionTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text("Scooter per Bluetooth verbinden und technisch auslesen.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 ScootPrimaryButton(
                     title: "Fahrzeug verbinden",
-                    systemImage: "antenna.radiowaves.left.and.right",
+                    systemImage: "link",
                     enabled: primaryEnabled,
                     busy: busy
                 ) {
                     primaryAction()
                 }
             }
-            .scootCard()
+            .padding(Theme.Space.cardPadding)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
 
-            if !homeRecentVehicles.isEmpty {
-                homeRecentSection(
-                    title: "Letzte Fahrzeuge",
-                    rows: homeRecentVehicles
-                ) { entry in
-                    navigateFromMenu(to: .overview)
-                    // Öffnet Akten; Nutzer wählt den Eintrag in der Liste.
-                    _ = entry
-                }
-            }
-
-            if !homeRecentInvestigations.isEmpty {
-                homeRecentSection(
-                    title: "Letzte Untersuchungen",
-                    rows: homeRecentInvestigations.map { ($0.id, $0.title, $0.resumeSubtitle) }
-                ) { id in
-                    investigationDetailId = id
-                    showInvestigationDetail = true
-                }
+            if !homeRecentVehicleEntries.isEmpty {
+                homeRecentVehiclesSection
             }
 
             AppCopyrightFooter()
-                .padding(.top, 4)
+                .padding(.top, Theme.Space.xs)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
+        .padding(.bottom, Theme.Space.sm)
     }
 
     private var homeBluetoothStatusText: String {
@@ -653,22 +698,26 @@ struct ContentView: View {
         }
     }
 
-    private var homeRecentVehicles: [(id: String, title: String, subtitle: String)] {
-        history.entries
-            .filter { ScooterVerification.qualifiesAsKnownScooter($0) }
-            .prefix(4)
-            .map { entry in
-                let title = entry.scanListAlias
-                    ?? entry.knownLabel
-                    ?? entry.subjectSummary
-                    ?? "Bekanntes Fahrzeug"
-                let subtitle = Self.homeDateFormatter.string(from: entry.createdAt)
-                return (entry.id.uuidString, title, subtitle)
+    /// Max. 3 zuletzt geprüfte Fahrzeuge, dedupliziert nach SN / BLE-ID (nicht Personenname).
+    private var homeRecentVehicleEntries: [ProtocolHistoryStore.Entry] {
+        var seen = Set<String>()
+        var out: [ProtocolHistoryStore.Entry] = []
+        for entry in history.entries where !entry.isArchived {
+            guard ScooterVerification.qualifiesAsKnownScooter(entry) else { continue }
+            let key: String
+            if let sn = entry.serialDisplay?.uppercased().filter({ $0.isLetter || $0.isNumber }),
+               sn.count >= 8 {
+                key = "sn:\(sn)"
+            } else if let pid = entry.blePeripheralId {
+                key = "ble:\(pid.uuidString)"
+            } else {
+                continue
             }
-    }
-
-    private var homeRecentInvestigations: [InvestigationRecord] {
-        Array(investigationStore.records.prefix(4))
+            guard seen.insert(key).inserted else { continue }
+            out.append(entry)
+            if out.count >= 3 { break }
+        }
+        return out
     }
 
     private static let homeDateFormatter: DateFormatter = {
@@ -679,36 +728,67 @@ struct ContentView: View {
         return f
     }()
 
-    private func homeRecentSection(
-        title: String,
-        rows: [(id: String, title: String, subtitle: String)],
-        action: @escaping (String) -> Void
-    ) -> some View {
+    private var homeRecentVehiclesSection: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text(title)
-                .font(Theme.sectionTitle)
-                .foregroundStyle(Theme.textPrimary)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Letzte Fahrzeuge")
+                    .font(Theme.sectionTitle)
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 0)
+                Button("Alle anzeigen") {
+                    navigateFromMenu(to: .fahrzeuge)
+                }
+                .font(Theme.buttonSecondary)
+                .foregroundStyle(Theme.accent)
+            }
+
             VStack(spacing: Theme.Space.listGap) {
-                ForEach(rows, id: \.id) { row in
+                ForEach(homeRecentVehicleEntries) { entry in
                     Button {
-                        action(row.id)
+                        openHistoryEntry(entry)
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(row.title)
-                                .font(Theme.cardTitle)
-                                .foregroundStyle(Theme.textPrimary)
-                                .lineLimit(1)
-                            Text(row.subtitle)
-                                .font(Theme.meta)
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineLimit(2)
+                        HStack(alignment: .center, spacing: Theme.Space.md) {
+                            VehicleHeroThumbnail(
+                                vehicle: DocumentedVehicle.fromSingleEntry(entry),
+                                entries: [entry],
+                                preset: .akten
+                            )
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(entry.profile.family.title)
+                                    .font(Theme.cardTitle)
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                Text(Self.homeDateFormatter.string(from: entry.createdAt))
+                                    .font(Theme.meta)
+                                    .foregroundStyle(Theme.textSecondary)
+                                if let verdict = entry.verdict {
+                                    Text(verdict.label)
+                                        .font(Theme.meta.weight(.semibold))
+                                        .foregroundStyle(Theme.verdict(verdict))
+                                }
+                                if let meta = entry.knownLabel ?? entry.subjectSummary, !meta.isEmpty {
+                                    Text(meta)
+                                        .font(Theme.meta)
+                                        .foregroundStyle(Theme.textMuted)
+                                        .lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                                .foregroundStyle(Theme.textMuted)
                         }
                         .padding(Theme.Space.cardPadding)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.card)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+                        )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("\(entry.profile.family.title), \(Self.homeDateFormatter.string(from: entry.createdAt))")
                 }
             }
         }
@@ -721,14 +801,10 @@ struct ContentView: View {
                 PageTitle(text: "E-Scooter auslesen")
                 Spacer(minLength: Theme.Space.sm)
                 if ble.phase == .scanning {
-                    HStack(spacing: Theme.Space.sm) {
-                        Text("Suche aktiv")
-                            .font(Theme.buttonSecondary)
-                            .foregroundStyle(Theme.accent)
-                        RotatingSonarIcon(size: 20, isScanning: true)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Suche aktiv")
+                    Text("Suche aktiv")
+                        .font(Theme.buttonSecondary)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel("Suche aktiv")
                 }
             }
 
@@ -753,49 +829,18 @@ struct ContentView: View {
         }
     }
 
-    /// Zentrales Radar: dreht nur während des BLE-Scans.
+    /// Kompakter Bluetooth-Indikator während der Gerätesuche (kein Sonar, keine Transfer-Animation).
     private var devicesSonarStage: some View {
         let scanning = ble.phase == .scanning
         let count = ble.visibleDevices.count
-        return VStack(spacing: 12) {
-            PulsingSearchGraphic(
-                isScanning: scanning,
-                deviceCount: max(count, scanning ? 4 : 0),
-                discoveryFlash: sonarDiscoveryFlash,
-                // UX 3.0: bei Treffern Grafik weiter zurücknehmen → Liste dominant
-                size: count == 0 ? 220 : 132
-            )
-            if scanning {
-                Text(count == 0
-                     ? "ScooterCheck sucht aktiv nach Geräten"
-                     : (count == 1
-                        ? "1 Gerät in Reichweite"
-                        : "\(count) Geräte in Reichweite"))
-                    .font(Theme.body)
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .onChange(of: ble.visibleDevices.count) { newCount in
-            guard ble.phase == .scanning, newCount > lastSonarDeviceCount else {
-                lastSonarDeviceCount = newCount
-                return
-            }
-            lastSonarDeviceCount = newCount
-            sonarDiscoveryFlash = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                sonarDiscoveryFlash = false
-            }
-        }
-        .onChange(of: ble.phase) { phase in
-            if phase != .scanning {
-                sonarDiscoveryFlash = false
-            } else {
-                lastSonarDeviceCount = ble.visibleDevices.count
-            }
-        }
+        return CompactBluetoothSearchIndicator(
+            isScanning: scanning,
+            deviceCount: count,
+            statusHint: scanning
+                ? (count == 0 ? "Suche nach Geräten…" : nil)
+                : nil
+        )
+        .padding(.vertical, Theme.Space.xs)
     }
 
     private var searchEmptyCopy: some View {
@@ -822,23 +867,37 @@ struct ContentView: View {
         .padding(.top, Theme.Space.xs)
     }
 
+    /// Transfer-Animation nur bei echter Fahrzeugauslese (`dumpProgressTotal` gesetzt).
+    private var isVehicleDumpTransfer: Bool {
+        ble.phase == .dumping && ble.dumpProgressTotal != nil
+    }
+
     private var connectingCard: some View {
-        VStack(spacing: 18) {
-            SonarRadarView(
-                isScanning: false,
-                blipCount: 3,
-                size: 148,
-                style: .search,
-                discoveryFlash: pulse
-            )
-            .onAppear {
-                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-                    pulse = true
-                }
+        let bars = ScooterTransferProgressMapper.bars(
+            phase: ble.phase,
+            dumpCurrent: ble.dumpProgressCurrent,
+            dumpTotal: ble.dumpProgressTotal
+        )
+        return VStack(spacing: 14) {
+            if isVehicleDumpTransfer {
+                ScooterDataTransferView(
+                    ecuProgress: bars.ecu,
+                    vehicleProgress: bars.vehicle,
+                    batteryProgress: bars.battery,
+                    isTransferring: true,
+                    statusText: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage,
+                    height: 196
+                )
+            } else {
+                CompactBluetoothSearchIndicator(
+                    isScanning: false,
+                    deviceCount: 0,
+                    statusHint: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+                )
+                Text(connectTitle)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
             }
-            Text(connectTitle)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
             if ble.phase == .waitingButton {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "power").font(.title3)
@@ -850,9 +909,6 @@ struct ContentView: View {
                 .background(Theme.warn)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            Text(ble.statusMessage)
-                .font(.footnote)
-                .foregroundStyle(Theme.muted)
             if ble.detectedStack != .unknown {
                 Text("Stack: \(ble.detectedStack.label)")
                     .font(.caption.weight(.semibold))
@@ -860,7 +916,7 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
+        .padding(.vertical, 16)
     }
 
     private var connectTitle: String {
@@ -1025,17 +1081,15 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("Zuordnung")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Zuordnung")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    ScootNavIconButton(
+                        systemName: "chevron.left",
+                        accessibilityLabel: "Zurück zur Prüfungsübersicht"
+                    ) {
                         abortSubjectPromptToOverview()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.body.weight(.semibold))
                     }
-                    .accessibilityLabel("Zurück zur Prüfungsübersicht")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Weiter zum Protokoll") { finishSubjectPrompt() }
@@ -1361,7 +1415,8 @@ struct ContentView: View {
     private var bottomBar: some View {
         Group {
             // find/pedelec/investigate: kein Bottom-Chrome — sonst leerer Material-Streifen (grauer Fleck)
-            if showsStartLanding || screen == .find || screen == .pedelec || screen == .investigate {
+            if showsStartLanding || screen == .find || screen == .pedelec || screen == .investigate
+                || screen == .fahrzeuge {
                 EmptyView()
             } else if screen == .result, result != nil {
                 resultActionPanel
@@ -1480,16 +1535,12 @@ struct ContentView: View {
                         .disabled(busy)
                     } label: {
                         Image(systemName: "ellipsis.circle")
-                            .font(.system(size: Theme.Icon.function, weight: .medium))
+                            .font(.system(size: Theme.Icon.nav, weight: .medium))
                             .foregroundStyle(Theme.accent)
-                            .frame(width: Theme.Control.buttonMinHeight, height: Theme.Control.buttonMinHeight)
-                            .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
-                            )
+                            .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Weitere Aktionen")
                     .disabled(busy && isComparisonFlowActive)
                 }
@@ -1515,7 +1566,7 @@ struct ContentView: View {
 
     private var primaryEnabled: Bool {
         switch screen {
-        case .overview, .find, .pedelec, .investigate: return true
+        case .overview, .fahrzeuge, .find, .pedelec, .investigate, .mehr: return true
         case .result: return result != nil
         case .home:
             if isBusyPhase || busy { return ble.phase == .scanning }
@@ -1536,7 +1587,7 @@ struct ContentView: View {
             startNewCheck()
         case .result:
             persistCurrentSession()
-        case .find, .pedelec, .investigate:
+        case .fahrzeuge, .find, .pedelec, .investigate, .mehr:
             break
         case .home:
             if ble.phase == .scanning {
@@ -1660,11 +1711,12 @@ struct ContentView: View {
 
     private func prepareProfileConfirm(for device: ScannedDevice) {
         let name = device.cryptoName.isEmpty ? device.name : device.cryptoName
-        // Nur erkanntes Modell übernehmen — kein stiller Fallback auf das letzte Profil (oft Max G3).
+        // MODEL-01: Nur erkanntes Modell übernehmen — kein stiller Carry-over vom letzten Scan.
         if let suggested = device.suggestedProfile
             ?? ScooterProfile.suggested(fromBluetoothName: name) {
             profile = suggested
         }
+        // Ohne Hint: Picker bleibt editierbar; Sheet-Text fordert manuelle Prüfung (kein Auto-Flip).
         pendingDevice = device
         identifyNote = nil
         identifyBusy = false
@@ -1756,8 +1808,7 @@ struct ContentView: View {
                     Text("Identifizieren verbindet kurz und löst Piep/Blinken aus (falls das Modell das unterstützt). Die Verbindung bleibt für „Auslesen starten“.")
                 }
             }
-            .navigationTitle("Profil bestätigen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Profil bestätigen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") {
@@ -2172,38 +2223,71 @@ struct ContentView: View {
 
     // MARK: - App chrome (kein Side-Drawer)
 
-    /// Zentraler Header: Wordmark links; auf Ergebnis optional Schließen rechts.
+    /// Zentraler Header: Wordmark links; Ergebnis schließen / Trennen rechts.
     private var appChromeHeader: some View {
         AppChromeHeaderBar {
-            if screen == .result {
-                Button {
-                    persistCurrentSession()
-                    goToOverview()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+            HStack(spacing: Theme.Space.sm) {
+                if ble.isConnectedToScooter, !ui50Nav.presentsVehicleHost {
+                    Button {
+                        performIntentionalDisconnect(navigateHome: true)
+                    } label: {
+                        Text("Trennen")
+                            .font(Theme.buttonSecondary)
+                            .foregroundStyle(Theme.danger)
+                            .padding(.horizontal, 8)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Verbindung trennen")
                 }
-                .accessibilityLabel("Prüfbericht schließen")
+                if screen == .result {
+                    ScootNavIconButton(
+                        systemName: "xmark",
+                        accessibilityLabel: "Prüfbericht schließen"
+                    ) {
+                        // P0 DATA-01: nur bei erfolgreichem Speichern verlassen.
+                        if persistCurrentSession(announce: true) {
+                            goToOverview()
+                        }
+                    }
+                }
             }
         }
     }
 
     private func generalTab(for screen: AppScreen) -> GeneralTab {
         switch screen {
-        case .home: return .home
-        case .find: return .finden
-        case .investigate, .result: return .pruefen
+        case .home, .investigate, .result:
+            // Gesamter Diagnoseablauf (Start → Suche → Auslese → Ergebnis) = Tab Prüfen.
+            return .pruefen
+        case .find: return AppFeatureFlags.findenTabVisible ? .finden : .pruefen
         case .overview: return .akten
+        case .fahrzeuge: return .fahrzeuge
         case .mehr, .pedelec: return .mehr
         }
     }
 
+    /// Overlays schließen, wenn die untere Hauptnavigation gewechselt wird.
+    private func dismissPersistentChromeOverlays() {
+        bleDetailDevice = nil
+        pedelecReadout = nil
+        universalDiagnosisDevice = nil
+        showSubjectPrompt = false
+        showProfileConfirm = false
+        showFAQ = false
+        showSettings = false
+        showFirmwareForensicsHub = false
+        showReuseReadoutPrompt = false
+        showInvestigationDetail = false
+        investigationDetailId = nil
+        aktenDetailEntry = nil
+    }
+
     private func applyGeneralTab(_ tab: GeneralTab) {
+        dismissPersistentChromeOverlays()
         let effective: GeneralTab = {
-            if tab == .finden, !AppFeatureFlags.findenTabVisible { return .home }
+            if tab == .home { return .pruefen }
+            if tab == .finden, !AppFeatureFlags.findenTabVisible { return .pruefen }
             return tab
         }()
         ui50Nav.selectGeneral(effective)
@@ -2217,7 +2301,13 @@ struct ContentView: View {
             }
             navigateFromMenu(to: .find)
         case .pruefen:
-            navigateFromMenu(to: .investigate)
+            // Prüfen = Diagnose-Start / laufende Auslese (kein separater Hub-Umweg).
+            if screen == .home {
+                return
+            }
+            navigateFromMenu(to: .home)
+        case .fahrzeuge:
+            navigateFromMenu(to: .fahrzeuge)
         case .akten:
             navigateFromMenu(to: .overview)
         case .mehr:
@@ -2317,30 +2407,37 @@ struct ContentView: View {
 
     private func navigateFromMenu(to target: AppScreen) {
         let apply = {
+            // P0 DATA-01: Ergebnis nur verlassen, wenn Persistenz gelingt.
+            if screen == .result, target != .result {
+                guard persistCurrentSession(announce: true) else { return }
+            }
             switch target {
             case .investigate:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
                 screen = .investigate
             case .home:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     // Home while connected → resume Live host (session stays).
                     ui50Nav.resumeVehicleHost(tab: .live)
                     return
                 }
+                // NAV-P1-HOME: Home = Idle-Landing — kein Auto-Scan (Scan über CTA / Prüfen).
                 screen = .home
-                if ble.phase != .scanning, !isBusyPhase {
-                    ble.startScan()
+                if ble.phase == .scanning {
+                    ble.stopScan()
                 }
             case .overview:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
                 goToOverview()
+            case .fahrzeuge:
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
+                screen = .fahrzeuge
             case .result:
                 guard result != nil else { return }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
@@ -2348,7 +2445,6 @@ struct ContentView: View {
                 }
                 screen = .result
             case .mehr:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
@@ -2358,7 +2454,6 @@ struct ContentView: View {
                     screen = .home
                     return
                 }
-                if screen == .result { persistCurrentSession() }
                 // Finder nutzt Scan-only — aktive Diagnoseverbindung trennen.
                 if ble.isConnectedToScooter {
                     ui50IntentionalDisconnect = true
@@ -2379,7 +2474,6 @@ struct ContentView: View {
                     screen = .home
                     return
                 }
-                if screen == .result { persistCurrentSession() }
                 if ble.isConnectedToScooter {
                     ui50IntentionalDisconnect = true
                     if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
@@ -2485,14 +2579,21 @@ struct ContentView: View {
         return Array(out.prefix(8))
     }
 
-    /// Restore a stored Prüfbericht into the result shell.
+    /// Öffnet die Akten-Detailansicht (PDF/Rohdaten offline — ohne stilles PDF-Regenerieren).
     private func openHistoryEntry(_ entry: ProtocolHistoryStore.Entry) {
+        // Auch ohne session.json öffnen — fehlende Artefakte werden in der Akte gekennzeichnet.
+        historySelecting = false
+        selectedHistoryIds = []
+        aktenDetailEntry = entry
+    }
+
+    /// Klassische Ergebnisansicht aus der Akten-Übersicht.
+    private func openClassicResultFromHistory(_ entry: ProtocolHistoryStore.Entry) {
         guard let stored = history.loadSession(id: entry.id),
               let storedResult = stored.result else { return }
         profile = stored.profile
         session = stored
         result = storedResult
-        // Historische Session öffnen — kein Autofill-Hinweis einer neuen Auslese.
         assignmentAutofillHint = nil
         conflictingPriorAssignments = []
         saveFeedback = nil

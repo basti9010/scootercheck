@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Asset-Namen für freigestellte Scooter-Vorschaubilder (Asset Catalog).
 ///
-/// Eigene Seitenprofil-Illustrationen je Familie — keine Fremd-App-Assets.
+/// Seitenprofil-Standard (5.1): Vorderseite / Lenker **rechts**, Hinterrad links.
+/// Transparente Hintergründe; dunkle Karten ohne schwarzen Bildcontainer.
 /// Neue Modelle: PNG als `scooter_<slug>.imageset` ablegen und Mapping ergänzen.
 enum ScooterThumbnailAsset {
     static let generic = "scooter_generic"
@@ -85,30 +86,65 @@ enum ScooterThumbnailAsset {
         }
         return generic
     }
+
+    /// Alle katalogisierten Asset-Namen (Inventar / Tests).
+    static var allCatalogNames: [String] {
+        [
+            generic, zt3Pro, maxG2, maxG30, maxG3, gt3,
+            ninebotF, ninebotF3, ninebotE, ninebotD,
+            xiaomiClassic, xiaomiRecent,
+        ]
+    }
 }
 
-/// Dunkles, freigestelltes Scooter-Thumbnail für Karten (kein weißer Bildhintergrund).
+/// Einheitliches Seitenprofil-Thumbnail (Lenker rechts). Kein schwarzer Bildcontainer.
 struct ScooterModelThumbnail: View {
+    enum SizePreset {
+        case list
+        case akten
+        case overview
+        case hero
+        case custom(width: CGFloat, height: CGFloat)
+
+        var width: CGFloat {
+            switch self {
+            case .list: return Theme.ScooterThumb.listWidth
+            case .akten: return Theme.ScooterThumb.aktenWidth
+            case .overview: return Theme.ScooterThumb.overviewWidth
+            case .hero: return Theme.ScooterThumb.heroWidth
+            case .custom(let w, _): return w
+            }
+        }
+
+        var height: CGFloat {
+            switch self {
+            case .list: return Theme.ScooterThumb.listHeight
+            case .akten: return Theme.ScooterThumb.aktenHeight
+            case .overview: return Theme.ScooterThumb.overviewHeight
+            case .hero: return Theme.ScooterThumb.heroHeight
+            case .custom(_, let h): return h
+            }
+        }
+    }
+
     let assetName: String
-    var width: CGFloat = 76
-    var height: CGFloat = 68
-    var cornerRadius: CGFloat = 14
+    var preset: SizePreset = .list
+    var width: CGFloat?
+    var height: CGFloat?
+    var cornerRadius: CGFloat = Theme.Radius.medium
+    /// Unsichere Modellzuordnung — generisches Asset + Kennzeichnung durch Aufrufer.
+    var isUncertain: Bool = false
+
+    private var resolvedWidth: CGFloat { width ?? preset.width }
+    private var resolvedHeight: CGFloat { height ?? preset.height }
 
     var body: some View {
+        // Kein Innen-Padding: Assets sind bereits mit ~5 % Sicherheitsrand normalisiert.
         Image(assetName)
             .resizable()
             .scaledToFit()
-            .padding(8)
-            .frame(width: width, height: height)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Theme.accent.opacity(0.10))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Theme.line.opacity(0.7), lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .frame(width: resolvedWidth, height: resolvedHeight)
+            .opacity(isUncertain ? 0.85 : 1)
             .accessibilityHidden(true)
     }
 }

@@ -675,12 +675,10 @@ struct ScooterFinderView: View {
                 .padding(20)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Hinweise")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Hinweise")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { showInfo = false }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton { showInfo = false }
                 }
             }
             .preferredColorScheme(.dark)

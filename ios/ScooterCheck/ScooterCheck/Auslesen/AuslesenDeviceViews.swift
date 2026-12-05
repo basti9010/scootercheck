@@ -46,15 +46,13 @@ struct ScooterDeviceCard: View {
                 if device.looksLikeScooter || device.modelLabel != nil {
                     ScooterModelThumbnail(
                         assetName: thumbName,
-                        width: 56,
-                        height: 48,
-                        cornerRadius: Theme.Radius.small
+                        preset: .list
                     )
                 } else {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(.body)
                         .foregroundStyle(Theme.textMuted)
-                        .frame(width: 56, height: 48)
+                        .frame(width: Theme.ScooterThumb.listWidth, height: Theme.ScooterThumb.listHeight)
                         .background(
                             RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
                                 .fill(Color.white.opacity(0.06))

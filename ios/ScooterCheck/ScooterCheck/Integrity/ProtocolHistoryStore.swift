@@ -126,7 +126,7 @@ final class ProtocolHistoryStore: ObservableObject {
 
     @Published private(set) var entries: [Entry] = []
 
-    private let fileManager = FileManager.default
+    let fileManager = FileManager.default
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -139,18 +139,12 @@ final class ProtocolHistoryStore: ObservableObject {
         return d
     }()
 
-    private var rootURL: URL {
-        let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.temporaryDirectory
-        return appSupport.appendingPathComponent("ScooterCheck/History", isDirectory: true)
-    }
-
     private var indexURL: URL {
-        rootURL.appendingPathComponent("index.json")
+        historyRootURL.appendingPathComponent("index.json")
     }
 
     private init() {
-        try? fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(at: historyRootURL, withIntermediateDirectories: true)
         reload()
     }
 
@@ -247,6 +241,7 @@ final class ProtocolHistoryStore: ObservableObject {
         }
         entries = next
         try encoder.encode(entries).write(to: indexURL, options: .atomic)
+        applyFileProtection(to: dir)
         return pack
     }
 
@@ -844,10 +839,6 @@ final class ProtocolHistoryStore: ObservableObject {
         return keys.contains { key in
             serialsMatch(needle, key) || key.contains(needle) || needle.contains(key)
         }
-    }
-
-    private func packDirectory(for protocolNumber: String) -> URL {
-        rootURL.appendingPathComponent(protocolNumber, isDirectory: true)
     }
 
     enum HistoryError: LocalizedError {

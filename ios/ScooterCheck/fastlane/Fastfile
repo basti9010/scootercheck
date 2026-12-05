@@ -101,7 +101,45 @@ platform :ios do
       skip_waiting_for_build_processing: true,
       changelog: ENV["TESTFLIGHT_CHANGELOG"] || "ScooterCheck Diagnose-Build"
     )
+
+    # Optional: Auth-API Pflicht-Update auf diesen Build anheben (Owner-Token).
+    publish_client_update_policy!(
+      version: MARKETING_VERSION,
+      build: build_number
+    )
   end
+end
+
+def publish_client_update_policy!(version:, build:)
+  token = ENV["SCOOTERCHECK_UPDATE_ADMIN_TOKEN"].to_s.strip
+  if token.empty?
+    UI.important("SCOOTERCHECK_UPDATE_ADMIN_TOKEN fehlt — latest_build nicht automatisch gesetzt.")
+    return
+  end
+  require "net/http"
+  require "json"
+  uri = URI("https://api.tuningscanner.de/scootercheck/admin/client-update")
+  body = {
+    latest_version: version.to_s,
+    latest_build: build.to_i,
+    minimum_version: version.to_s,
+    minimum_build: build.to_i
+  }
+  http = Net::HTTP.new(uri.host, uri.port)
+  http.use_ssl = true
+  req = Net::HTTP::Put.new(uri)
+  req["Authorization"] = "Bearer #{token}"
+  req["Content-Type"] = "application/json"
+  req["Accept"] = "application/json"
+  req.body = JSON.generate(body)
+  res = http.request(req)
+  if res.is_a?(Net::HTTPSuccess)
+    UI.success("Client-Update-Policy auf Build #{build} gesetzt")
+  else
+    UI.important("Client-Update-Policy Update fehlgeschlagen: HTTP #{res.code} #{res.body}")
+  end
+rescue => e
+  UI.important("Client-Update-Policy Update übersprungen: #{e.message}")
 end
 
 def connect_token!

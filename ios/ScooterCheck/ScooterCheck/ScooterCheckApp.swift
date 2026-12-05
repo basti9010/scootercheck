@@ -29,6 +29,7 @@ final class ScooterCheckAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        ScootNavigationChrome.applyGlobalAppearance()
         UNUserNotificationCenter.current().delegate = self
         return true
     }

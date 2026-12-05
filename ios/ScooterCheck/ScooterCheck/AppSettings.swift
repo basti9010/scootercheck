@@ -16,6 +16,8 @@ final class AppSettings: ObservableObject {
     private static let firmwareServerTokenKey = "app.settings.firmware.analysisServerToken.v1"
     private static let firmwareAdminTokenKey = "app.settings.firmware.analysisAdminToken.v1"
     private static let firmwareAllowLLMKey = "app.settings.firmware.allowLLM.v1"
+    private static let aktenExportFormatKey = "app.settings.akten.exportFormat.v1"
+    private static let reportHeaderTextKey = "app.settings.akten.reportHeader.v1"
 
     @Published var textSize: AppTextSize {
         didSet {
@@ -72,6 +74,16 @@ final class AppSettings: ObservableObject {
     /// Opt-in: schema-gebundene KI auf dem Analyse-Server (Default false).
     @Published var firmwareAnalysisAllowLLM: Bool {
         didSet { UserDefaults.standard.set(firmwareAnalysisAllowLLM, forKey: Self.firmwareAllowLLMKey) }
+    }
+
+    /// Standard-Exportformat für Untersuchungen & Berichte.
+    @Published var aktenDefaultExportFormat: AktenExportFormat {
+        didSet { UserDefaults.standard.set(aktenDefaultExportFormat.rawValue, forKey: Self.aktenExportFormatKey) }
+    }
+
+    /// Optionaler Kopfzeilentext auf Exporten / in der PDF-Ansicht.
+    @Published var reportHeaderText: String {
+        didSet { UserDefaults.standard.set(reportHeaderText, forKey: Self.reportHeaderTextKey) }
     }
 
     var appVersionLabel: String {
@@ -141,7 +153,34 @@ final class AppSettings: ObservableObject {
             firmwareAnalysisAllowLLM = false
         }
 
+        let loadedExport: AktenExportFormat = {
+            if let raw = defaults.string(forKey: Self.aktenExportFormatKey),
+               let fmt = AktenExportFormat(rawValue: raw) {
+                return fmt
+            }
+            return .pdfAndJson
+        }()
+        aktenDefaultExportFormat = loadedExport
+        reportHeaderText = defaults.string(forKey: Self.reportHeaderTextKey) ?? ""
+
         Theme.textScale = loadedTextSize.scale
+    }
+}
+
+/// Export-Voreinstellung für Archiv und Teilen.
+enum AktenExportFormat: String, CaseIterable, Identifiable, Sendable {
+    case pdfAndJson = "pdf+json"
+    case pdfOnly = "pdf"
+    case jsonOnly = "json"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .pdfAndJson: return "PDF + JSON"
+        case .pdfOnly: return "Nur PDF"
+        case .jsonOnly: return "Nur JSON"
+        }
     }
 }
 

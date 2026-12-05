@@ -21,8 +21,7 @@ struct PrivacyView: View {
             if embeddedInNavigation {
                 privacyContent
                     .toolbar(.visible, for: .navigationBar)
-                    .navigationTitle("Datenschutz")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .scootCompactNavigationBar("Datenschutz")
                     .preferredColorScheme(.dark)
             } else {
                 NavigationStack {
