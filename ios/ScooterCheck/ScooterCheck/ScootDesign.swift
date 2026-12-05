@@ -374,17 +374,17 @@ struct StartHeroGraphic: View {
         ZStack {
             Circle()
                 .fill(Theme.accent.opacity(0.07))
-                .frame(width: 200, height: 200)
-                .blur(radius: 28)
-            // Vektor-Radar als Hero — kein skaliertes Bitmap im Zentrum.
+                .frame(width: 120, height: 120)
+                .blur(radius: 18)
+            // Kompakter Status — Startseite priorisiert CTA und letzte Fahrzeuge.
             SonarRadarView(
                 isScanning: false,
-                blipCount: 4,
-                size: 196,
+                blipCount: 3,
+                size: 112,
                 style: .hero
             )
         }
-        .frame(height: 210)
+        .frame(height: 120)
         .accessibilityHidden(true)
     }
 }
