@@ -1,6 +1,6 @@
 # Internal TestFlight upload runbook (verified IPA)
 
-**Status:** ready for Owner Freigabe — **no upload until explicit Owner start**  
+**Status:** PR #159 is on `main` (merge commit `8867d919…`). **Upload still blocked** until workflow Enable + Freigabe + env approval.  
 **Codemagic:** not used  
 **External beta:** forbidden (`distribute_external: false`)
 
@@ -30,18 +30,14 @@ This IPA already passed full `sc_verify_signed_ipa` in Preflight #3. The TestFli
 - Workflow probes ASC `latest_testflight_build_number` for marketing `1.0.0` and fails only on exact string collision.
 - If ASC rejects the dotted build as duplicate/invalid, stop and request a new Signed Preflight with a fresh unused CFBundleVersion (new SHA) — do not weaken checks.
 
-## Preconditions (Owner)
+## Preconditions
 
-1. Workflow **TestFlight** was previously `disabled_manually` to stop legacy push uploads.  
-   **Re-enable** it for manual `workflow_dispatch` only (push triggers are already removed in YAML).  
-   Actions → TestFlight → Enable workflow.
-2. Environment **`testflight-release`** exists with required reviewers (already created).
-3. Explicit Freigabe to run upload (this document is not Freigabe).
+1. Workflow **TestFlight** is `disabled_manually` until Enable (YAML has no push triggers).
+2. Environment **`testflight-release`** with Required Reviewers (Owner).
+3. Explicit Freigabe phrase to Cursor **or** Owner runs dispatch in UI.
+4. Prefer granting Cursor App **`actions: write`** once so Cursor can Enable + dispatch after Freigabe.
 
-## Exact manual steps
-
-1. Open Actions → **TestFlight** → **Run workflow** (branch: `main`).
-2. Inputs:
+## Dispatch inputs (Cursor or Owner UI)
 
 ```text
 release_sha=b79439bc26a8152ad0708db3af4a6cbe96f3e488
@@ -52,10 +48,12 @@ changelog=ScooterCheck internal TestFlight RC b79439b (Preflight #3)
 confirm_upload=UPLOAD
 ```
 
-3. Approve **`testflight-release`** environment review when prompted.
-4. Wait for job **Verify pinned IPA & upload internal TestFlight**.
-5. Confirm logs: `sha256_match=PASS`, `distribute_external=false`, upload success.
-6. App Store Connect → TestFlight → internal build `9.261205.1434` → install on iPhone (Internal Testing / App Store Connect users). **Do not** enable external groups in this release.
+## After dispatch (Owner personal gate + validation)
+
+1. Approve **`testflight-release`** environment review when prompted (Owner only).
+2. Wait for job **Verify pinned IPA & upload internal TestFlight**.
+3. Confirm logs: `sha256_match=PASS`, `distribute_external=false`, upload success.
+4. App Store Connect → TestFlight → internal build `9.261205.1434` → install on iPhone (Internal Testing / App Store Connect users). **Do not** enable external groups in this release.
 
 ## Absolute bans
 
