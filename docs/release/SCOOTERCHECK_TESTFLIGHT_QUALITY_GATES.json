@@ -3,7 +3,7 @@
     "document": "docs/release/SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json",
     "branch": "cursor/testflight-readiness-rc-b100",
     "pr": "https://github.com/basti9010/scootercheck/pull/154",
-    "tipCommitAtWrite": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
+    "tipCommitAtWrite": "459307be16f58199ab1b4a4d07574a0c60955fcc",
     "generatedAt": "2026-12-05T06:32:00Z",
     "timezone": "Europe/Berlin",
     "recommendation": "CONDITIONAL_READY",

@@ -8,7 +8,7 @@
   },
   "repository": "https://github.com/basti9010/scootercheck",
   "branch": "cursor/testflight-readiness-rc-b100",
-  "finalCommitSha": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
+  "finalCommitSha": "9a10f8399b9cb7f3eabed51dc79d9c0ceab9a2f9",
   "baseSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
   "baseBranch": "cursor/design-completion-visual-validation-b100",
   "pr": "https://github.com/basti9010/scootercheck/pull/154",
@@ -98,5 +98,6 @@
   "qualityGatesDocument": "docs/release/SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json",
   "blockersDocument": "docs/release/SCOOTERCHECK_RELEASE_BLOCKERS.md",
   "planDocument": "docs/release/SCOOTERCHECK_TESTFLIGHT_READINESS_PLAN.md",
-  "evaluatedProductTip": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2"
+  "evaluatedProductTip": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2",
+  "tipCommitAtWrite": "459307be16f58199ab1b4a4d07574a0c60955fcc"
 }
