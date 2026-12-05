@@ -15,8 +15,12 @@ struct InvestigationHubView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.section) {
                 VStack(alignment: .leading, spacing: Theme.Space.titleStack) {
-                    PageTitle(text: "E-Scooter-Analyse")
-                    Text("Auslesen, Firmware und kombinierte Untersuchungen an einem Ort.")
+                    PageTitle(text: "Prüfen")
+                    Text(
+                        AppFeatureFlags.firmwareLabVisible
+                            ? "Auslesen, Firmware und kombinierte Untersuchungen an einem Ort."
+                            : "Fahrzeuge auslesen und Untersuchungen dokumentieren."
+                    )
                         .font(Theme.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -35,19 +39,21 @@ struct InvestigationHubView: View {
                             action: onScooterOnly
                         )
 
-                        ScootFunctionCard(
-                            title: "Firmware analysieren",
-                            subtitle: "Firmwaredateien technisch und forensisch untersuchen.",
-                            systemImage: "doc.text.magnifyingglass",
-                            action: onFirmwareOnly
-                        )
+                        if AppFeatureFlags.firmwareLabVisible {
+                            ScootFunctionCard(
+                                title: "Firmware analysieren",
+                                subtitle: "Firmwaredateien technisch und forensisch untersuchen.",
+                                systemImage: "doc.text.magnifyingglass",
+                                action: onFirmwareOnly
+                            )
 
-                        ScootFunctionCard(
-                            title: "Kombinierte Analyse",
-                            subtitle: "Bluetooth-Auslesung und Firmwareanalyse gemeinsam auswerten.",
-                            systemImage: "link",
-                            action: onCombined
-                        )
+                            ScootFunctionCard(
+                                title: "Kombinierte Analyse",
+                                subtitle: "Bluetooth-Auslesung und Firmwareanalyse gemeinsam auswerten.",
+                                systemImage: "link",
+                                action: onCombined
+                            )
+                        }
                     }
                 }
 
