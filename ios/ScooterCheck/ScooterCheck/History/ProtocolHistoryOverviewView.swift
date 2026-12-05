@@ -20,9 +20,58 @@ struct ProtocolHistoryOverviewView: View {
     @State private var pendingDeleteIds: Set<UUID> = []
     @State private var showDeleteConfirm = false
     @State private var toast: String?
+    @State private var searchQuery = ""
+    @State private var verdictFilter: VerdictFilter = .all
+
+    /// UI 5.0 Akten: Suche + Filter über Prüfstatus (belastbare Labels).
+    private enum VerdictFilter: String, CaseIterable, Identifiable {
+        case all
+        case stock
+        case auffaellig
+        case hinweise
+        case eindeutig
+        case none
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .all: return "Alle"
+            case .stock: return "Serie"
+            case .auffaellig: return "Auffällig"
+            case .hinweise: return "Hinweis"
+            case .eindeutig: return "Abweichung"
+            case .none: return "Ohne Status"
+            }
+        }
+
+        func matches(_ verdict: VerdictLevel?) -> Bool {
+            switch self {
+            case .all: return true
+            case .none: return verdict == nil
+            case .stock: return verdict == .stock
+            case .auffaellig: return verdict == .auffaellig
+            case .hinweise: return verdict == .hinweise
+            case .eindeutig: return verdict == .eindeutig
+            }
+        }
+    }
+
+    private var shelfEntries: [ProtocolHistoryStore.Entry] {
+        shelf == .archive ? history.archivedEntries : history.activeEntries
+    }
 
     private var visibleEntries: [ProtocolHistoryStore.Entry] {
-        shelf == .archive ? history.archivedEntries : history.activeEntries
+        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return shelfEntries.filter { entry in
+            guard verdictFilter.matches(entry.verdict) else { return false }
+            guard !q.isEmpty else { return true }
+            return entry.searchableText.contains(q)
+        }
+    }
+
+    private var isFiltering: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || verdictFilter != .all
     }
 
     private var shelfTitle: String {
@@ -95,7 +144,13 @@ struct ProtocolHistoryOverviewView: View {
                 .listRowSeparator(.hidden)
 
             if visibleEntries.isEmpty {
-                emptyState
+                Group {
+                    if isFiltering {
+                        filterEmptyState
+                    } else {
+                        emptyState
+                    }
+                }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                     .listRowSeparator(.hidden)
@@ -175,6 +230,16 @@ struct ProtocolHistoryOverviewView: View {
                 selectedIds = []
                 selecting = false
             }
+            .onChange(of: searchQuery) { _ in
+                selectedIds = selectedIds.intersection(Set(visibleEntries.map(\.id)))
+            }
+            .onChange(of: verdictFilter) { _ in
+                selectedIds = selectedIds.intersection(Set(visibleEntries.map(\.id)))
+            }
+
+            // APPROVED 10-history: Suche + Filter chrome.
+            searchField
+            filterBar
 
             if selecting {
                 HStack {
@@ -209,6 +274,72 @@ struct ProtocolHistoryOverviewView: View {
         .padding(.top, Theme.Space.sm)
     }
 
+    private var searchField: some View {
+        HStack(spacing: Theme.Space.md) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: Theme.Icon.standard, weight: .medium))
+                .foregroundStyle(Theme.textMuted)
+            TextField("Akten durchsuchen …", text: $searchQuery)
+                .font(Theme.fieldValue)
+                .foregroundStyle(Theme.textPrimary)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: Theme.Icon.standard))
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Suche löschen")
+            }
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, 10)
+        .background(Theme.surfaceSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+        )
+        .accessibilityLabel("Akten durchsuchen")
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Menu {
+                Picker("Prüfstatus", selection: $verdictFilter) {
+                    ForEach(VerdictFilter.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .font(.system(size: Theme.Icon.compact, weight: .medium))
+                    Text(verdictFilter == .all ? "Filter" : verdictFilter.title)
+                        .font(Theme.meta.weight(.medium))
+                }
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .background(Theme.surfaceSecondary)
+                .clipShape(Capsule())
+            }
+            .accessibilityLabel("Prüfstatus filtern")
+
+            if isFiltering {
+                Text("\(visibleEntries.count) Treffer")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Image(systemName: shelf == .archive ? "archivebox" : "tray")
@@ -225,6 +356,22 @@ struct ProtocolHistoryOverviewView: View {
             .font(Theme.caption)
             .foregroundStyle(Theme.textMuted)
             .fixedSize(horizontal: false, vertical: true)
+        }
+        .scootCard()
+    }
+
+    private var filterEmptyState: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: Theme.Icon.function, weight: .medium))
+                .foregroundStyle(Theme.textMuted)
+            Text("Keine Treffer")
+                .font(Theme.cardTitle)
+                .foregroundStyle(Theme.textPrimary)
+            Text("Suche oder Filter anpassen — fehlende Akten werden nicht als Treffer erfunden.")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .scootCard()
     }

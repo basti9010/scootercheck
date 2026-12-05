@@ -208,6 +208,24 @@ struct InvestigationRecord: Codable, Equatable, Sendable, Identifiable {
         let readoutState = readout == nil ? "offen" : "abgeschlossen"
         return "Scooter: \(scooter) · Auslesung: \(readoutState) · \(reconciledProgress.nextStepHint)"
     }
+
+    /// Hub-Suche: Titel, Modell, SN, Art — lowercase haystack.
+    var searchableText: String {
+        [
+            title,
+            kind.label,
+            readout?.modelLabel,
+            readout?.manufacturer,
+            readout?.serial,
+            readout?.protocolNumber,
+            readout?.bleAdvertisementName,
+            firmwareRefs.map(\.originalFileName).joined(separator: " ")
+        ]
+        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty }
+        .joined(separator: " ")
+        .lowercased()
+    }
 }
 
 /// Geführter Combined-Ablauf (UI-Zustand).

@@ -110,6 +110,8 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
         let history = try source("History/ProtocolHistoryOverviewView.swift")
         XCTAssertTrue(history.contains("ScootPageHeader("))
         XCTAssertTrue(history.contains("ScooterThumbnailAsset.name(for:"))
+        XCTAssertTrue(history.contains("Akten durchsuchen"))
+        XCTAssertTrue(history.contains("verdictFilter"))
         XCTAssertFalse(history.contains("CheckCoverThumbnail("))
         XCTAssertFalse(history.contains("PageTitle(text:"))
 
@@ -123,7 +125,23 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
 
         let investigation = try source("Investigation/InvestigationHubView.swift")
         XCTAssertTrue(investigation.contains("ScootPageHeader("))
+        XCTAssertTrue(investigation.contains("Untersuchungen durchsuchen"))
+        XCTAssertTrue(investigation.contains("ScooterThumbnailAsset.name("))
         XCTAssertFalse(investigation.contains("PageTitle(text:"))
+
+        // Analyse / forensic result chrome (ScootPageHeader, DQ labels, no unsupported manipulation).
+        let resultViews = try source("Integrity/ResultInvestigationViews.swift")
+        XCTAssertTrue(resultViews.contains("ScootPageHeader("))
+        XCTAssertTrue(resultViews.contains("DataQualityBadge("))
+        XCTAssertTrue(resultViews.contains("fehlende Daten"))
+        XCTAssertTrue(resultViews.contains("kein Manipulationsbeweis"))
+        XCTAssertTrue(resultViews.contains("Theme.verdictBadgeTitle"))
+
+        let resultChrome = try source("Integrity/IntegrityResultChrome.swift")
+        XCTAssertTrue(resultChrome.contains("DataQualityBadge"))
+        XCTAssertTrue(resultChrome.contains("FindingChrome"))
+        XCTAssertTrue(resultChrome.contains("readingLooksMissing"))
+        XCTAssertTrue(resultChrome.contains("Marker-ID:"))
 
         // Firmware-Labor APPROVED chrome honesty (hub + analysis).
         let fwHub = try source("FirmwareForensics/FirmwareForensicsHubView.swift")
