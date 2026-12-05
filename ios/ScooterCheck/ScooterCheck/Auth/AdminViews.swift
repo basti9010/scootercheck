@@ -326,10 +326,14 @@ struct AdminUsersView: View {
     }
 
     private func reload() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             users = try await AuthAPIClient.listUsers(token: token, status: filter)
             errorText = nil
         } catch {
@@ -338,8 +342,12 @@ struct AdminUsersView: View {
     }
 
     private func act(approve: Bool, _ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             if approve {
                 _ = try await AuthAPIClient.approve(userId: user.id, token: token)
             } else {
@@ -352,8 +360,12 @@ struct AdminUsersView: View {
     }
 
     private func disable(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.disable(userId: user.id, token: token)
             await reload()
         } catch {
@@ -362,8 +374,12 @@ struct AdminUsersView: View {
     }
 
     private func enable(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.enable(userId: user.id, token: token)
             await reload()
         } catch {
@@ -372,8 +388,12 @@ struct AdminUsersView: View {
     }
 
     private func deleteUser(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             try await AuthAPIClient.deleteUser(userId: user.id, token: token)
             await reload()
         } catch {
@@ -382,8 +402,12 @@ struct AdminUsersView: View {
     }
 
     private func resetPassword(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             let result = try await AuthAPIClient.resetPassword(userId: user.id, token: token)
             if let temp = result.temporaryPassword {
                 resetAlert = "Temp-Passwort für \(user.email):\n\(temp)\n(nur einmal anzeigen — dem Nutzer mitteilen)"
@@ -398,8 +422,12 @@ struct AdminUsersView: View {
     }
 
     private func promoteAdmin(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.makeAdmin(userId: user.id, token: token)
             await reload()
         } catch {
@@ -477,10 +505,14 @@ struct AdminDomainsView: View {
     }
 
     private func reload() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             domains = try await AuthAPIClient.listDomains(token: token)
             errorText = nil
         } catch {
@@ -489,11 +521,15 @@ struct AdminDomainsView: View {
     }
 
     private func addDomain() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         let value = newDomain.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.addDomain(value, token: token)
             newDomain = ""
             await reload()
@@ -503,8 +539,12 @@ struct AdminDomainsView: View {
     }
 
     private func removeDomain(_ domain: String) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             try await AuthAPIClient.removeDomain(domain, token: token)
             await reload()
         } catch {
