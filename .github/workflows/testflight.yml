@@ -72,7 +72,8 @@ on:
       - cursor/testflight-rc-quality-b100
       # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
       - cursor/release-stabilize-tf-b100
-      # 5.1 TF 851/864 uploaded; re-add only after explicit Freigabe.
+      # Owner Freigabe 2026-12-05 — 5.1 Home/Akten/Fahrzeuge TF RC (#171)
+      - cursor/full-audit-core-stabilize-b100
     paths:
       - "ios/ScooterCheck/**"
       - ".github/workflows/testflight.yml"
@@ -99,7 +100,7 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck 5.1 Internal RC (#171): ScooterDataTransferView (freigegebene Auslese-Animation), kompakter BLE-Suchindikator, Core Stabilization — Nav Home|Prüfen|Akten|Mehr, Admin unter Mehr, Finden/FW-Lab aus. Kein App-Store-Release.' }}"
+      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck 5.1 Internal RC (#171): Nav Prüfen|Fahrzeuge|Akten|Mehr — Home→Prüfen unify, kompakter Nav-Header, integriertes Akten-Archiv (Übersicht/Prüfbericht/Rohdaten), Fahrzeugdatenbank mit Universalsuche + Fotopriorität, ScooterDataTransferView. Kein App-Store-Release.' }}"
 
     steps:
       - name: Checkout
