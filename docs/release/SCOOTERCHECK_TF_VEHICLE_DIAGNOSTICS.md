@@ -72,7 +72,7 @@ FAQ „Fahrzeuge → Unterstützte Fahrzeugtypen“ lists **only** `ScooterFamil
 | Fahrzeuge list = real catalog only | `FAQCatalog.fahrzeuge` driven by `ScooterFamily.groupedByManufacturer` | **ALIGNED** |
 | Read-only; no flash/tune/region write; Identify beep exception | `BleWriteGate` / write-disable regressions | **ALIGNED** |
 | Max G3 / F3 / GT3 Enc2 + G3/x3 map | `usesG3RegisterMap` | **ALIGNED** |
-| ZT3 grouped with „Registerkarte ähnlich G30/Legacy“ (`auslesen` / `tiefe`) | Code: ZT3 **`usesG3RegisterMap`** + Nordic Gen2; `supportNote` correctly says G3/x3 | **MISALIGNED** (stale FAQ bullet) |
+| ZT3 grouped with „Registerkarte ähnlich G30/Legacy“ (`auslesen` / `tiefe`) | Code: ZT3 **`usesG3RegisterMap`** + Nordic Gen2; FAQ bullet corrected on RC (G3/x3, not G30/Legacy) | **ALIGNED** (fixed) |
 | Max G2 / G30 / F / E / D Enc2; catalog ggf. eingeschränkt | Matches maps + catalog presence | **ALIGNED** (coarse) |
 | Xiaomi classic 55 AA; 3/4/5/6 often 55 AB limited | Matches fail-closed encrypted path | **ALIGNED** |
 | Navee codec + dump not freigegeben; SoFlow recognition | Matches | **ALIGNED** |

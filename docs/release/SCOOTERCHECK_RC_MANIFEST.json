@@ -1,0 +1,52 @@
+{
+  "repository": "https://github.com/basti9010/scootercheck",
+  "branch": "cursor/testflight-readiness-rc-b100",
+  "finalCommitSha": "e7278fe34852be9d5e6395b7bff527aea6aa2bdf",
+  "baseSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
+  "baseBranch": "cursor/design-completion-visual-validation-b100",
+  "pr": "https://github.com/basti9010/scootercheck/pull/154",
+  "containedPRs": [
+    139,
+    140,
+    143,
+    144,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153
+  ],
+  "marketingVersion": "1.0.0",
+  "proposedBuildNumber": "ASC_LATEST_PLUS_ONE_AT_UPLOAD",
+  "bundleIdentifier": "com.scootercheck.app",
+  "xcodePin": "26",
+  "sdkRequirement": "iOS 26 SDK floor for ASC uploads since 2026-04-28",
+  "deploymentTarget": "iOS 16.0",
+  "buildConfiguration": "Release (archive)",
+  "ciRunIds": {
+    "designCompletionUnitTestsGreen": 47487236854,
+    "note": "Re-confirm Actions on RC tip after this commit"
+  },
+  "testStatus": "PARTIAL \u2014 XCTest historically green; RC tip pending",
+  "signingStatus": "NOT_VERIFIED / BLOCKED in agent env",
+  "artifactPaths": [
+    "docs/release/*",
+    ".github/workflows/ios-release-build-only.yml",
+    "codemagic.yaml (ios-build-only)"
+  ],
+  "buildArtifactSha256": null,
+  "openLimitations": [
+    "Apple signing/ASC not verified in agent environment",
+    "No device archive produced",
+    "Hardware validation NOT_RUN",
+    "Full XCUI screenshot matrix NOT_RUN",
+    "Codemagic upload workflow still armed \u2014 do not start without owner"
+  ],
+  "approvalStatus": "PENDING_OWNER_APPROVAL",
+  "uploadStatus": "NOT_EXECUTED",
+  "recommendation": "CONDITIONAL_READY",
+  "generatedAt": "2026-12-05T06:30:00Z"
+}
