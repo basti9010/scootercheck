@@ -30,7 +30,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .finden: return "dot.radiowaves.left.and.right"
         case .pruefen: return "checkmark.shield"
         case .akten: return "folder"
-        case .mehr: return "ellipsis.circle"
+        case .mehr: return "line.3.horizontal"
         }
     }
 }

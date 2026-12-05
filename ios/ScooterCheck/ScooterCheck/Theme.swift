@@ -59,10 +59,10 @@ enum Theme {
     static var badgeFont: Font { scaled(11, weight: .semibold) }
     /// Alias for design-tokens `menuItem` (= cardTitle)
     static var menuItem: Font { cardTitle }
-    /// Measurement value — 17 medium
-    static var measurement: Font { scaled(17, weight: .medium) }
-    /// Speedometer hero — 40 medium
-    static var speedometer: Font { scaled(40, weight: .medium) }
+    /// Measurement value — 17 semibold (Owner design-completion 05.12.2026)
+    static var measurement: Font { scaled(17, weight: .semibold) }
+    /// Speedometer hero — 40 semibold (Owner design-completion 05.12.2026)
+    static var speedometer: Font { scaled(40, weight: .semibold) }
     /// Primär-Button
     static var button: Font { scaled(15, weight: .semibold) }
     /// Sekundär-Button
