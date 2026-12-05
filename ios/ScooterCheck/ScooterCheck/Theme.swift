@@ -10,8 +10,8 @@ enum Theme {
     /// Surface / Card #1D232A — matte, no glow
     static let card = Color(red: 29/255, green: 35/255, blue: 42/255)
     static let surfaceSecondary = Color.white.opacity(0.055)
-    /// Mint ~#6BDBC2
-    static let accent = Color(red: 0.42, green: 0.86, blue: 0.76)
+    /// Mint #6BDBC2 (design-tokens.json)
+    static let accent = Color(red: 107/255, green: 219/255, blue: 194/255)
 
     static let textPrimary = Color(red: 244/255, green: 247/255, blue: 250/255) // #F4F7FA
     static let textTitle = Color(red: 244/255, green: 247/255, blue: 250/255)
@@ -211,7 +211,7 @@ enum Theme {
     enum UI {
         static let bg = UIColor(red: 0.071, green: 0.090, blue: 0.110, alpha: 1)
         static let card = UIColor(red: 29/255, green: 35/255, blue: 42/255, alpha: 1) // #1D232A
-        static let accent = UIColor(red: 0.42, green: 0.86, blue: 0.76, alpha: 1)
+        static let accent = UIColor(red: 107/255, green: 219/255, blue: 194/255, alpha: 1)
         static let muted = UIColor(red: 137/255, green: 150/255, blue: 163/255, alpha: 0.85)
         static let line = UIColor(red: 52/255, green: 61/255, blue: 70/255, alpha: 1)
         static let text = UIColor(red: 244/255, green: 247/255, blue: 250/255, alpha: 1)

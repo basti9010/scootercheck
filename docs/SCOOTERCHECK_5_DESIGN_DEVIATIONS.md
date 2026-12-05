@@ -1,113 +1,171 @@
 # ScooterCheck 5.0 — Material Design Deviations
 
 **Role:** UI/UX Designer  
-**Worktree:** `/tmp/scootercheck-5-uvi` · branch `cursor/ui50-approved-design-b100`  
+**Worktree:** `/tmp/scootercheck-5-uvi` · branch `cursor/design-completion-visual-validation-b100`  
 **Sources of truth (priority):** `design/ui-5.0/design-tokens.json` → module specs / `DESIGN_MASTER_SPEC.md` → screens (tokens beat image artifacts)  
-**Compared:** `Theme.swift`, `ScootDesign.swift`, `SettingsView.swift`, `AdaptiveTabBar.swift`, `ContentView.startLanding`  
-**Visual refs read:** `settings-admin-final.jpg`, `vehicle-tabs-matte.jpg`, `home-layout-reference.jpg`, `faq-expanded.jpg`  
-**Date:** 2026-12-04
+**Compared:** `Theme.swift`, `ScootDesign.swift`, `SettingsView.swift`, `AdaptiveTabBar.swift`, `ContentView.startLanding`, `VehicleSessionState.GeneralTab`, `design/ui-5.0/screens/manifest.json`  
+**Visual refs:** `settings-admin-final.jpg`, `vehicle-tabs-matte.jpg`, `home-layout-reference.jpg`, `faq-expanded.jpg` (+ remaining screen pack)  
+**Date:** 2026-12-05  
+**Code tip for closed items:** `9a4de6e` (`feat(design): D1 manifest repair, D2 left wordmark, D8 Mehr icon`)
 
 ---
 
-## Summary
+## Status board (D1–D8)
 
-| Metric | Count |
-| --- | ---: |
-| **Material deviations (open after this PR)** | **8** |
-| Closed in this PR (Theme / ScootDesign only) | 4 |
-| Aligned / intentional (not counted) | 6 |
-
-Specs and tokens outrank mockup pixels. Mockup data values remain fictional.
-
----
-
-## Closed in this PR (safe Theme / ScootDesign)
-
-| ID | Was | Fix |
+| ID | End status | Owner next |
 | --- | --- | --- |
-| C1 | No `Theme.Effects` policy flags for `glow` / `neon` / `gradients` | Added `Theme.Effects` with all `false` |
-| C2 | `StartHeroGraphic` accent blur bloom | Gated behind `Theme.Effects.glowEnabled` |
-| C3 | `SonarRadarView` blip soft-glow ellipses + radial disk gradient; `AnimatedSignalWaves` mint atmosphere | Gated / matte solid fill when effects off |
-| C4 | `FindSubpageHeader` defaulted to `sectionTitle` (15) vs token `pageTitle` (18); no `Icon.pageTitle = 0` | Default → `Theme.pageTitle`; `Icon.pageTitle = 0` |
+| **D1** | **CLOSED** | — (qa-security may keep CI green) |
+| **D2** | **CLOSED/PARTIAL** | Optional polish of drawer X math vs device chrome |
+| **D3** | **OPEN** | ios-developer (Home composition) |
+| **D4** | **OPEN** | ios-developer (Live composition) |
+| **D5** | **OPEN** | Asset owner (vehicle art leave PENDING) |
+| **D6** | **OPEN** | Design owner (Batterie leave IN_REVIEW) |
+| **D7** | **PARTIAL** | Product/copy owner if mock labels must win |
+| **D8** | **CLOSED** | — |
 
-No layout invention; consumers keep existing structure.
+**Open after this update:** D3, D4, D5, D6 (material); D7 partial; D2 closed/partial.  
+Specs and tokens outrank mockup pixels. Mockup data values remain fictional. This document does **not** approve merge, TestFlight, or pixel sign-off.
 
----
-
-## Material deviations (open)
-
-### D1 — Screenshot SHA vs `screens/manifest.json`
-
-All on-disk JPGs disagree with manifest SHA-256. Tokens/specs still win; integrity of the visual package is broken until manifest is regenerated.
-
-| File | Manifest SHA-256 | On-disk SHA-256 |
-| --- | --- | --- |
-| `settings-admin-final.jpg` | `1ce129b3…cd93713` | `89b242eb…a5e78ce` |
-| `vehicle-tabs-matte.jpg` | `c6a737e3…aef5d37b` | `bfdaf755…98835f8f` |
-| `faq-expanded.jpg` | `42ddebc0…f42f1de4` | `b1dc7e48…045c4b63` |
-| `home-layout-reference.jpg` | `546c3c3f…66e736a1` | `a9a34d6b…f6a8d1` |
-| `radar.jpg` | `71b0540e…c6b262f2` | `9183f6fc…99a6a841` |
-| `signal-finder.jpg` | `729d7c6c…341903` | `940f710a…b2dd59d` |
-| `inspection.jpg` | `90216f2a…886a8c18` | `7bd48b8a…3859b5b` |
-| `archive.jpg` | `2b51acca…28f9ad4` | `10e73ad0…249b99353` |
-| `historical-data.jpg` | `b53aea22…f1a41909` | `a6f0218f…ac13791c1` |
-| `firmware-lab.jpg` | `a46c2525…433c086b` | `009f3070…6f481da9` |
-
-**Owner:** design-package maintainer (regen manifest) — not Theme.
-
-### D2 — Brand wordmark placement
-
-- **Approved / settings-admin / design-system:** wordmark **left**, page title under brand, no large title icon.  
-- **Implementation:** `FloatingAppBrandWordmark` / `AppChromeSheetHeader` keep wordmark **horizontally centered** (drawer animation contract).  
-- **Logo version:** **aligned** — `Wordmark` has no version string (master: “Keine Versionsnummer im sichtbaren Logo”). Version appears only under “Über die App”.
-
-**Not fixed here:** left-align would rewrite chrome motion / sheet headers (layout invention).
-
-### D3 — Home composition vs `01-home` APPROVED
-
-`ContentView.startLanding` ships: `ScootPageHeader("Home")`, connect card, Schnellzugriffe (Akten / Finden), copyright.
-
-Missing vs APPROVED home spec: **letzte Fahrzeuge** (thumbnail + model / optional name) and **letzte Untersuchungen**.
-
-Intentional (not deviations): FAQ model catalog **removed** from Home (`home-layout-reference` note + landing commit); general disconnected mode.
-
-### D4 — Vehicle Live composition vs `vehicle-tabs-matte`
-
-APPROVED Live mock: vehicle hero art, large speedometer, connected pill, 2×3 stats, Fahrmodus card.  
-`VehicleLiveDashboardView`: matte `ScootPageHeader` + capability grid cards only — no speedometer hero / photoreal vehicle plane.
-
-Partial honesty: art is PENDING (see D5). Remaining gap is composition for APPROVED Live chrome without inventing a new Battery layout.
-
-### D5 — Vehicle art PENDING
-
-`vehicle-assets.json`: 25/25 motifs + fallback `PENDING`; `ScooterThumbnailAsset` always resolves `scooter_generic`. Mockups show photoreal side renders (ZT3 / MAX / F3 / Xiaomi). Correct honesty; visual gap until assets leave PENDING.
-
-### D6 — Batterie IN_REVIEW
-
-`DESIGN_APPROVALS.md`: Batterie = **IN_REVIEW**.  
-`VehicleBatteryView` shows caption `IN_REVIEW — Design noch nicht freigegeben` (style-only; no final cell diagram). Not overclaimed as APPROVED — still an open module vs Live mock “Batterie / SoH” presentation.
-
-### D7 — Settings row catalog vs settings-admin mock labels
-
-Mock ALLGEMEIN: App-Darstellung / Datenschutz / Benachrichtigungen.  
-`SettingsView`: Schriftgröße, Datenschutz, Konto, Über; VERBINDUNGEN = Auslesen / Enc2 / Finden; ANALYSE = Firmwareanalyse (+ Admin). Grouped matte chrome matches; row titles map to real features, not mock labels. Tokens + “vorhandene Funktionen erhalten” beat pixel copy.
-
-### D8 — General “Mehr” tab glyph
-
-Mock bottom bar: hamburger (`line.3.horizontal`).  
-`GeneralTab.mehr.systemImage`: `ellipsis.circle`.  
-`AdaptiveTabBar` itself is matte (Theme.meta 11 medium, accent selected, no glow) — **aligned** on effects/type; icon name remains a soft material mismatch.
+Earlier Theme/ScootDesign closures (C1–C4: Effects flags, glow gates, pageTitle / Icon.pageTitle) remain in force from the UI 5.0 matte pass.
 
 ---
 
-## Aligned (not counted as deviations)
+## D1 — Screenshot SHA vs `screens/manifest.json`
+
+| Field | Content |
+| --- | --- |
+| **Status** | **CLOSED** |
+| **Original** | All on-disk JPGs disagreed with manifest SHA-256 (schema 1 / chat package). Visual package integrity broken for automated checks. |
+| **Correction** | Manifest upgraded to **schema 2.1**, `status: VALIDATED`, current SHA-256 per JPEG, `previousSha256` + `shaChanged` + `changeReason` audit trail for compression re-encodes. |
+| **Files** | `design/ui-5.0/screens/manifest.json`; `ios/ScooterCheck/ScooterCheckTests/DesignReferenceManifestTests.swift`; `ios/ScooterCheck/ScooterCheck.xcodeproj/project.pbxproj` |
+| **Commit** | `9a4de6e` |
+| **Test evidence** | `DesignReferenceManifestTests` — `testScreenManifestSHA256MatchesOnDisk`, `testPreviousShaAuditTrailPresentForChangedFiles`. Local SHA verify (2026-12-05): 10/10 JPEG digests match manifest (`ALL_OK`). |
+| **Screenshot evidence** | N/A as UI shot — integrity is byte-level vs `design/ui-5.0/screens/*.jpg`. Reference pack readable; see `docs/SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md`. |
+| **Remaining limits** | Future re-encodes must update SHA + keep `previousSha256`. Schema 2.1 does not claim pixel approval. |
+| **End status** | **CLOSED** |
+
+---
+
+## D2 — Brand wordmark placement
+
+| Field | Content |
+| --- | --- |
+| **Status** | **CLOSED/PARTIAL** |
+| **Original** | Approved / settings-admin / design-system: wordmark **left**, page title under brand, no large title icon. Implementation kept `FloatingAppBrandWordmark` / `AppChromeSheetHeader` **horizontally centered** (drawer animation contract). Logo version already absent from Wordmark (aligned). |
+| **Correction** | Left-align floating brand (`afterHamburger` / drawer leading inset) and sheet header `HStack` with leading `Wordmark()` + trailing close. Comment documents Design Completion D2. |
+| **Files** | `ios/ScooterCheck/ScooterCheck/ScootDesign.swift` (`FloatingAppBrandWordmark`, `AppChromeSheetHeader`) |
+| **Commit** | `9a4de6e` |
+| **Test evidence** | No dedicated XCTest for geometry; structural review of `ScootDesign.swift` + consumers (`ContentView`, `SettingsView`, `FAQView`, `PrivacyView`). Nav/regression suite restored earlier on branch (`e6a3571`). |
+| **Screenshot evidence** | Structural compare to `settings-admin-final.jpg` (left Scooter/Check split). Device/Simulator chrome shots still pending qa-security workflow — do not invent pixel-% match. |
+| **Remaining limits** | Brand X uses approximate half-width (`brandHalf = 72`) for `.position` anchoring; not Dynamic Type–measured text bounds. Drawer motion preserved, not rewritten. |
+| **End status** | **CLOSED/PARTIAL** |
+
+---
+
+## D3 — Home composition vs `01-home` APPROVED
+
+| Field | Content |
+| --- | --- |
+| **Status** | **OPEN** |
+| **Original** | `ContentView.startLanding` ships `ScootPageHeader("Home")`, connect card, Schnellzugriffe (Akten / Finden), copyright. Missing vs APPROVED home: **letzte Fahrzeuge** (thumbnail + model / optional name) and **letzte Untersuchungen**. |
+| **Correction** | None in this designer pass. ios-developer owns Swift Home composition. Intentional non-deviations: FAQ model catalog removed from Home; general disconnected mode. |
+| **Files** | (expected owner work) `ContentView.swift` / Home landing; refs: `design/ui-5.0/screens/home-layout-reference.jpg`, module `01-home` |
+| **Commit** | — (no Home layout commit in designer scope) |
+| **Test evidence** | — pending ios-developer |
+| **Screenshot evidence** | Reference only: `home-layout-reference.jpg` (layout suggestion; strip FAQ catalog). |
+| **Remaining limits** | Must not invent Battery layout or fake vehicle rows. Tokens beat mock pixels. |
+| **End status** | **OPEN** until Home complete (ios-developer) |
+
+---
+
+## D4 — Vehicle Live composition vs `vehicle-tabs-matte`
+
+| Field | Content |
+| --- | --- |
+| **Status** | **OPEN** |
+| **Original** | APPROVED Live mock: vehicle hero art, large speedometer, connected pill, 2×3 stats, Fahrmodus card. `VehicleLiveDashboardView`: matte `ScootPageHeader` + capability grid cards only — no speedometer hero / photoreal vehicle plane. |
+| **Correction** | None in this designer pass. ios-developer owns Live composition without inventing Batterie (D6) layout. Theme `measurement` / `speedometer` weights set to semibold in `9a4de6e` for when Live ships. |
+| **Files** | (expected) Live dashboard under VehicleIntelligence; ref `vehicle-tabs-matte.jpg` |
+| **Commit** | Theme type weights only in `9a4de6e` — not Live layout |
+| **Test evidence** | — pending ios-developer |
+| **Screenshot evidence** | Reference only: `vehicle-tabs-matte.jpg` (ignore mock neon; tokens forbid shipping neon). |
+| **Remaining limits** | Art still PENDING (D5). No photoreal hero until assets leave PENDING. |
+| **End status** | **OPEN** until Live complete (ios-developer) |
+
+---
+
+## D5 — Vehicle art PENDING
+
+| Field | Content |
+| --- | --- |
+| **Status** | **OPEN** (pending owner) |
+| **Original** | `vehicle-assets.json`: 25/25 motifs + fallback `PENDING`; `ScooterThumbnailAsset` resolves generic fallback. Mockups show photoreal side renders. |
+| **Correction** | None — honesty retained. Designer must not invent assets or claim model coverage from mocks. |
+| **Files** | `design/ui-5.0/vehicle-assets.json`, `design/ui-5.0/vehicles/README.md`, thumbnail consumers |
+| **Commit** | — |
+| **Test evidence** | Asset status inspection only |
+| **Screenshot evidence** | Mock photoreal planes are **not** shippable evidence while status is PENDING |
+| **Remaining limits** | Blocked on asset owner delivery + catalog honesty rules |
+| **End status** | **OPEN** |
+
+---
+
+## D6 — Batterie IN_REVIEW
+
+| Field | Content |
+| --- | --- |
+| **Status** | **OPEN** (pending owner) |
+| **Original** | `DESIGN_APPROVALS.md`: Batterie = **IN_REVIEW**. `VehicleBatteryView` shows IN_REVIEW caption (style-only; no final cell diagram). |
+| **Correction** | None — must not overclaim as APPROVED or invent final Batterie chrome from Live mock “Batterie / SoH”. |
+| **Files** | `design/ui-5.0/05-battery/specification.md`, `design/ui-5.0/DESIGN_APPROVALS.md`, Battery view consumers |
+| **Commit** | — |
+| **Test evidence** | Approval table inspection only |
+| **Screenshot evidence** | N/A for approval; IN_REVIEW caption is the honesty signal |
+| **Remaining limits** | Owner design review required before Live/Battery visual closure |
+| **End status** | **OPEN** |
+
+---
+
+## D7 — Settings row catalog vs settings-admin mock labels
+
+| Field | Content |
+| --- | --- |
+| **Status** | **PARTIAL** |
+| **Original** | Mock ALLGEMEIN: App-Darstellung / Datenschutz / Benachrichtigungen. Implementation maps to **real features**, not mock marketing labels. |
+| **Correction** | Settings **groups** exist and match chrome direction: **Allgemein** / **Verbindungen** / **Analyse & Prüfung** with matte grouped lists, left sheet wordmark (D2), no title icons. Row titles remain feature-true: Schriftgröße, Datenschutz, Konto, Über; Auslesen / Enc2 / Finden; Firmwareanalyse (+ Admin). |
+| **Files** | `ios/ScooterCheck/ScooterCheck/SettingsView.swift`; ref `settings-admin-final.jpg` |
+| **Commit** | Grouped matte Settings from prior UI 5.0 chrome commits; D2 sheet header in `9a4de6e` |
+| **Test evidence** | Structural code review of `allgemeinGroup` / `verbindungenGroup` / `analysePruefungGroup` |
+| **Screenshot evidence** | Structural vs `settings-admin-final.jpg` (section chrome, not copy-pixel). Simulator pack pending qa-security. |
+| **Remaining limits** | Mock labels (App-Darstellung / Benachrichtigungen) are **not** shipped — intentional if product keeps real feature names. Tokens + “vorhandene Funktionen erhalten” beat pixel copy. Remains PARTIAL until owner decides mock label parity vs feature honesty. |
+| **End status** | **PARTIAL** |
+
+---
+
+## D8 — General “Mehr” tab glyph
+
+| Field | Content |
+| --- | --- |
+| **Status** | **CLOSED** |
+| **Original** | Mock bottom bar: hamburger (`line.3.horizontal`). `GeneralTab.mehr.systemImage` was `ellipsis.circle`. AdaptiveTabBar matte chrome already aligned. |
+| **Correction** | `GeneralTab.mehr` → `line.3.horizontal`. |
+| **Files** | `ios/ScooterCheck/ScooterCheck/VehicleIntelligence/VehicleSessionState.swift` |
+| **Commit** | `9a4de6e` |
+| **Test evidence** | Symbol string asserted by code review / compile; AdaptiveTabBar binds `GeneralTab.allCases` system images. |
+| **Screenshot evidence** | Structural vs settings-admin / general tab bar “Mehr” active state. Device shot pending qa-security — icon name is the material fix. |
+| **Remaining limits** | None material for glyph name. |
+| **End status** | **CLOSED** |
+
+---
+
+## Aligned (not counted as open deviations)
 
 | Topic | Evidence |
 | --- | --- |
-| Core type scale | Wordmark 24 semibold; pageTitle 18 medium; section 15; menu/cardTitle 15; body 14; description 13; status/caption 12; tab/meta 11 medium; measurement 17; speedometer 40 |
+| Core type scale | Wordmark 24 semibold; pageTitle 18 medium; section 15; menu/cardTitle 15; body 14; description 13; status/caption 12; tab/meta 11 medium; measurement/speedometer 17/40 **semibold** (owner 2026-12-05) |
 | Colors / card / radius / page pad | `#12171C` / `#1D232A` / `#6BDBC2` / `#F4F7FA` / `#8996A3` / `#343D46` / success·warn·danger; card radius 12; page 18; cardPadding 12 |
 | Title icons | `ScootPageHeader` / Settings / vehicle headers: text only (`icon.pageTitle: 0`) |
-| Neon / glow on Settings + AdaptiveTabBar | Matte card + hairline; no shadow/glow on tab chrome |
+| Neon / glow on Settings + AdaptiveTabBar | Matte card + hairline; `Theme.Effects` gates |
 | FAQ catalog honesty | Models from real catalog; expanded state is reference-only |
 | Battery not APPROVED | Explicit IN_REVIEW caption retained |
 
@@ -116,24 +174,27 @@ Mock bottom bar: hamburger (`line.3.horizontal`).
 ## Soft residuals (non-material / follow-up)
 
 - `Theme.fieldLabel` 12.5 / `fieldValue` 14.5 still slightly off body 14.  
-- Accent still `0.42/0.86/0.76` floats vs exact `107/219/194` hex fractions (visually negligible).  
+- Accent Color/UIColor aligned to exact `#6BDBC2` = `107/255`, `219/255`, `194/255` (designer token polish).  
 - Sonar sweep wedges remain soft fades (functional search chrome, not Settings list glow).  
-- `SectionHeader` still *allows* optional `systemImage` (not used as page-title icon on Settings).
+- `SectionHeader` still *allows* optional `systemImage` (not used as page-title icon on Settings).  
+- D2 brandHalf approximation (see D2 remaining limits).
 
 ---
 
-## Screenshot notes (task refs)
+## Screenshot / comparison notes
 
-**settings-admin-final:** Dual phones — Einstellungen + Administration; left wordmark Scooter/Check split; large titles without icons; ALLCAPS section labels; grouped matte lists; Mehr active on general tab bar. Primary type/header reference.
+See **`docs/SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md`** for the structural comparison method (no fake % pixel match).
 
-**vehicle-tabs-matte:** Five vehicle tabs (Live…Details); centered wordmark + BLE; photoreal ZT3; neon-looking speed arc / active tabs in mock (tokens forbid shipping neon).
+**settings-admin-final:** Dual phones — Einstellungen + Administration; left wordmark; large titles without icons; ALLCAPS/section labels; grouped matte lists; Mehr hamburger on general tab bar.
 
-**home-layout-reference:** Connected vehicle card + Schnellzugriff + FAQ on home — layout suggestion only; strip FAQ catalog; disconnected general Home.
+**vehicle-tabs-matte:** Five vehicle tabs; photoreal ZT3 + speed arc in mock (tokens forbid shipping neon; art PENDING).
 
-**faq-expanded:** FAQ & Wissensbasis with search/chips; expanded “Unterstützte Fahrzeugtypen” with renders — open-state reference; default collapsed; models from code.
+**home-layout-reference:** Layout suggestion only; strip FAQ catalog; disconnected general Home.
+
+**faq-expanded:** Open-state reference; default collapsed; models from code.
 
 ---
 
 ## Acceptance impact
 
-`ACCEPTANCE.md` boxes remain open. This document does **not** approve merge, TestFlight, or pixel sign-off. Re-check D1 after manifest regen; D3–D4 need ios-developer composition work without Battery layout invention.
+`ACCEPTANCE.md` boxes remain open. Re-check device chrome after ios-developer closes D3/D4. D5/D6 stay owner-gated. No merge / deploy / TestFlight without owner approval.
