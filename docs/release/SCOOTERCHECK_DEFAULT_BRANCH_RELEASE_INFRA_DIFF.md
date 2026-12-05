@@ -1,48 +1,41 @@
+# Full diff summary — PR #155 vs `main`
+
 **PR:** [#155](https://github.com/basti9010/scootercheck/pull/155)  
-**Infra tip:** `bcf8376316d6dbf55b3ceaed8f64e88040ee6043`  
+**Base:** `main` @ `92370c6`
 
-# Full diff summary — `cursor/default-branch-release-infra-b100` vs `main`
-
-Generated against base `main` @ `92370c6`.
-
-## Files
+## Files (infrastructure / docs / scripts only)
 
 ```
-.github/workflows/testflight.yml                 | modified (disarm + pin)
-.github/workflows/ios-signed-preflight.yml       | added
+.github/workflows/testflight.yml
+.github/workflows/ios-signed-preflight.yml
+.github/workflows/ios-release-security-gates.yml
+scripts/release/release_security_lib.sh
+scripts/release/test_release_security_gates.sh
 docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA.md
 docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA_DIFF.md
+docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA_SECURITY.md
 ```
 
-## `testflight.yml` — behavioral delta
+`git diff --name-only origin/main...HEAD -- ios/` → **empty**
 
-| Before (`main`) | After (this branch) |
-|-----------------|---------------------|
-| `on.push` to `main`/`master`/legacy branches when `ios/ScootProof/**` or workflow changes | **No push triggers** |
-| Optional `changelog` only | Required `release_sha`, `changelog`, `confirm_upload` |
-| Checkout default ref of workflow run | Checkout **exact** `release_sha` + SHA enforce step |
-| `working-directory: ios/ScootProof` | `working-directory: ios/ScooterCheck` (on checked-out SHA) |
-| No Environment gate | `environment: testflight-release` |
-| Soft Xcode fallback | Hard fail unless Xcode 26+ / iOS 26 SDK |
+## Behavioral deltas (security)
 
-## `ios-signed-preflight.yml` — new
+| Control | Before | After |
+|---------|--------|-------|
+| Push auto-upload | Yes (`ios/ScootProof/**`) | **Removed** |
+| SHA acceptance | Prefix/`case` match | **Exact 40-char equality** |
+| Product pin | Overridable input (earlier draft) | **Hardcoded constant** |
+| Fastlane/build infra | Unpinned | **Pinned to `71b935e…`** |
+| Branch membership | None | **Must be on RC branch + descendant of product pin** |
+| Shell input interpolation | `${{ inputs.* }}` in scripts | **Env vars only** |
+| Signing secrets | Job-wide env | **Fastlane step only** |
+| IPA proof | Size/hash only | **codesign + provision + bundle ID + entitlements + SHA-256** |
+| Automated gates | None | **`ios-release-security-gates.yml`** |
 
-- `workflow_dispatch` only
-- Inputs: `release_sha`, `product_pin` (default product pin), optional `preflight_build_number`
-- Enforces HEAD == `release_sha`
-- Enforces `ios/ScooterCheck` product tree identical to `product_pin` (excludes `fastlane` / Gemfile)
-- Runs `bundle exec fastlane signed_preflight` (Match `readonly: true`)
-- Uploads IPA + manifest artifact; **never** calls `upload_to_testflight` / `pilot` / `deliver` / lane `beta`
-
-## Product / Fastlane on default branch
-
-**Zero** paths under `ios/` are modified by this infrastructure PR.
-
-## Verification commands (local)
+## Verification
 
 ```bash
-git fetch origin main cursor/default-branch-release-infra-b100
-git diff --stat origin/main...origin/cursor/default-branch-release-infra-b100
-git diff --name-only origin/main...origin/cursor/default-branch-release-infra-b100 -- ios/
-# expect: empty
+chmod +x scripts/release/test_release_security_gates.sh
+scripts/release/test_release_security_gates.sh
+# expect: ALL_RELEASE_SECURITY_GATES_PASS
 ```

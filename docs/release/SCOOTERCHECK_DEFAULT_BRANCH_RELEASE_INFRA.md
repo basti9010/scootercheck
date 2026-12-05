@@ -2,50 +2,89 @@
 
 **PR:** [#155](https://github.com/basti9010/scootercheck/pull/155)  
 **Branch:** `cursor/default-branch-release-infra-b100`  
-**Infra tip:** `bcf8376316d6dbf55b3ceaed8f64e88040ee6043`  
 **Base:** `main` @ `92370c6`  
-**Purpose:** Enable `workflow_dispatch` for signed preflight on the default branch and disarm auto TestFlight upload.  
-**Forbidden:** Merge / TestFlight upload / ASC upload / deployment without explicit Owner approval.
+**Zielstatus:** `READY_FOR_INFRA_MERGE_APPROVAL`  
+**Forbidden without Owner Freigabe:** Merge / TestFlight upload / ASC upload / deployment / Codemagic.
+
+## Hardcoded pins (not workflow inputs)
+
+| Pin | Value |
+|-----|-------|
+| `PRODUCT_PIN` | `a4b33825988f553f01ffc24da8acb9d3d0a42ff2` |
+| `FASTLANE_INFRA_PIN` | `71b935e6516e7b65d358469650b44da17af2ac99` |
+| `ALLOWED_RELEASE_BRANCH` | `cursor/testflight-readiness-rc-b100` |
+| `EXPECTED_BUNDLE_ID` | `com.scootercheck.app` |
+
+`product_pin` is **not** a workflow input and cannot be overridden at dispatch time.
 
 ## What this PR changes
 
 | Path | Change |
 |------|--------|
-| `.github/workflows/testflight.yml` | Remove `push` triggers; manual-only with `release_sha` + `confirm_upload=UPLOAD` + Environment `testflight-release`; checkout pin; `ios/ScooterCheck` working dir (resolved at `release_sha`) |
-| `.github/workflows/ios-signed-preflight.yml` | **Add** Match-readonly signed IPA lane runner; `release_sha` + `product_pin` tree check; artifact only; **no** upload |
-| `docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA.md` | This document (diff + merge order + Owner actions) |
+| `.github/workflows/testflight.yml` | Disarm push; full-SHA exact pin; branch/product/Fastlane gates; env-only inputs; secrets only on Fastlane step; Environment `testflight-release` |
+| `.github/workflows/ios-signed-preflight.yml` | Same gates + Match readonly + IPA signature/provision/bundle/entitlement/SHA-256 verify; artifact only |
+| `.github/workflows/ios-release-security-gates.yml` | Static + negative security tests (no upload) |
+| `scripts/release/release_security_lib.sh` | Shared validators |
+| `scripts/release/test_release_security_gates.sh` | Automated gate tests |
+| `docs/release/*` | Merge order, mandatory disarm, residual risks |
 
-**Not changed:** any file under `ios/ScootProof/**`, app sources, Fastlane on `main`, server, or RC product pin tree.
+**Not changed:** any path under `ios/**` product sources. PR #154 / product pin tree unchanged.
 
-## Why Fastlane is not on `main` in this PR
+## P0 — VERBINDLICH vor Merge von #155
 
-`main` still has legacy `ios/ScootProof`. Both workflows **check out `inputs.release_sha`**, which must be an RC commit that contains `ios/ScooterCheck` + lane `:signed_preflight`. Putting Fastfile on `main` would require product-path migration and is out of scope.
+### 1) Alten TestFlight-Workflow auf `main` deaktivieren (MANDATORY)
 
-## Exact pins (Owner inputs)
+Solange #155 nicht gemerged ist, enthält `origin/main` weiterhin `.github/workflows/testflight.yml` mit **push**-Triggern auf `ios/ScootProof/**`.
 
-| Pin | SHA |
-|-----|-----|
-| Product pin (app tree) | `a4b33825988f553f01ffc24da8acb9d3d0a42ff2` |
-| Recommended RC tip (CI green, #154) | `71b935e6516e7b65d358469650b44da17af2ac99` |
+**Owner MUSS vor dem Merge von #155:**
 
-Signed preflight inputs:
+1. GitHub → Actions → Workflow **TestFlight**
+2. `...` → **Disable workflow**
+3. Bestätigen: keine laufenden TestFlight-Jobs
 
-- `release_sha` = `71b935e6516e7b65d358469650b44da17af2ac99` (or later RC tip if Owner re-pins)
-- `product_pin` = `a4b33825988f553f01ffc24da8acb9d3d0a42ff2`
+Dies ist **kein optionaler Hinweis**, sondern ein verbindlicher Sicherheitsschritt. Merge von #155 ohne vorheriges Disable lässt die Push-Trigger bis zum Merge-Commit aktiv.
+
+### 2) Environment `testflight-release` (MANDATORY vor Upload; empfohlen vor Merge)
+
+1. Repo → Settings → Environments → **New**: `testflight-release`
+2. Required reviewers: Product Owner
+3. Deployment branches: nur freigegebene Release-/RC-Refs
+4. **Nicht** Environment `production` (Hetzner) wiederverwenden
+
+Ohne dieses Environment kann der gehärtete TestFlight-Job nach Merge nicht erfolgreich gegen die Environment-Protection laufen (bzw. blockiert bewusst).
 
 ## Safe merge order (Owner only)
 
-1. **Optional immediate risk reduction:** GitHub → Actions → TestFlight → **Disable workflow** on `main` until step 3 merges (stops legacy push uploads).
-2. Create Environment **`testflight-release`** with required reviewers (Owner). Do not reuse Hetzner `production`.
-3. **Merge this infrastructure PR into `main`** (workflows + this doc only). No RC product merge required for dispatch visibility.
-4. After merge: Actions → **iOS Signed Preflight – No Upload** → run with pins above. Expect IPA artifact; `upload_status=NOT_EXECUTED`.
-5. Review IPA SHA-256 / `manifest.env`.
-6. Only with separate explicit Owner approval: Actions → **TestFlight** with same `release_sha`, changelog, `confirm_upload=UPLOAD`, and Environment approval.
-7. RC product stack (#154 and ancestors) remains separate; do **not** auto-merge #154 as part of this infra step.
+1. **MANDATORY:** Disable legacy TestFlight workflow on `main` (see above).
+2. **MANDATORY before any upload:** Create Environment `testflight-release` with required reviewers.
+3. Merge **#155 only** into `main` (infra + docs + scripts). Do **not** merge #154 in this step.
+4. Confirm Actions lists **iOS Signed Preflight – No Upload**.
+5. Run signed preflight with `release_sha=71b935e6516e7b65d358469650b44da17af2ac99` (full 40 hex). Expect IPA artifact + verify env; `upload_status=NOT_EXECUTED`.
+6. Separate explicit Owner Freigabe required before **TestFlight** dispatch (`confirm_upload=UPLOAD`).
+
+## Security controls implemented
+
+1. Full 40-char SHA only; exact `HEAD == release_sha` (no prefix match).
+2. Hardcoded `PRODUCT_PIN` (not an input).
+3. Release must be on `origin/cursor/testflight-readiness-rc-b100` and descendant of product pin; Fastlane/Gemfile must match `FASTLANE_INFRA_PIN`.
+4. Workflow inputs reach shell only via env vars (no `${{ inputs.* }}` inside `run: |` blocks).
+5. Signing secrets scoped to Fastlane steps only.
+6. Signed preflight verifies codesign, provisioning profile, bundle ID, entitlements extract, SHA-256.
+7. `ios-release-security-gates.yml` + `test_release_security_gates.sh` for static/negative tests (no uploads).
+
+## Restrisiken alter Publishing-Pfade
+
+| Risiko | Status nach Disable + #155 Merge | Owner-Hinweis |
+|--------|-----------------------------------|---------------|
+| Legacy `testflight.yml` push on `main` | Entschärft nach Disable + Merge | Vor Merge Disable ist P0 |
+| `codemagic.yaml` still on `main` | **Residual** — not used by this path | Do not start Codemagic; consider Owner disable/delete later |
+| `docs/testflight.workflow.yml` | **Residual** documentation/legacy artifact | Not an Actions workflow trigger by itself |
+| Secrets still present in repo Settings | Expected for Match/ASC | Bound only to signing steps in new workflows |
+| #154 RC product stack | Unchanged / not merged | Separate Freigabe |
 
 ## Absolute bans
 
-- No Codemagic
+- No Codemagic start
 - No Match nuke / cert revoke via preflight
 - No push/PR/schedule restore on TestFlight
 - No product-code edits in this PR
