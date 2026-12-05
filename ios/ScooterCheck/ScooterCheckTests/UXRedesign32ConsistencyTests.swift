@@ -125,6 +125,25 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
         XCTAssertTrue(investigation.contains("ScootPageHeader("))
         XCTAssertFalse(investigation.contains("PageTitle(text:"))
 
+        // Firmware-Labor APPROVED chrome honesty (hub + analysis).
+        let fwHub = try source("FirmwareForensics/FirmwareForensicsHubView.swift")
+        XCTAssertTrue(fwHub.contains("ScootPageHeader("))
+        XCTAssertTrue(fwHub.contains("Importierte Datei"))
+        XCTAssertTrue(fwHub.contains("FactoryIntelligence.versionIsNotStockProof"))
+        XCTAssertFalse(fwHub.contains("PageTitle(text:"))
+        XCTAssertFalse(fwHub.localizedCaseInsensitiveContains("flashen"))
+        XCTAssertFalse(fwHub.localizedCaseInsensitiveContains("entsperren"))
+
+        let fwAnalysis = try source("FirmwareForensics/FirmwareForensicsAnalysisView.swift")
+        XCTAssertTrue(fwAnalysis.contains("ScootPageHeader("))
+        XCTAssertTrue(fwAnalysis.contains("Theme.card"))
+        XCTAssertTrue(fwAnalysis.contains("Archiv SHA-256"))
+        XCTAssertTrue(fwAnalysis.contains("nicht erfunden"))
+        XCTAssertTrue(fwAnalysis.contains("FactoryIntelligence.versionIsNotStockProof"))
+        XCTAssertFalse(fwAnalysis.contains(".navigationTitle("))
+        XCTAssertFalse(fwAnalysis.localizedCaseInsensitiveContains("Firmware flashen"))
+        XCTAssertFalse(fwAnalysis.localizedCaseInsensitiveContains("Unlock starten"))
+
         XCTAssertTrue(ScooterThumbnailAsset.vehicleAssetsPending)
         XCTAssertEqual(
             ScooterThumbnailAsset.name(for: ScooterProfile.zt3ProD),

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Cycle-8 end-to-end flow:
 /// pick → integrity (SHA-256/MD5) → optional server job → status → findings → save.
+/// UI 5.0 APPROVED: ScootPageHeader + matte Theme.card / Theme.line — read-only, no flash/unlock/write.
 struct FirmwareForensicsAnalysisView: View {
     var mode: FirmwareForensicsMode = .fileOnly
     var vehicleContext: FirmwareVehicleContext? = nil
@@ -85,7 +86,7 @@ struct FirmwareForensicsAnalysisView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(combinesWithReadout ? "Mit Auslese" : "Datei allein")
+            // Kein navigationTitle — ScootPageHeader oben ist die einzige Überschrift (UI 5.0).
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -121,15 +122,20 @@ struct FirmwareForensicsAnalysisView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text(combinesWithReadout ? "Datei mit Auslese prüfen" : "Datei allein prüfen")
-                .font(Theme.sectionTitle)
-                .foregroundStyle(Theme.textPrimary)
-            Text("Datei wählen, Integrität prüfen, optional Server-Analyse. Funktionen bleiben unverändert.")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textSecondary)
+            ScootPageHeader(
+                title: combinesWithReadout ? "Mit Auslese" : "Datei allein",
+                subtitle: combinesWithReadout
+                    ? "Datei mit Auslese prüfen — Integrität, optionale Server-Analyse."
+                    : "Datei allein prüfen — Integrität, optionale Server-Analyse."
+            )
+
+            Text("Importierte Datei ≠ installierte Fahrzeug-Firmware. Keine Flash-, Unlock- oder Schreibfunktion. Unklare Befunde bleiben neutral — keine erfundenen Nachweise.")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
+
             DisclosureGroup {
-                Text("Ablauf: Datei → SHA-256/MD5 → lokale Crypto-Prüfung → optional Server-Job → Befunde. Verschlüsselte Images werden nie als erfolgreich decompiliert angezeigt.")
+                Text("Ablauf: Datei → SHA-256/MD5 → lokale Crypto-Prüfung → optional Server-Job → Befunde. Fortschritt und Digests spiegeln gemessene Werte. Verschlüsselte Images werden nie als erfolgreich decompiliert angezeigt. \(FactoryIntelligence.versionIsNotStockProof)")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -155,8 +161,12 @@ struct FirmwareForensicsAnalysisView: View {
         }
         .padding(Theme.Space.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+        )
     }
 
     private func statusColor(_ status: FirmwareAnalysisJobUIStatus) -> Color {
@@ -173,7 +183,11 @@ struct FirmwareForensicsAnalysisView: View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Text("Integrität")
                 .font(Theme.sectionTitle)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
+            Text("SHA-256 / MD5 aus dem gewählten Archiv bzw. der Payload — keine Signaturbehauptung ohne Messung.")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
             metaRow("Datei", report.originalFileName)
             metaRow("Archiv SHA-256", report.archiveDigest.sha256)
             metaRow("Archiv MD5", report.archiveDigest.md5)
@@ -186,10 +200,7 @@ struct FirmwareForensicsAnalysisView: View {
             metaRow("Crypto", report.crypto.status.label)
             metaRow("Format", report.crypto.detectedFormat)
         }
-        .padding(Theme.Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .matteForensicsCard()
     }
 
     @ViewBuilder
@@ -197,10 +208,10 @@ struct FirmwareForensicsAnalysisView: View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Text("Befunde")
                 .font(Theme.sectionTitle)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
             Text(report.summary)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(report.verdictRationale)
                 .font(Theme.caption)
@@ -214,23 +225,28 @@ struct FirmwareForensicsAnalysisView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            ForEach(report.evidence.prefix(12)) { item in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                    Text(item.detail)
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            let items = report.evidence
+            if items.isEmpty {
+                Text("Keine lokalen Evidenzzeilen — fehlende Befunde werden nicht erfunden.")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(items.prefix(12)) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(item.detail)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
             }
         }
-        .padding(Theme.Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .matteForensicsCard()
     }
 
     @ViewBuilder
@@ -238,7 +254,7 @@ struct FirmwareForensicsAnalysisView: View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
             Text("Server-Analyse")
                 .font(Theme.sectionTitle)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.textPrimary)
 
             let client = FirmwareServerAnalysisClient.fromAppSettings()
             if !client.isConfigured {
@@ -260,8 +276,18 @@ struct FirmwareForensicsAnalysisView: View {
                 }
 
                 if isServerBusy {
-                    ProgressView(value: Double(serverJob?.progressPercent ?? 0), total: 100)
-                        .tint(Theme.accent)
+                    // Honest progress: only determinate when the wire status reports a percent.
+                    if let job = serverJob {
+                        ProgressView(value: Double(job.progressPercent), total: 100)
+                            .tint(Theme.accent)
+                        Text("Server-Fortschritt \(job.progressPercent) % · \(job.state.rawValue)")
+                            .font(Theme.meta)
+                            .foregroundStyle(Theme.textMuted)
+                    } else {
+                        ProgressView("Server-Job läuft…")
+                            .font(Theme.caption)
+                            .tint(Theme.accent)
+                    }
                 }
                 if let job = serverJob {
                     metaRow("Job", job.jobId)
@@ -273,14 +299,11 @@ struct FirmwareForensicsAnalysisView: View {
                 }
             }
 
-            Text("Token/URL kommen aus App-Einstellungen — kein AuthSession-Secret in diesem Build.")
+            Text("Token/URL kommen aus App-Einstellungen — kein AuthSession-Secret in diesem Build. Kein Flash/Unlock/Write.")
                 .font(Theme.meta)
                 .foregroundStyle(Theme.textMuted)
         }
-        .padding(Theme.Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .matteForensicsCard()
     }
 
     @ViewBuilder
@@ -303,7 +326,7 @@ struct FirmwareForensicsAnalysisView: View {
                 .frame(width: 110, alignment: .leading)
             Text(value)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Theme.textPrimary.opacity(0.9))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -408,5 +431,20 @@ struct FirmwareForensicsAnalysisView: View {
             errorText = error.localizedDescription
             uiStatus = .failed
         }
+    }
+}
+
+private extension View {
+    /// UI 5.0 matte forensics card — Theme.card + hairline, no glow.
+    func matteForensicsCard() -> some View {
+        self
+            .padding(Theme.Space.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.line, lineWidth: Theme.Control.hairline)
+            )
     }
 }

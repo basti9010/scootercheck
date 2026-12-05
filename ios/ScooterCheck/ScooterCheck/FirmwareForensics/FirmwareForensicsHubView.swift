@@ -51,7 +51,12 @@ struct FirmwareForensicsHubView: View {
                     subtitle: "Direktzugriff auf die vorhandene Analyse. Der empfohlene Einstieg ist „E-Scooter untersuchen“."
                 )
 
-                Text("Importierte Datei ≠ installierte Fahrzeug-Firmware. Keine Flash-, Aktivierungs- oder Tuning-Funktion. Abweichung allein ist kein Manipulationsbeweis.")
+                Text("Importierte Datei ≠ installierte Fahrzeug-Firmware. Keine Flash-, Unlock-, Aktivierungs- oder Tuning-Funktion. Abweichung allein ist kein Manipulationsbeweis. Unklare Befunde bleiben neutral.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(FactoryIntelligence.versionIsNotStockProof)
                     .font(Theme.meta)
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -59,7 +64,7 @@ struct FirmwareForensicsHubView: View {
                 VStack(spacing: Theme.Space.listGap) {
                     ScootFunctionCard(
                         title: "Datei allein auswerten",
-                        subtitle: "ZIP/ENC/BIN lokal und optional auf dem Server (Decrypt + Ghidra). Ohne Fahrzeugbezug.",
+                        subtitle: "ZIP/ENC/BIN lokal und optional auf dem Server (Decrypt + Ghidra). Ohne Fahrzeugbezug — nur Lesen/Analyse.",
                         systemImage: "doc.text.magnifyingglass"
                     ) {
                         mode = .fileOnly
@@ -68,8 +73,8 @@ struct FirmwareForensicsHubView: View {
                     ScootFunctionCard(
                         title: "Mit Scooter-Auslese kombinieren",
                         subtitle: vehicleContext != nil
-                            ? "Aktuelle Auslese ist vorhanden — Datei wird dem Fahrzeugkontext zugeordnet (Dual-Source)."
-                            : "Zuerst einen E-Scooter auslesen, dann Firmware-Datei dazu legen.",
+                            ? "Aktuelle Auslese ist vorhanden — Datei wird dem Fahrzeugkontext zugeordnet (Dual-Source). Kein Flash/Write."
+                            : "Zuerst einen E-Scooter auslesen, dann Firmware-Datei dazu legen. Kein Flash/Write.",
                         systemImage: "link"
                     ) {
                         mode = .withReadout
