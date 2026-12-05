@@ -51,6 +51,7 @@ struct AktenRawDataViewer: View {
         }
     }
 
+    @ViewBuilder
     private var structuredList: some View {
         let rows = structuredRows
         if rows.isEmpty {

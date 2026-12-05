@@ -126,6 +126,11 @@
 		A10000000000000000000A2F /* AuthAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2F /* AuthAPIClient.swift */; };
 		A10000000000000000000A33 /* AuthCredentialsNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */; };
 		A10000000000000000000A31 /* AuthGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B31 /* AuthGateView.swift */; };
+		A10000000000000000000B40 /* AppUpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B40 /* AppUpdateModels.swift */; };
+		A10000000000000000000B41 /* AppUpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B41 /* AppUpdateChecker.swift */; };
+		A10000000000000000000B42 /* AppUpdateGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B42 /* AppUpdateGateView.swift */; };
+		A10000000000000000000B44 /* AdminClientUpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B44 /* AdminClientUpdateView.swift */; };
+		A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B43 /* AppUpdateGateTests.swift */; };
 		A10000000000000000000A2E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2E /* AuthModels.swift */; };
 		A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B39 /* AuthSessionPolicy.swift */; };
 		A10000000000000000000A30 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B30 /* AuthSessionStore.swift */; };
@@ -383,6 +388,11 @@
 		B10000000000000000000B2F /* AuthAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAPIClient.swift; sourceTree = "<group>"; };
 		B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCredentialsNormalizer.swift; sourceTree = "<group>"; };
 		B10000000000000000000B31 /* AuthGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthGateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B40 /* AppUpdateModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000B41 /* AppUpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateChecker.swift; sourceTree = "<group>"; };
+		B10000000000000000000B42 /* AppUpdateGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B44 /* AdminClientUpdateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminClientUpdateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B43 /* AppUpdateGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000B2E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000B39 /* AuthSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPolicy.swift; sourceTree = "<group>"; };
 		B10000000000000000000B30 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
@@ -690,7 +700,11 @@
 				B10000000000000000000B36 /* AuthUserCache.swift */,
 				B10000000000000000000B39 /* AuthSessionPolicy.swift */,
 				B10000000000000000000B31 /* AuthGateView.swift */,
+				B10000000000000000000B40 /* AppUpdateModels.swift */,
+				B10000000000000000000B41 /* AppUpdateChecker.swift */,
+				B10000000000000000000B42 /* AppUpdateGateView.swift */,
 				B10000000000000000000B32 /* AdminViews.swift */,
+				B10000000000000000000B44 /* AdminClientUpdateView.swift */,
 				B100000000000000000000F6 /* AdminUserEditView.swift */,
 				B100000000000000000000F5 /* ChangePasswordView.swift */,
 				B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */,
@@ -856,6 +870,7 @@
 				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
 				B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */,
+				B10000000000000000000B43 /* AppUpdateGateTests.swift */,
 				B10000000000000000000B3A /* AuthSessionPolicyTests.swift */,
 				B10000000000000000000B37 /* AuthSessionStoreTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
@@ -1152,6 +1167,10 @@
 				A10000000000000000000A36 /* AuthUserCache.swift in Sources */,
 				A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */,
 				A10000000000000000000A31 /* AuthGateView.swift in Sources */,
+				A10000000000000000000B40 /* AppUpdateModels.swift in Sources */,
+				A10000000000000000000B41 /* AppUpdateChecker.swift in Sources */,
+				A10000000000000000000B42 /* AppUpdateGateView.swift in Sources */,
+				A10000000000000000000B44 /* AdminClientUpdateView.swift in Sources */,
 				A10000000000000000000A32 /* AdminViews.swift in Sources */,
 				A100000000000000000000F6 /* AdminUserEditView.swift in Sources */,
 				A100000000000000000000F5 /* ChangePasswordView.swift in Sources */,
@@ -1265,6 +1284,7 @@
 				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
 				A10000000000000000000A3C /* AuthSecurityRegressionTests.swift in Sources */,
+				A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */,
 				A10000000000000000000A3A /* AuthSessionPolicyTests.swift in Sources */,
 				A10000000000000000000A37 /* AuthSessionStoreTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,

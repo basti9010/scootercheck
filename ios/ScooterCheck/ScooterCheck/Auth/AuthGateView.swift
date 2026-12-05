@@ -15,36 +15,38 @@ struct AuthGateView: View {
     }
 
     var body: some View {
-        Group {
-            if auth.isBootstrapping {
-                ProgressView("Sitzung…")
-                    .tint(Theme.accent)
-            } else if auth.canUseLocalFeatures {
-                // Offline: cached active session keeps local investigation data reachable.
-                VStack(spacing: 0) {
-                    if auth.isOfflineSession, let err = auth.lastError {
-                        Text(err)
-                            .font(Theme.caption)
-                            .foregroundStyle(Theme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Theme.bg.opacity(0.95))
+        AppUpdateGateView {
+            Group {
+                if auth.isBootstrapping {
+                    ProgressView("Sitzung…")
+                        .tint(Theme.accent)
+                } else if auth.canUseLocalFeatures {
+                    // Offline: cached active session keeps local investigation data reachable.
+                    VStack(spacing: 0) {
+                        if auth.isOfflineSession, let err = auth.lastError {
+                            Text(err)
+                                .font(Theme.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Theme.bg.opacity(0.95))
+                        }
+                        ContentView()
+                            .environmentObject(auth)
                     }
-                    ContentView()
-                        .environmentObject(auth)
+                } else if auth.isLoggedIn {
+                    NavigationStack {
+                        pendingView
+                    }
+                } else {
+                    authForm
                 }
-            } else if auth.isLoggedIn {
-                NavigationStack {
-                    pendingView
-                }
-            } else {
-                authForm
             }
+            .preferredColorScheme(.dark)
+            .tint(Theme.accent)
+            .task { await auth.bootstrap() }
         }
-        .preferredColorScheme(.dark)
-        .tint(Theme.accent)
-        .task { await auth.bootstrap() }
     }
 
     private var authForm: some View {
