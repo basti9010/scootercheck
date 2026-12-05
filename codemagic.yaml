@@ -46,7 +46,48 @@ workflows:
     # Intentionally NO publishing: block — no submit_to_testflight, no ASC upload.
 
   # ---------------------------------------------------------------------------
+  # Signed Preflight (B): Device/App Store IPA with signing — NO publishing.
+  # Start ONLY manually in Codemagic UI. Never wire push/PR auto-triggers to upload.
+  # Do NOT start workflow „testflight“ from this cycle.
+  # ---------------------------------------------------------------------------
+  ios-signed-preflight:
+    name: ScooterCheck iOS Signed Preflight (no upload)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    # No app_store_connect integration here — avoids accidental publish helpers.
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.scootercheck.app
+      vars:
+        XCODE_WORKSPACE: ""
+        XCODE_PROJECT: ios/ScooterCheck/ScooterCheck.xcodeproj
+        XCODE_SCHEME: ScooterCheck
+        BUNDLE_ID: com.scootercheck.app
+      xcode: 26
+    scripts:
+      - name: Set preflight build number (no ASC mutation)
+        script: |
+          cd ios/ScooterCheck
+          # Prefixed stamp — NOT the final upload build number.
+          # Final upload must re-query ASC latest+1 under owner approval.
+          STAMP="9$(date -u +%y%m%d%H)"
+          agvtool new-version -all "$STAMP" || \
+            xcrun agvtool new-version -all "$STAMP"
+          echo "PREFLIGHT_BUILD_NUMBER=$STAMP"
+      - name: Build signed IPA (no upload)
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    # ABSOLUTE: no publishing / no submit_to_testflight / no ASC transfer.
+
+  # ---------------------------------------------------------------------------
   # Upload workflow — Freigabe required. submit_to_testflight: true.
+  # DO NOT START during Final Signing Preflight.
   # ---------------------------------------------------------------------------
   testflight:
     name: ScooterCheck TestFlight
