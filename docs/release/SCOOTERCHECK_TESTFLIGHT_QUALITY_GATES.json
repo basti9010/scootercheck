@@ -3,24 +3,37 @@
     "document": "docs/release/SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json",
     "branch": "cursor/testflight-readiness-rc-b100",
     "pr": "https://github.com/basti9010/scootercheck/pull/154",
-    "tipCommitAtWrite": "459307be16f58199ab1b4a4d07574a0c60955fcc",
-    "generatedAt": "2026-12-05T06:32:00Z",
+    "tipCommitAtWrite": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+    "generatedAt": "2026-12-05T06:40:00Z",
     "timezone": "Europe/Berlin",
     "recommendation": "CONDITIONAL_READY",
     "policy": "FORENSIC FIRST / FEATURE FREEZE / NO UNAUTHORIZED RELEASE. Statuses: PASS|PARTIAL|BLOCKED|NOT_RUN|NOT_VERIFIED|PENDING_OWNER_APPROVAL.",
     "counts": {
-      "PASS": 59,
+      "PASS": 61,
       "PARTIAL": 20,
-      "BLOCKED": 3,
+      "NOT_VERIFIED": 4,
       "NOT_RUN": 4,
-      "NOT_VERIFIED": 6,
       "PENDING_OWNER_APPROVAL": 1,
-      "FAIL": 0
+      "BLOCKED": 3
     },
     "gateCount": 93,
     "masterTaskSection": 32,
     "dependencyGraph": "docs/release/SCOOTERCHECK_PR_DEPENDENCY_GRAPH.json",
-    "evaluatedProductTip": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2"
+    "evaluatedProductTip": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2",
+    "tipCi": {
+      "iosUnitTests": {
+        "status": "success",
+        "runId": 47489034750,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47489034750",
+        "headSha": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
+      },
+      "iosReleaseBuildOnly": {
+        "status": "success",
+        "runId": 47489034760,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47489034760",
+        "headSha": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
+      }
+    }
   },
   "gates": [
     {
@@ -42,7 +55,7 @@
       "status": "PASS",
       "agent": "project-manager",
       "commit": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
-      "evidence": "docs/release/SCOOTERCHECK_PR_DEPENDENCY_GRAPH.json — #139–#153 tips ancestors of RC.",
+      "evidence": "docs/release/SCOOTERCHECK_PR_DEPENDENCY_GRAPH.json \u2014 #139\u2013#153 tips ancestors of RC.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -55,7 +68,7 @@
       "status": "PASS",
       "agent": "project-manager",
       "commit": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
-      "evidence": "git merge-base --is-ancestor for listed PR tips → PASS.",
+      "evidence": "git merge-base --is-ancestor for listed PR tips \u2192 PASS.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -104,30 +117,36 @@
     {
       "id": "IOS_DEBUG_BUILD_PASS",
       "priority": "P0",
-      "status": "NOT_VERIFIED",
+      "status": "PASS",
       "agent": "ios-developer",
-      "commit": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2",
-      "evidence": "Tip CI Build & XCTest IN_PROGRESS/queued on 7f04c70 (runs 47488928991 / 47488928874). Prior design-completion tip 6ca8a8b SUCCESS (47487236854) — not sufficient to claim tip PASS.",
+      "commit": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+      "evidence": "Tip a4b3382 iOS Unit Tests SUCCESS run 47489034750.",
       "testLink": null,
       "artifactLink": null,
-      "limitations": "",
-      "openTasks": [
-        "Await tip CI green"
-      ],
-      "blocksInternalTestFlight": false
+      "limitations": "Simulator unit-test job; not device archive.",
+      "openTasks": [],
+      "blocksInternalTestFlight": false,
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47489034750"
+      ]
     },
     {
       "id": "IOS_RELEASE_BUILD_PASS",
       "priority": "P0",
       "status": "PARTIAL",
       "agent": "ios-developer",
-      "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "Release Simulator/Device archive not executed on Linux agent; Codemagic ios-build-only prepared.",
+      "commit": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+      "evidence": "GHA ios-release-build-only SUCCESS on tip a4b3382 (run 47489034760) \u2014 Release Simulator/build-only path. Device Archive still NOT_VERIFIED.",
       "testLink": null,
       "artifactLink": null,
-      "limitations": "",
-      "openTasks": [],
-      "blocksInternalTestFlight": false
+      "limitations": "Build-only \u2260 signed IPA upload.",
+      "openTasks": [
+        "Produce signed device archive under owner Codemagic/signing"
+      ],
+      "blocksInternalTestFlight": false,
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47489034760"
+      ]
     },
     {
       "id": "IOS_DEVICE_ARCHIVE_VALIDATED",
@@ -382,7 +401,7 @@
       "status": "PASS",
       "agent": "forensic-expert",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "missing≠0 / — display.",
+      "evidence": "missing\u22600 / \u2014 display.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -551,7 +570,7 @@
       "status": "PASS",
       "agent": "qa-security",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "Server admin authz present; UI hide ≠ authz noted.",
+      "evidence": "Server admin authz present; UI hide \u2260 authz noted.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -694,7 +713,7 @@
       "status": "PASS",
       "agent": "qa-security",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "PASS_WITH_NOTES — no committed private keys/ASC p8.",
+      "evidence": "PASS_WITH_NOTES \u2014 no committed private keys/ASC p8.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -837,7 +856,7 @@
       "status": "PASS",
       "agent": "ui-ux-designer",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "PENDING → scooter_generic.",
+      "evidence": "PENDING \u2192 scooter_generic.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -915,7 +934,7 @@
       "status": "PARTIAL",
       "agent": "qa-security",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "Build-only paths safe; upload workflows still exist — do not start.",
+      "evidence": "Build-only paths safe; upload workflows still exist \u2014 do not start.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -1019,7 +1038,7 @@
       "status": "PASS",
       "agent": "ios-developer",
       "commit": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
-      "evidence": "Strategy: latest TF build + 1 at upload time — do not invent numbers.",
+      "evidence": "Strategy: latest TF build + 1 at upload time \u2014 do not invent numbers.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
@@ -1029,17 +1048,18 @@
     {
       "id": "IOS_XCTEST_PASS",
       "priority": "P0",
-      "status": "NOT_VERIFIED",
+      "status": "PASS",
       "agent": "qa-security",
-      "commit": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2",
-      "evidence": "Same as IOS_DEBUG_BUILD_PASS — tip XCTest not concluded on 7f04c70; prior tip green only.",
+      "commit": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+      "evidence": "XCTest SUCCESS on RC tip a4b3382 (run 47489034750), including FAQ/UI release-only fixes.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
-      "openTasks": [
-        "Await tip XCTest conclusion"
-      ],
-      "blocksInternalTestFlight": false
+      "openTasks": [],
+      "blocksInternalTestFlight": false,
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47489034750"
+      ]
     },
     {
       "id": "BACKEND_REGRESSION_PASS",
@@ -1072,13 +1092,19 @@
       "priority": "P0",
       "status": "PARTIAL",
       "agent": "project-manager",
-      "commit": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
-      "evidence": "Subset PASS; device/archive/signing incomplete.",
+      "commit": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+      "evidence": "Tip CI green (unit + release-build-only) + BLE/security PASS; signing/ASC/device still open.",
       "testLink": null,
       "artifactLink": null,
       "limitations": "",
-      "openTasks": [],
-      "blocksInternalTestFlight": false
+      "openTasks": [
+        "Owner signing verification before upload"
+      ],
+      "blocksInternalTestFlight": false,
+      "links": [
+        "https://github.com/basti9010/scootercheck/actions/runs/47489034750",
+        "https://github.com/basti9010/scootercheck/actions/runs/47489034760"
+      ]
     },
     {
       "id": "HARDWARE_VALIDATION_STATUS_HONEST",
@@ -1190,12 +1216,12 @@
       "status": "BLOCKED",
       "agent": "project-manager",
       "commit": "eaef93421c1c1f501ea7c95cc37d357eb92a0597",
-      "evidence": "§33 Groups A–F unchecked; IPHONE_DEVICE_VERIFIED=false across RELEASE_STABILIZATION / ACCEPTANCE / internal testplan. Agents cannot device-verify.",
+      "evidence": "\u00a733 Groups A\u2013F unchecked; IPHONE_DEVICE_VERIFIED=false across RELEASE_STABILIZATION / ACCEPTANCE / internal testplan. Agents cannot device-verify.",
       "testLink": null,
       "artifactLink": "docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_TESTPLAN.md",
       "limitations": "Owner physical Internal TF checklist required.",
       "openTasks": [
-        "Owner execute §33 A–F after install"
+        "Owner execute \u00a733 A\u2013F after install"
       ],
       "blocksInternalTestFlight": false
     },
@@ -1205,7 +1231,7 @@
       "status": "BLOCKED",
       "agent": "qa-security",
       "commit": "d0a945acab904d394d8b9e1def8a5ab80c91c0d2",
-      "evidence": "Design-completion gate remains BLOCKED — visual-validation artifact without owner PNG matrix. XCUIApplication target absent.",
+      "evidence": "Design-completion gate remains BLOCKED \u2014 visual-validation artifact without owner PNG matrix. XCUIApplication target absent.",
       "testLink": null,
       "artifactLink": "docs/SCOOTERCHECK_DESIGN_COMPLETION_QUALITY_GATES.json",
       "limitations": "Non-blocking for internal TF if owner accepts ImageRenderer + device checklist; blocking for pixel sign-off.",
@@ -1220,7 +1246,7 @@
       "status": "PASS",
       "agent": "forensic-expert",
       "commit": "2359f215ee0d3f309affa643a8d15805152d2461",
-      "evidence": "§33 plan Groups A–F authored; no tuning/manipulation steps; device execution blocked until TF build.",
+      "evidence": "\u00a733 plan Groups A\u2013F authored; no tuning/manipulation steps; device execution blocked until TF build.",
       "testLink": null,
       "artifactLink": "docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_TESTPLAN.md",
       "limitations": "",

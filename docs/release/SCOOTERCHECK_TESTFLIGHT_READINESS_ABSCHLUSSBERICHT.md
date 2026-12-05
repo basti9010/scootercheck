@@ -63,8 +63,9 @@ Siehe `SCOOTERCHECK_RC_MANIFEST.json` → `finalCommitSha` (Tip nach diesem Beri
 
 ## 10–12. iOS Build / XCTest / Backend
 
-- iOS Unit Tests auf Design-Completion-Tip grün; RC-Tip nach Fixes erneut prüfen  
-- Device Archive: **NOT_VERIFIED**  
+- RC-Tip `a4b3382`: **iOS Unit Tests** SUCCESS ([47489034750](https://github.com/basti9010/scootercheck/actions/runs/47489034750))  
+- **iOS Release Build Only** SUCCESS ([47489034760](https://github.com/basti9010/scootercheck/actions/runs/47489034760)) — kein ASC-Upload  
+- Device Archive / Signing: **NOT_VERIFIED**  
 - Backend: Client-Kompatibilität PASS; kein Prod-Job; keine Live-Backend-Vollsuite
 
 ## 13–19. BLE / DQ / Forensic / Auth / Evidence / Migration
