@@ -24,7 +24,7 @@ Kein Merge · kein Deployment · kein TestFlight ohne Owner-Freigabe.
 | Branch | `cursor/design-completion-visual-validation-b100` |
 | Basis | `cursor/ui50-approved-design-b100` @ `e6a3571` (CI green [47433485997](https://github.com/basti9010/scootercheck/actions/runs/47433485997)) |
 | PR | [#153](https://github.com/basti9010/scootercheck/pull/153) (stacked on [#152](https://github.com/basti9010/scootercheck/pull/152) → #151) |
-| Tip (dieser Bericht) | `3011a020707fde6c56c3e2a1b7e8511ace31d120` |
+| Tip (dieser Bericht) | `f8e5ca42f8ce219bf9506f77bb1639a765546b14` |
 
 ### Commits seit `e6a3571`
 
@@ -40,6 +40,8 @@ Kein Merge · kein Deployment · kein TestFlight ohne Owner-Freigabe.
 | `cf90ae9` | D3 Home recents + D4 Live speedometer |
 | `d93c3e9` | CI: visual validation PR base ui50 |
 | `3011a02` | §30 quality gates ledger |
+| `a17b769` | Abschlussbericht |
+| `f8e5ca4` | FORENSIC FIRST policy + agent wiring |
 
 ---
 
@@ -148,7 +150,8 @@ Method: `docs/SCOOTERCHECK_DESIGN_VISUAL_COMPARISON.md` (structural, no fake % m
 | Check | Status |
 |-------|--------|
 | Base UI 5.0 CI (`e6a3571`) | SUCCESS [47433485997](https://github.com/basti9010/scootercheck/actions/runs/47433485997) |
-| Design-completion tip CI | In progress at report time — see PR #153 checks |
+| Tip Unit Tests (`f8e5ca4`) | SUCCESS [47487236854](https://github.com/basti9010/scootercheck/actions/runs/47487236854) |
+| Tip UI Visual Validation | SUCCESS [47487232178](https://github.com/basti9010/scootercheck/actions/runs/47487232178) — artifact without PNG pack; gate remains BLOCKED |
 | New tests | Manifest integrity; Vehicle asset registry; Live telemetry power-computed; ImageRenderer snapshots |
 
 ---
@@ -169,12 +172,14 @@ Source: `docs/SCOOTERCHECK_DESIGN_COMPLETION_QUALITY_GATES.json`
 
 | Status | Count |
 |--------|------:|
-| PASS | 9 |
-| PARTIAL | 16 |
+| PASS | 11 |
+| PARTIAL | 14 |
 | NOT_RUN | 6 |
 | BLOCKED | 1 |
 | PENDING_OWNER_APPROVAL | 1 |
 | FAIL | 0 |
+
+(`IOS_BUILD_SUCCESS` + `XCTEST_SUCCESS` promoted after tip CI green.)
 
 ---
 
@@ -205,7 +210,7 @@ Source: `docs/SCOOTERCHECK_DESIGN_COMPLETION_QUALITY_GATES.json`
 
 | Dimension | Bewertung |
 |-----------|-----------|
-| Technische Bereitschaft | PARTIAL — awaiting tip CI |
+| Technische Bereitschaft | PARTIAL — tip CI green; screenshot pack / owner acceptance still open |
 | Visuelle Bereitschaft | PARTIAL — implementation advanced; XCUI matrix blocked |
 | Hardwarevalidierung | Not claimed |
 | TestFlight | **NO** without owner |

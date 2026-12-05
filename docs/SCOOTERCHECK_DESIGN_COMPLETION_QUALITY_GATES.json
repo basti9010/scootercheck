@@ -12,13 +12,28 @@
       "url": "https://github.com/basti9010/scootercheck/actions/runs/47433485997",
       "headSha": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c"
     },
-    "tipCommitAtWrite": "d93c3e9cf3c0fb60672b4ab9542a3862970914d1",
+    "tipCommitAtWrite": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+    "tipCi": {
+      "iosUnitTests": {
+        "status": "success",
+        "runId": 47487236854,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47487236854",
+        "headSha": "f8e5ca42f8ce219bf9506f77bb1639a765546b14"
+      },
+      "iosUiVisualValidation": {
+        "status": "success",
+        "runId": 47487232178,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47487232178",
+        "headSha": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+        "note": "Workflow green; artifact lacks PNG pack (xcresult + method docs only) — REAL_IOS_SIMULATOR_SCREENSHOTS_CREATED remains BLOCKED."
+      }
+    },
     "pr": "https://github.com/basti9010/scootercheck/pull/153",
     "stackParent": "https://github.com/basti9010/scootercheck/pull/152",
-    "policy": "Only evidenced gates may be PASS. No merge / deploy / TestFlight without owner approval.",
-    "generatedAt": "2026-12-05T06:00:00Z",
+    "policy": "Only evidenced gates may be PASS. No merge / deploy / TestFlight without owner approval. FORENSIC FIRST (docs/FORENSIC_FIRST_POLICY.md).",
+    "generatedAt": "2026-12-05T06:15:00Z",
     "generatedBy": "project-manager",
-    "note": "tipCommitAtWrite is pre-commit HEAD; gate commit will be subsequent docs commit on same branch."
+    "note": "Updated after tip CI success on f8e5ca4 (Forensic First policy commit)."
   },
   "gates": [
     {
@@ -322,16 +337,17 @@
       "status": "BLOCKED",
       "agent": "qa-security",
       "commit": "d0a945acab904d394d8b9e1def8a5ab80c91c0d2",
-      "evidence": "ImageRenderer workflow + empty artifacts/ui-visual-validation/snapshots present; XCUIApplication UITest target absent; no downloadable full-app Simulator screenshot pack for the 45-scenario matrix.",
+      "evidence": "Workflow ios-ui-visual-validation SUCCESS on tip f8e5ca4 (run 47487232178) and uploaded artifact ui-visual-validation (~1.3 MB). Downloaded contents: xcresult + method/README docs — no PNG pack for the 45-scenario matrix. XCUIApplication UITest target still absent.",
       "links": [
         "docs/SCOOTERCHECK_DESIGN_COMPLETION_QA.md",
         "artifacts/ui-visual-validation/README.md",
-        ".github/workflows/ios-ui-visual-validation.yml"
+        ".github/workflows/ios-ui-visual-validation.yml",
+        "https://github.com/basti9010/scootercheck/actions/runs/47487232178"
       ],
-      "limitations": "ImageRenderer chrome snapshots ≠ XCUIApplication full-app screenshots. Linux agents cannot run xcodebuild.",
+      "limitations": "Green workflow ≠ owner-usable Simulator screenshot gallery. ImageRenderer PNGs not present in artifact.",
       "openTasks": [
-        "Produce UITest or equivalent Simulator artifacts",
-        "Upload ui-visual-validation Actions artifact with PNGs"
+        "Emit PNG snapshots into the Actions artifact",
+        "Or add XCUIApplication UITest pack for full-app shots"
       ]
     },
     {
@@ -432,32 +448,29 @@
     },
     {
       "id": "IOS_BUILD_SUCCESS",
-      "status": "PARTIAL",
+      "status": "PASS",
       "agent": "qa-security",
-      "commit": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
-      "evidence": "Base branch tip e6a3571 iOS Unit Tests SUCCESS (run 47433485997). Design-completion branch CI in progress / not yet a proven green tip at gate write time.",
+      "commit": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+      "evidence": "Tip f8e5ca4 iOS Unit Tests SUCCESS (run 47487236854, job Build & XCTest iOS Simulator). Visual-validation workflow also SUCCESS (run 47487232178).",
       "links": [
-        "https://github.com/basti9010/scootercheck/actions/runs/47433485997",
+        "https://github.com/basti9010/scootercheck/actions/runs/47487236854",
+        "https://github.com/basti9010/scootercheck/actions/runs/47487232178",
         "https://github.com/basti9010/scootercheck/pull/153"
       ],
-      "limitations": "Tip cf90ae9 (and later) not claimed green until Actions concludes.",
-      "openTasks": [
-        "Wait for PR #153 iOS Unit Tests green on tip"
-      ]
+      "limitations": "Does not imply XCUIApplication UITest coverage or owner visual acceptance.",
+      "openTasks": []
     },
     {
       "id": "XCTEST_SUCCESS",
-      "status": "PARTIAL",
+      "status": "PASS",
       "agent": "qa-security",
-      "commit": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
-      "evidence": "XCTest SUCCESS on base e6a3571. New tests (DesignReferenceManifestTests, VehicleAssetRegistryTests, DesignVisualSnapshotTests, LiveTelemetryTests updates) present in tree but tip execution pending CI.",
+      "commit": "f8e5ca42f8ce219bf9506f77bb1639a765546b14",
+      "evidence": "XCTest SUCCESS on design-completion tip f8e5ca4 (run 47487236854), including DesignReferenceManifestTests / VehicleAssetRegistryTests / DesignVisualSnapshotTests / LiveTelemetry updates.",
       "links": [
-        "https://github.com/basti9010/scootercheck/actions/runs/47433485997"
+        "https://github.com/basti9010/scootercheck/actions/runs/47487236854"
       ],
-      "limitations": "Linux VM cannot run xcodebuild locally.",
-      "openTasks": [
-        "Confirm XCTest green on design-completion tip"
-      ]
+      "limitations": "Linux VM cannot run xcodebuild locally; evidence is GitHub Actions macos-15.",
+      "openTasks": []
     },
     {
       "id": "UI_TESTS_SUCCESS",
