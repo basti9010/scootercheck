@@ -37,8 +37,12 @@ Observed in the successful archive log (not fixed in this change — product fre
 1. Merge this Fastlane PR into the RC branch (Owner Freigabe).
 2. Merge the companion infra pin-bump PR into `main` (updates `FASTLANE_INFRA_PIN` to this commit).
 3. Actions → **iOS Signed Preflight – No Upload**
-4. Input `release_sha` = **full 40-char SHA of this Fastlane tip** (see PR / tip below after push)
+4. Input `release_sha` = **full 40-char SHA of this Fastlane tip** (`24b031ff700a883425ea1885be195c405100621c`)
 5. Leave `preflight_build_number` empty (auto) or digits/`x.y.z` only
 6. Expect artifact `ScooterCheck-signed-preflight-<short>` with `upload_status=NOT_EXECUTED` and IPA verify PASS
 
 No TestFlight upload in this flow.
+
+## Release SHA (this tip)
+
+`24b031ff700a883425ea1885be195c405100621c`
