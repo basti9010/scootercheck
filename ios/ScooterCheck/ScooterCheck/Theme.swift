@@ -103,19 +103,20 @@ enum Theme {
     // MARK: - Icons / Controls
 
     /// Zentrale Fahrzeugbild-Größen (Seitenprofil, Lenker rechts).
+    /// Assets sind auf 900×900 normalisiert (≈5 % Rand, gemeinsame Radaufstandslinie).
     enum ScooterThumb {
         /// Kompakte Fahrzeuglisten (Auslesen)
-        static let listWidth: CGFloat = 88
-        static let listHeight: CGFloat = 72
-        /// Aktenkarten
-        static let aktenWidth: CGFloat = 96
-        static let aktenHeight: CGFloat = 80
+        static let listWidth: CGFloat = 92
+        static let listHeight: CGFloat = 76
+        /// Aktenkarten — 100–115 pt Breite
+        static let aktenWidth: CGFloat = 108
+        static let aktenHeight: CGFloat = 90
         /// Fahrzeugübersicht / Gerät
-        static let overviewWidth: CGFloat = 132
-        static let overviewHeight: CGFloat = 110
+        static let overviewWidth: CGFloat = 140
+        static let overviewHeight: CGFloat = 116
         /// Verbundene Hero-Ansicht (max. Kartenbreite nutzen, nicht überdimensionieren)
-        static let heroWidth: CGFloat = 168
-        static let heroHeight: CGFloat = 140
+        static let heroWidth: CGFloat = 176
+        static let heroHeight: CGFloat = 146
     }
 
     enum Icon {

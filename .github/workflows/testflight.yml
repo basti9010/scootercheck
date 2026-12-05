@@ -72,8 +72,7 @@ on:
       - cursor/testflight-rc-quality-b100
       # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
       - cursor/release-stabilize-tf-b100
-      # Owner Freigabe: 5.1 TF inkl. ScooterDataTransferView (#171)
-      - cursor/full-audit-core-stabilize-b100
+      # 5.1 TF 851/864 uploaded; re-add only after explicit Freigabe.
     paths:
       - "ios/ScooterCheck/**"
       - ".github/workflows/testflight.yml"
