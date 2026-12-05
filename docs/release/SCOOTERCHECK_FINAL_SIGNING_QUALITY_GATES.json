@@ -1,0 +1,194 @@
+{
+  "meta": {
+    "document": "docs/release/SCOOTERCHECK_FINAL_SIGNING_QUALITY_GATES.json",
+    "masterTaskSection": 24,
+    "scope": "FINAL_SIGNING_PREFLIGHT_ONLY — compact; does not duplicate the 93-gate TF readiness matrix",
+    "fullGatesReference": "docs/release/SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json",
+    "branch": "cursor/testflight-readiness-rc-b100",
+    "pr": "https://github.com/basti9010/scootercheck/pull/154",
+    "productPin": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+    "docsTipCi": "aa3f66a591367b20e5a4c18cf128e7c726944be2",
+    "generatedAt": "2026-12-05T07:15:00Z",
+    "timezone": "Europe/Berlin",
+    "agent": "project-manager",
+    "recommendation": "CONDITIONAL_READY",
+    "policy": "FEATURE FREEZE / FORENSIC FIRST / NO MERGE / NO TF UPLOAD. Statuses: PASS|PARTIAL|BLOCKED|NOT_RUN|NOT_VERIFIED|PENDING_OWNER_APPROVAL.",
+    "counts": {
+      "PASS": 10,
+      "PARTIAL": 3,
+      "NOT_VERIFIED": 5,
+      "PENDING_OWNER_APPROVAL": 1,
+      "NOT_RUN": 1,
+      "BLOCKED": 0,
+      "FAIL": 0
+    },
+    "gateCount": 20,
+    "tipCi": {
+      "iosUnitTests": {
+        "status": "success",
+        "runId": 47490116536,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47490116536",
+        "headSha": "aa3f66a591367b20e5a4c18cf128e7c726944be2",
+        "xctest": {"executed": 652, "failures": 0, "verifiedInJobLog": true}
+      },
+      "iosReleaseBuildOnly": {
+        "status": "success",
+        "runId": 47490116469,
+        "url": "https://github.com/basti9010/scootercheck/actions/runs/47490116469",
+        "headSha": "aa3f66a591367b20e5a4c18cf128e7c726944be2",
+        "note": "Simulator Release; CODE_SIGNING_ALLOWED=NO; no ASC"
+      }
+    },
+    "signedIpa": {
+      "status": "NOT_VERIFIED",
+      "peerExpectation": "Cursor agents unlikely to produce verified signed device IPA; treat as open P0 until Codemagic/Mac evidence"
+    }
+  },
+  "gates": [
+    {
+      "id": "PRODUCT_PIN_LOCKED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "Product pin a4b3382; ios/ScooterCheck tree unchanged vs pin; tip aa3f66a docs-only. See SCOOTERCHECK_FINAL_PRODUCT_PIN.md.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "FEATURE_FREEZE_RESPECTED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "No new product features on Final Signing cycle; peer confirms BLE/UI UNCHANGED; only docs + optional Codemagic signed-preflight workflow (no publish).",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "IOS_XCTEST_PASS",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "Run 47490116536 SUCCESS on aa3f66a — Executed 652 tests, with 0 failures (job log verified).",
+      "links": ["https://github.com/basti9010/scootercheck/actions/runs/47490116536"],
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "IOS_RELEASE_BUILD_PASS",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "Run 47490116469 SUCCESS — Release simulator build-only. Not a signed device archive.",
+      "links": ["https://github.com/basti9010/scootercheck/actions/runs/47490116469"],
+      "limitations": "Build-only ≠ signed IPA",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "XCODE_SDK_REQUIREMENTS_VALIDATED",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "GHA tip used Xcode 26.3 / iPhoneSimulator SDK 26.2; Codemagic workflows pin xcode:26. Device archive with iOS 26 SDK not proven on pin.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "BUNDLE_IDENTIFIER_VALIDATED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "com.scootercheck.app",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "VERSIONING_STRATEGY_VALIDATED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "Marketing 1.0.0 kept; build = ASC latest+1 at upload; no invented numbers.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "BUILD_NUMBER_COLLISION_PREVENTED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "ASC_LATEST_PLUS_ONE_AT_UPLOAD strategy documented; CURRENT_PROJECT_VERSION in git is placeholder.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "BUILD_ONLY_WORKFLOW_AVAILABLE",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "GHA ios-release-build-only.yml + Codemagic ios-build-only (+ ios-signed-preflight without publishing).",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "CODEMAGIC_SIGNED_PREFLIGHT_DEFINED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "codemagic.yaml#ios-signed-preflight present: IPA artifacts, intentionally NO publishing / no submit_to_testflight.",
+      "limitations": "Workflow definition ≠ executed signed IPA",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "SIGNED_IPA_PRODUCED",
+      "priority": "P0",
+      "status": "NOT_VERIFIED",
+      "evidence": "No verified signed device IPA artifact for pin a4b3382 in this agent environment; peer Codemagic run not evidenced as SUCCESS with IPA.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "IOS_DEVICE_ARCHIVE_VALIDATED",
+      "priority": "P0",
+      "status": "NOT_VERIFIED",
+      "evidence": "No Xcode device archive on this tip in Cursor Linux; GHA Release Build Only is unsigned simulator.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "APPLE_SIGNING_CONFIGURATION_VALIDATED",
+      "priority": "P0",
+      "status": "NOT_VERIFIED",
+      "evidence": "DEVELOPMENT_TEAM empty in pbxproj; Match/certs/secrets unavailable to agents.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "PROVISIONING_STATUS_VERIFIED",
+      "priority": "P0",
+      "status": "NOT_VERIFIED",
+      "evidence": "Provisioning profiles / App Store distribution identity not accessible here.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "APP_STORE_CONNECT_READINESS",
+      "priority": "P0",
+      "status": "NOT_VERIFIED",
+      "evidence": "ASC app/TF group readiness not probed; do not invent ASC state.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "AUTOMATIC_UPLOAD_PREVENTED",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "evidence": "Build-only and signed-preflight paths have no publishing; Codemagic/GHA testflight workflows still armed if started.",
+      "openTasks": ["Do not start testflight / testflight.yml without Freigabe"],
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "NO_TESTFLIGHT_UPLOAD_TRIGGERED",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "No ASC/TestFlight upload executed this Final Signing Preflight cycle.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "NO_UNAUTHORIZED_RELEASE_ACTIONS",
+      "priority": "P0",
+      "status": "PASS",
+      "evidence": "No merge to main; no Hetzner prod deploy; no TF upload.",
+      "blocksInternalTestFlight": false
+    },
+    {
+      "id": "OWNER_TESTFLIGHT_APPROVAL_PENDING",
+      "priority": "P0",
+      "status": "PENDING_OWNER_APPROVAL",
+      "evidence": "Upload forbidden until explicit Product Owner Freigabe.",
+      "blocksInternalTestFlight": true
+    },
+    {
+      "id": "CODEMAGIC_SIGNED_PREFLIGHT_EXECUTED",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "evidence": "ios-signed-preflight may be defined; this PM pass did not start Codemagic and has no SUCCESS IPA evidence.",
+      "blocksInternalTestFlight": true
+    }
+  ]
+}
