@@ -171,6 +171,22 @@ enum PackIntegrity {
             }
         }
 
+        let reportsDir = directory.appendingPathComponent("reports", isDirectory: true)
+        if fileManager.fileExists(atPath: reportsDir.path) {
+            let reportItems = try fileManager.contentsOfDirectory(
+                at: reportsDir,
+                includingPropertiesForKeys: [.isRegularFileKey],
+                options: [.skipsHiddenFiles]
+            )
+            for url in reportItems {
+                var isDir: ObjCBool = false
+                guard fileManager.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
+                    continue
+                }
+                paths.insert("reports/\(url.lastPathComponent)")
+            }
+        }
+
         let photosDir = directory.appendingPathComponent("photos", isDirectory: true)
         if fileManager.fileExists(atPath: photosDir.path) {
             let photoItems = try fileManager.contentsOfDirectory(
