@@ -281,25 +281,35 @@ struct ProtocolHistoryOverviewView: View {
                         .accessibilityHidden(true)
                 }
 
-                CheckCoverThumbnail(entry: entry, size: 48)
+                // Primär: gespeichertes Modellbild (Seitenprofil). Foto-Cover optional klein.
+                ZStack(alignment: .bottomTrailing) {
+                    ScooterModelThumbnail(
+                        assetName: ScooterThumbnailAsset.name(for: entry.profile),
+                        preset: .akten
+                    )
+                    if entry.coverPhotoId != nil {
+                        CheckCoverThumbnail(entry: entry, size: 28)
+                            .offset(x: 4, y: 4)
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
+                    // 1–3: Modell → Evidenz → Datum
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
-                        Text(entry.protocolNumber)
+                        Text(entry.profile.family.title)
                             .font(Theme.cardTitle)
                             .foregroundStyle(Theme.textTitle)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.85)
                         Spacer(minLength: 4)
                         if let verdict = entry.verdict {
                             VerdictBadge(verdict: verdict, compact: true)
                         }
                     }
-                    Text("\(entry.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(entry.profile.family.title) · \(Int(entry.profile.ratedMaxKmh)) km/h")
+                    Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                         .font(Theme.meta)
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
                     if let serial = entry.serialDisplay, !serial.isEmpty {
                         Text(serial)
                             .font(Theme.meta.monospaced())
@@ -307,13 +317,17 @@ struct ProtocolHistoryOverviewView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
-                    // Personenbezug bewusst abgeschwächt (nicht accent-dominant).
                     if let subject = entry.subjectSummary ?? entry.knownLabel, !subject.isEmpty {
                         Text(subject)
                             .font(Theme.meta)
                             .foregroundStyle(Theme.textMuted)
                             .lineLimit(1)
                     }
+                    // Untersuchungsnummer sekundär
+                    Text(entry.protocolNumber)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textMuted.opacity(0.9))
+                        .lineLimit(1)
                 }
             }
             .padding(.horizontal, Theme.Space.cardPadding)
@@ -331,7 +345,7 @@ struct ProtocolHistoryOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(entry.protocolNumber)
+        .accessibilityLabel("\(entry.profile.family.title), \(entry.protocolNumber)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

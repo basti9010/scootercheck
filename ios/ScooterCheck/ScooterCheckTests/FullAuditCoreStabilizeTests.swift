@@ -67,6 +67,35 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         )
     }
 
+    func testScooterThumbSizesCentralized() {
+        XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.listWidth, 80)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.listWidth, 95)
+        XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.aktenWidth, 85)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.aktenWidth, 105)
+        XCTAssertGreaterThanOrEqual(Theme.ScooterThumb.overviewWidth, 110)
+        XCTAssertLessThanOrEqual(Theme.ScooterThumb.overviewWidth, 150)
+    }
+
+    func testScooterAssetsCatalogComplete() {
+        XCTAssertEqual(ScooterThumbnailAsset.allCatalogNames.count, 12)
+        XCTAssertEqual(ScooterThumbnailAsset.name(for: .ninebotF3), "scooter_f3pro")
+        XCTAssertEqual(ScooterThumbnailAsset.name(fromModelText: "Unknown"), ScooterThumbnailAsset.generic)
+    }
+
+    func testAktenHierarchyUsesModelNotProtocolAsPrimary() throws {
+        let src = try contents("History/ProtocolHistoryOverviewView.swift")
+        XCTAssertTrue(src.contains("entry.profile.family.title"))
+        XCTAssertTrue(src.contains("ScooterModelThumbnail("))
+        // Protocol number remains secondary meta, not cardTitle headline.
+        XCTAssertTrue(src.contains("// Untersuchungsnummer sekundär"))
+    }
+
+    func testSearchSonarIsCompact() throws {
+        let src = try contents("ContentView.swift")
+        XCTAssertTrue(src.contains("count == 0 ? (scanning ? 96 : 72) : 56"))
+        XCTAssertFalse(src.contains("size: count == 0 ? 220"))
+    }
+
     func testBluetoothUsageStringsAreDiagnosticsOnly() throws {
         let plistURL = sourceRoot()
             .appendingPathComponent("Info.plist")

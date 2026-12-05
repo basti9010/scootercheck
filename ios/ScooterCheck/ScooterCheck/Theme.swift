@@ -100,6 +100,22 @@ enum Theme {
 
     // MARK: - Icons / Controls
 
+    /// Zentrale Fahrzeugbild-Größen (Seitenprofil, Lenker rechts).
+    enum ScooterThumb {
+        /// Kompakte Fahrzeuglisten (Auslesen)
+        static let listWidth: CGFloat = 88
+        static let listHeight: CGFloat = 72
+        /// Aktenkarten
+        static let aktenWidth: CGFloat = 96
+        static let aktenHeight: CGFloat = 80
+        /// Fahrzeugübersicht / Gerät
+        static let overviewWidth: CGFloat = 132
+        static let overviewHeight: CGFloat = 110
+        /// Verbundene Hero-Ansicht (max. Kartenbreite nutzen, nicht überdimensionieren)
+        static let heroWidth: CGFloat = 168
+        static let heroHeight: CGFloat = 140
+    }
+
     enum Icon {
         static let compact: CGFloat = 16
         static let standard: CGFloat = 18

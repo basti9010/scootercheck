@@ -458,7 +458,7 @@ struct ContentView: View {
                     errorBanner(err)
                 }
                 switch screen {
-                case .overview, .find, .pedelec, .investigate, .result:
+                case .overview, .find, .pedelec, .investigate, .result, .mehr:
                     EmptyView()
                 case .home:
                     if isBusyPhase {
@@ -757,31 +757,34 @@ struct ContentView: View {
         }
     }
 
-    /// Zentrales Radar: dreht nur während des BLE-Scans.
+    /// Kompaktes Such-Sonar — Trefferliste hat Vorrang vor Dekoration.
     private var devicesSonarStage: some View {
         let scanning = ble.phase == .scanning
         let count = ble.visibleDevices.count
-        return VStack(spacing: 12) {
-            PulsingSearchGraphic(
-                isScanning: scanning,
-                deviceCount: max(count, scanning ? 4 : 0),
-                discoveryFlash: sonarDiscoveryFlash,
-                // UX 3.0: bei Treffern Grafik weiter zurücknehmen → Liste dominant
-                size: count == 0 ? 220 : 132
-            )
+        // Bei Treffern nur Mini-Status; leer kompakt halten (kein 220-pt-Hero).
+        let graphicSize: CGFloat = count == 0 ? (scanning ? 96 : 72) : 56
+        return VStack(spacing: Theme.Space.sm) {
+            if count == 0 || scanning {
+                PulsingSearchGraphic(
+                    isScanning: scanning,
+                    deviceCount: max(count, scanning ? 3 : 0),
+                    discoveryFlash: sonarDiscoveryFlash,
+                    size: graphicSize
+                )
+            }
             if scanning {
                 Text(count == 0
-                     ? "ScooterCheck sucht aktiv nach Geräten"
+                     ? "Suche nach Geräten…"
                      : (count == 1
                         ? "1 Gerät in Reichweite"
                         : "\(count) Geräte in Reichweite"))
-                    .font(Theme.body)
+                    .font(Theme.caption)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .padding(.vertical, count == 0 ? Theme.Space.sm : 0)
         .onChange(of: ble.visibleDevices.count) { newCount in
             guard ble.phase == .scanning, newCount > lastSonarDeviceCount else {
                 lastSonarDeviceCount = newCount
@@ -1519,7 +1522,7 @@ struct ContentView: View {
 
     private var primaryEnabled: Bool {
         switch screen {
-        case .overview, .find, .pedelec, .investigate: return true
+        case .overview, .find, .pedelec, .investigate, .mehr: return true
         case .result: return result != nil
         case .home:
             if isBusyPhase || busy { return ble.phase == .scanning }
@@ -1540,7 +1543,7 @@ struct ContentView: View {
             startNewCheck()
         case .result:
             persistCurrentSession()
-        case .find, .pedelec, .investigate:
+        case .find, .pedelec, .investigate, .mehr:
             break
         case .home:
             if ble.phase == .scanning {
