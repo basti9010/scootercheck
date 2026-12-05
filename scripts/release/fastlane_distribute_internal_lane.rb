@@ -1,5 +1,9 @@
 # Appended at CI runtime only — distributes an already-uploaded IPA to an internal group.
 # No rebuild. No external distribution. No App Store submission.
+#
+# IMPORTANT: Never combine `changelog` with `skip_waiting_for_build_processing: true`.
+# Fastlane then updates What-to-Test and SKIPS group distribution (seen on runs
+# 47561781958 upload + 47568519575 distribute).
 
 desc "Distribute existing TestFlight build to internal group only"
 lane :distribute_internal_build do
@@ -25,6 +29,7 @@ lane :distribute_internal_build do
 
   UI.message("Distributing #{version} (#{build}) to internal groups=#{groups.inspect} (no upload, no external)")
 
+  # Group attach ONLY — no changelog here (would skip distribution if skip_waiting).
   upload_to_testflight(
     api_key: api_key,
     app_identifier: "com.scootercheck.app",
@@ -35,7 +40,9 @@ lane :distribute_internal_build do
     groups: groups,
     distribute_external: false,
     notify_external_testers: false,
-    skip_waiting_for_build_processing: true,
-    changelog: ENV["TESTFLIGHT_CHANGELOG"] || "ScooterCheck internal TestFlight"
+    skip_waiting_for_build_processing: false,
+    skip_submission: false
   )
+
+  UI.success("Group distribute finished for #{version} (#{build}) → #{groups.inspect}")
 end
