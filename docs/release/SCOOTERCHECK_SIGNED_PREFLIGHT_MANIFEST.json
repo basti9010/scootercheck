@@ -1,0 +1,157 @@
+{
+  "schema": "scootercheck.signed_preflight_manifest.v1",
+  "role": "qa-security",
+  "pass": "FINAL_SIGNING_PREFLIGHT",
+  "branch": "cursor/testflight-readiness-rc-b100",
+  "scannedAtUtc": "2026-12-05T07:13:12Z",
+  "tipCommitSha": "72d4485a6238f5a9105b3990e559275163826e12",
+  "productPinSha": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+  "recommendation": "CONDITIONAL_READY",
+  "recommendationRationale": "No signed IPA in agent environment; publish surfaces remain armed if started but were not triggered; BleWriteGate hash unchanged; secret scan PASS_WITH_NOTES.",
+  "hardBansObserved": {
+    "codemagicTriggered": false,
+    "ghaTestflightDispatched": false,
+    "fastlaneBetaExecuted": false,
+    "ascUploadPerformed": false,
+    "secretValuesPrinted": false
+  },
+  "uploadLock": {
+    "observed": "PASS",
+    "gates": {
+      "GHA_TESTFLIGHT_YML_ARMED": true,
+      "GHA_TESTFLIGHT_RC_PUSH_TRIGGER": "ABSENT",
+      "GHA_TESTFLIGHT_TRIGGERED_THIS_PASS": false,
+      "CODEMAGIC_TESTFLIGHT_SUBMIT": true,
+      "CODEMAGIC_TESTFLIGHT_TRIGGERED_THIS_PASS": false,
+      "CODEMAGIC_IOS_SIGNED_PREFLIGHT_PRESENT": "PASS",
+      "CODEMAGIC_IOS_SIGNED_PREFLIGHT_PUBLISHING": "ABSENT",
+      "CODEMAGIC_IOS_BUILD_ONLY_PUBLISHING": "ABSENT",
+      "FASTFILE_BETA_UPLOADS": true,
+      "FASTLANE_BETA_TRIGGERED_THIS_PASS": false,
+      "ASC_UPLOAD_THIS_PASS": false,
+      "UPLOAD_LOCK_OBSERVED": "PASS"
+    },
+    "surfaces": [
+      {
+        "id": "gha_testflight_yml",
+        "path": ".github/workflows/testflight.yml",
+        "uploadsIfStarted": true,
+        "triggeredThisPass": false,
+        "rcBranchInPushList": false
+      },
+      {
+        "id": "codemagic_testflight",
+        "path": "codemagic.yaml#testflight",
+        "uploadsIfStarted": true,
+        "submitToTestflight": true,
+        "triggeredThisPass": false
+      },
+      {
+        "id": "codemagic_ios_signed_preflight",
+        "path": "codemagic.yaml#ios-signed-preflight",
+        "uploadsIfStarted": false,
+        "publishingBlock": "ABSENT",
+        "appStoreConnectIntegration": "ABSENT",
+        "peerCommit": "7cf4dc7",
+        "triggeredThisPass": false,
+        "qaVerdict": "PUBLISH_SAFE_FOR_PREFLIGHT"
+      },
+      {
+        "id": "codemagic_ios_build_only",
+        "path": "codemagic.yaml#ios-build-only",
+        "uploadsIfStarted": false,
+        "publishingBlock": "ABSENT",
+        "triggeredThisPass": false
+      },
+      {
+        "id": "fastlane_beta",
+        "path": "ios/ScooterCheck/fastlane/Fastfile",
+        "uploadsIfStarted": true,
+        "lane": "beta",
+        "uploadAction": "upload_to_testflight",
+        "triggeredThisPass": false
+      },
+      {
+        "id": "gha_ios_release_build_only",
+        "path": ".github/workflows/ios-release-build-only.yml",
+        "uploadsIfStarted": false,
+        "triggeredThisPass": false
+      }
+    ]
+  },
+  "safetyCritical": {
+    "bleWriteGate": {
+      "path": "ios/ScooterCheck/ScooterCheck/Ninebot/BleWriteGate.swift",
+      "sha256": "39d7140145facd3b1cf0fc27f45d7f07ebf4ec9f8e476c7a97e279b9072772e6",
+      "gitBlobSha1": "c2f653a8018754e4b405a01d161a48225c566d52",
+      "unchangedVsProductPin": true,
+      "productPinSha": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+      "gate": "PASS"
+    },
+    "productTreeDiffVsPin": {
+      "pathPrefix": "ios/ScooterCheck/ScooterCheck/",
+      "changedFileCount": 0
+    }
+  },
+  "secretScan": {
+    "SECRET_SCAN_CLEAN": "PASS_WITH_NOTES",
+    "COMMITTED_PRIVATE_KEYS": "ABSENT",
+    "COMMITTED_ASC_P8": "ABSENT",
+    "findingsTypeLocationRiskOnly": true,
+    "notes": [
+      {
+        "id": "S1",
+        "type": "ASC_API_KEY_REFS",
+        "location": ".github/workflows/testflight.yml",
+        "risk": "LOW"
+      },
+      {
+        "id": "S2",
+        "type": "MATCH_FASTLANE_ENV",
+        "location": "ios/ScooterCheck/fastlane/Fastfile",
+        "risk": "LOW"
+      },
+      {
+        "id": "S3",
+        "type": "DOCS_PEM_INSTRUCTION_TEXT",
+        "location": "docs/TESTFLIGHT.md",
+        "risk": "INFO"
+      },
+      {
+        "id": "S4",
+        "type": "PLACEHOLDER_ENV",
+        "location": "server/firmware-analysis/.env.example",
+        "risk": "LOW"
+      },
+      {
+        "id": "S5",
+        "type": "CODEMAGIC_ASC_INTEGRATION_NAME",
+        "location": "codemagic.yaml#testflight",
+        "risk": "MEDIUM"
+      },
+      {
+        "id": "S6",
+        "type": "RUNTIME_CLIENT_TOKENS",
+        "location": "AppSettings UserDefaults",
+        "risk": "MEDIUM"
+      }
+    ]
+  },
+  "signedIpa": {
+    "presentInAgentEnv": false,
+    "path": "NOT_AVAILABLE",
+    "sha256": "NOT_AVAILABLE",
+    "bundleId": "NOT_AVAILABLE",
+    "marketingVersion": "NOT_AVAILABLE",
+    "buildNumber": "NOT_AVAILABLE",
+    "codesignIdentity": "NOT_AVAILABLE",
+    "provisioningProfile": "NOT_AVAILABLE",
+    "exportMethod": "NOT_AVAILABLE",
+    "producedByWorkflow": "NOT_AVAILABLE",
+    "uploadedToTestFlight": false
+  },
+  "exclusiveDocs": [
+    "docs/release/SCOOTERCHECK_FINAL_SIGNING_QA.md",
+    "docs/release/SCOOTERCHECK_SIGNED_PREFLIGHT_MANIFEST.json"
+  ]
+}

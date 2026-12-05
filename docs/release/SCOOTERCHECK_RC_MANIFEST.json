@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "document": "docs/release/SCOOTERCHECK_RC_MANIFEST.json",
+    "masterTaskSection": 31,
+    "generatedAt": "2026-12-05T06:32:00Z",
+    "generatedBy": "project-manager",
+    "policy": "FEATURE FREEZE. FORENSIC FIRST. No invented ASC build numbers. Signing NOT_VERIFIED without secrets. No publish from this document."
+  },
+  "repository": "https://github.com/basti9010/scootercheck",
+  "branch": "cursor/testflight-readiness-rc-b100",
+  "finalCommitSha": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+  "baseSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
+  "baseBranch": "cursor/design-completion-visual-validation-b100",
+  "pr": "https://github.com/basti9010/scootercheck/pull/154",
+  "dependencyGraph": "docs/release/SCOOTERCHECK_PR_DEPENDENCY_GRAPH.json",
+  "containedPRs": [
+    139,
+    140,
+    143,
+    144,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153
+  ],
+  "identity": {
+    "productName": "ScooterCheck",
+    "bundleIdentifier": "com.scootercheck.app",
+    "marketingVersion": "1.0.0",
+    "marketingVersionSource": "project.pbxproj MARKETING_VERSION + Fastfile MARKETING_VERSION=\"1.0.0\"",
+    "marketingVersionPolicy": "KEEP_1_0_0 \u2014 do not bump to 5.0.0 for program branding",
+    "gitPlaceholderBuildNumber": "1",
+    "gitPlaceholderNote": "CURRENT_PROJECT_VERSION in pbxproj; CI overwrites at upload"
+  },
+  "buildNumberStrategy": {
+    "proposedBuildNumber": "ASC_LATEST_PLUS_ONE_AT_UPLOAD",
+    "authoritativeAtUpload": "App Store Connect latest TestFlight build for marketing 1.0.0, then +1",
+    "codemagicTestflight": "agvtool new-version -all $((LATEST + 1)) via get-latest-testflight-build-number",
+    "codemagicBuildOnly": "Local UTC stamp via agvtool \u2014 no ASC query / no upload",
+    "githubActionsTestflight": "Fastlane latest_testflight_build_number (publish path \u2014 Freigabe required)",
+    "inventedNumbersForbidden": true,
+    "historicalEvidenceOnly": {
+      "marketingVersion": "1.0.0",
+      "build": 822,
+      "note": "Prior stabilize RC \u2014 NOT the next build number"
+    },
+    "nextBuildNumber": "UNKNOWN_UNTIL_ASC_QUERY"
+  },
+  "signing": {
+    "status": "NOT_VERIFIED",
+    "distribution": "app_store",
+    "developmentTeamInPbxproj": "",
+    "secretsAvailableToAgent": false,
+    "expectedCiPath": "Fastlane Match and/or Codemagic ios_signing + ASC integration ScooterCheck"
+  },
+  "toolchain": {
+    "xcodePin": "26",
+    "sdkRequirement": "iOS 26 SDK floor for ASC uploads since 2026-04-28",
+    "deploymentTarget": "iOS 16.0",
+    "buildConfiguration": "Release (archive)",
+    "scheme": "ScooterCheck",
+    "project": "ios/ScooterCheck/ScooterCheck.xcodeproj"
+  },
+  "pipelines": {
+    "buildOnlyPreferred": [
+      ".github/workflows/ios-release-build-only.yml",
+      "codemagic.yaml#ios-build-only"
+    ],
+    "publishRequiresOwnerFreigabe": [
+      ".github/workflows/testflight.yml",
+      "codemagic.yaml#testflight"
+    ],
+    "publishTriggeredThisPass": false,
+    "ascUploadThisPass": false
+  },
+  "ciRunIds": {
+    "iosUnitTests": 47489034750,
+    "iosReleaseBuildOnly": 47489034760,
+    "urls": {
+      "unit": "https://github.com/basti9010/scootercheck/actions/runs/47489034750",
+      "releaseBuildOnly": "https://github.com/basti9010/scootercheck/actions/runs/47489034760"
+    }
+  },
+  "testStatus": "PASS on tip a4b3382 (iOS Unit Tests + Release Build Only)",
+  "openLimitations": [
+    "Apple signing/ASC not verified in agent environment",
+    "No device archive produced on this tip",
+    "Hardware validation BLOCKED (0 families HW-closed)",
+    "IPHONE_DEVICE_VERIFIED BLOCKED",
+    "Full XCUI screenshot matrix BLOCKED/NOT_RUN",
+    "Codemagic/GHA upload workflows still armed \u2014 do not start without owner"
+  ],
+  "approvalStatus": "PENDING_OWNER_APPROVAL",
+  "uploadStatus": "NOT_EXECUTED",
+  "recommendation": "CONDITIONAL_READY",
+  "qualityGatesDocument": "docs/release/SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json",
+  "blockersDocument": "docs/release/SCOOTERCHECK_RELEASE_BLOCKERS.md",
+  "planDocument": "docs/release/SCOOTERCHECK_TESTFLIGHT_READINESS_PLAN.md",
+  "evaluatedProductTip": "7f04c702e4714f2aec4a2983b97a7e4ae5e0e2d2",
+  "tipCommitAtWrite": "459307be16f58199ab1b4a4d07574a0c60955fcc",
+  "signingStatus": "NOT_VERIFIED / BLOCKED in agent env \u2014 tip CI does not prove signing"
+}

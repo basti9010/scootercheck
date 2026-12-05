@@ -1,88 +1,41 @@
 name: TestFlight
 
+# MANUAL UPLOAD ONLY — FEATURE FREEZE / Final Signing (GitHub Actions path)
+# Do NOT restore push/PR/schedule triggers. Owner approval required before start.
+#
+# Default-branch risk: origin/main may still contain an older testflight.yml with
+# push triggers (legacy ScootProof paths). Disarming here does NOT change main
+# until that file is merged/updated with explicit owner approval.
+
 on:
   workflow_dispatch:
     inputs:
+      release_sha:
+        description: "Exact release-candidate commit SHA to build & upload"
+        required: true
+        type: string
       changelog:
-        description: "TestFlight-Changelog"
-        required: false
-        default: "ScooterCheck Diagnose-Build"
-  push:
-    branches:
-      - main
-      - master
-      - cursor/testflight-ci-133a
-      - cursor/dual-tuning-detection-133a
-      - cursor/unlock-rescan-prosecutor-b100
-      - cursor/back-copyright-b100
-      - cursor/ui-redesign-b100
-      - cursor/ble-analysis-suite-b100
-      - cursor/ble-watch-radar-b100
-      - cursor/ble-path-heatmap-b100
-      - cursor/app-icon-homescreen-b100
-      - cursor/find-hub-nav-b100
-      - cursor/signal-finder-soft-heatmap-b100
-      - cursor/signal-finder-live-center-b100
-      - cursor/faq-finden-hub-b100
-      - cursor/menu-edge-swipe-b100
-      - cursor/geraete-auslesen-nav-b100
-      - cursor/faq-accordion-polish-b100
-      - cursor/menu-full-swipe-open-b100
-      - cursor/e-scooter-menu-labels-b100
-      - cursor/signal-finder-ble-filter-b100
-      - cursor/find-subpage-header-b100
-      - cursor/ble-list-sort-filter-b100
-      - cursor/menu-edge-swipe-fix-b100
-      - cursor/ui-proportion-redesign-b100
-      - cursor/remove-geraetesuche-hub-b100
-      - cursor/faq-list-redesign-b100
-      - cursor/signal-finder-no-crosshair-b100
-      - cursor/ar-signal-finder-b100
-      - cursor/nav-transitions-b100
-      - cursor/privacy-faq-parity-b100
-      - cursor/map-accurate-location-b100
-      - cursor/find-chrome-slide-fix-b100
-      - cursor/find-edge-ar-bugs-b100
-      - cursor/radar-alarm-signal-options-b100
-      - cursor/pruefungen-swipe-order-b100
-      - cursor/ar-path-screen-awake-b100
-      - cursor/watcher-card-radius-b100
-      - cursor/ar-path-thinner-b100
-      - cursor/heading-cone-compass-b100
-      - cursor/ar-path-no-flicker-b100
-      - cursor/ble-device-identification-b100
-      - cursor/radar-background-approval-b100
-      - cursor/universal-scooter-diagnosis-b100
-      - cursor/radar-map-history-b100
-      - cursor/radar-ui-compact-b100
-      - cursor/radar-single-menu-b100
-      - cursor/radar-map-menus-compact-b100
-      - cursor/ui-proportion-global-b100
-      - cursor/radar-signal-settings-b100
-      - cursor/auslesen-rssi-average-b100
-      - cursor/pruefungen-neue-compact-b100
-      - cursor/global-settings-b100
-      - cursor/ble-find-identify-b100
-      - cursor/settings-defaults-b100
-      - cursor/f3pro-detect-fix-b100
-      - cursor/peak-vcu24-fix-b100
-      - cursor/xiaomi-scooter-6-b100
-      - cursor/pedelec-auswerten-b100
-      # Phase A — Continuous Investigation Quality / Forensic Report 4.0 (internal TF RC)
-      - cursor/testflight-rc-quality-b100
-      # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
-      - cursor/release-stabilize-tf-b100
-    paths:
-      - "ios/ScooterCheck/**"
-      - ".github/workflows/testflight.yml"
+        description: "TestFlight changelog"
+        required: true
+        type: string
+      confirm_upload:
+        description: "Type UPLOAD to confirm intentional App Store Connect / TestFlight publish"
+        required: true
+        type: string
 
 concurrency:
-  group: testflight-${{ github.ref }}
-  cancel-in-progress: true
+  group: testflight-manual-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   beta:
     name: Build & upload TestFlight
+    # Owner: create GitHub Environment "testflight-release" with required reviewers.
+    # Until then this job still requires confirm_upload == UPLOAD.
+    environment: testflight-release
     runs-on: macos-15
     timeout-minutes: 60
     defaults:
@@ -98,18 +51,43 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck Internal RC: Auth + Navigation Rescue + Quality/Report 4.0 (#117,#124–#138). Login, Admin, Untersuchen-Hub, Quality Engine. Kein App-Store-Release.' }}"
+      TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
+      EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
 
     steps:
-      - name: Checkout
+      - name: Require explicit UPLOAD confirmation
+        if: ${{ inputs.confirm_upload != 'UPLOAD' }}
+        run: |
+          echo "::error::confirm_upload must be exactly UPLOAD (got '${{ inputs.confirm_upload }}')"
+          exit 1
+
+      - name: Checkout requested SHA
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha }}
+
+      - name: Enforce release commit pin
+        run: |
+          set -euo pipefail
+          ACTUAL=$(git rev-parse HEAD)
+          EXPECTED=$(echo "${{ inputs.release_sha }}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          ACTUAL_LC=$(echo "$ACTUAL" | tr '[:upper:]' '[:lower:]')
+          case "$ACTUAL_LC" in
+            ${EXPECTED}*) ;;
+            *)
+              echo "::error::Checked-out SHA $ACTUAL does not match release_sha input $EXPECTED"
+              exit 1
+              ;;
+          esac
+          echo "Pinned commit: $ACTUAL"
 
       - name: Select Xcode
         run: |
-          # App Store Connect requires iOS 26 SDK (Xcode 26+). Prefer newest 26.x.
           CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$CANDIDATE" ]; then
-            CANDIDATE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
+            echo "::error::Xcode 26+ required"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
           fi
           echo "Using $CANDIDATE"
           sudo xcode-select -s "$CANDIDATE/Contents/Developer"
@@ -119,11 +97,8 @@ jobs:
           MAJOR="${SDK%%.*}"
           if [ "$MAJOR" -lt 26 ]; then
             echo "::error::Need iOS 26 SDK or later for App Store upload (got $SDK)"
-            ls -d /Applications/Xcode*.app || true
             exit 1
           fi
-          xcodebuild -showsdks | head -40
-          xcrun simctl list runtimes || true
 
       - name: Ruby + Bundler
         uses: ruby/setup-ruby@v1
@@ -135,15 +110,14 @@ jobs:
       - name: Install gems
         run: bundle install --jobs 4
 
-      - name: Fastlane beta
+      - name: Fastlane beta (UPLOAD)
         run: bundle exec fastlane beta
 
       - name: Upload IPA artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ScooterCheck-ipa
+          name: ScooterCheck-ipa-${{ github.sha }}
           path: ios/ScooterCheck/build/*.ipa
           if-no-files-found: ignore
           retention-days: 14
-
