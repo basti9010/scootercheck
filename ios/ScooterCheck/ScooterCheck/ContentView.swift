@@ -2519,7 +2519,7 @@ struct ContentView: View {
 
     /// Öffnet die Akten-Detailansicht (PDF/Rohdaten offline — ohne stilles PDF-Regenerieren).
     private func openHistoryEntry(_ entry: ProtocolHistoryStore.Entry) {
-        guard history.loadSession(id: entry.id) != nil else { return }
+        // Auch ohne session.json öffnen — fehlende Artefakte werden in der Akte gekennzeichnet.
         historySelecting = false
         selectedHistoryIds = []
         aktenDetailEntry = entry
