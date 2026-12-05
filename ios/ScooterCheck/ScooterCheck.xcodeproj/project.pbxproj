@@ -131,6 +131,7 @@
 		A10000000000000000000B42 /* AppUpdateGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B42 /* AppUpdateGateView.swift */; };
 		A10000000000000000000B44 /* AdminClientUpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B44 /* AdminClientUpdateView.swift */; };
 		A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B43 /* AppUpdateGateTests.swift */; };
+		A10000000000000000000B45 /* PersistentBottomNavTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B45 /* PersistentBottomNavTests.swift */; };
 		A10000000000000000000A2E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2E /* AuthModels.swift */; };
 		A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B39 /* AuthSessionPolicy.swift */; };
 		A10000000000000000000A30 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B30 /* AuthSessionStore.swift */; };
@@ -393,6 +394,7 @@
 		B10000000000000000000B42 /* AppUpdateGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateView.swift; sourceTree = "<group>"; };
 		B10000000000000000000B44 /* AdminClientUpdateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminClientUpdateView.swift; sourceTree = "<group>"; };
 		B10000000000000000000B43 /* AppUpdateGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B45 /* PersistentBottomNavTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentBottomNavTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000B2E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000B39 /* AuthSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPolicy.swift; sourceTree = "<group>"; };
 		B10000000000000000000B30 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
@@ -871,6 +873,7 @@
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
 				B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */,
 				B10000000000000000000B43 /* AppUpdateGateTests.swift */,
+				B10000000000000000000B45 /* PersistentBottomNavTests.swift */,
 				B10000000000000000000B3A /* AuthSessionPolicyTests.swift */,
 				B10000000000000000000B37 /* AuthSessionStoreTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
@@ -1285,6 +1288,7 @@
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
 				A10000000000000000000A3C /* AuthSecurityRegressionTests.swift in Sources */,
 				A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */,
+				A10000000000000000000B45 /* PersistentBottomNavTests.swift in Sources */,
 				A10000000000000000000A3A /* AuthSessionPolicyTests.swift in Sources */,
 				A10000000000000000000A37 /* AuthSessionStoreTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,

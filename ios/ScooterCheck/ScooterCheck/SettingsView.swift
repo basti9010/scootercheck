@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
     var embeddedInNavigation: Bool = false
+    /// Schließen bei Overlay-Präsentation (sonst `dismiss` für Sheet/Push).
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthSessionStore
@@ -23,7 +25,7 @@ struct SettingsView: View {
                     settingsChrome
                         .toolbar(.hidden, for: .navigationBar)
                         .safeAreaInset(edge: .top, spacing: 0) {
-                            AppChromeSheetHeader { dismiss() }
+                            AppChromeSheetHeader { closeSettings() }
                         }
                 }
             }
@@ -447,7 +449,7 @@ struct SettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    dismiss()
+                    closeSettings()
                     auth.logout()
                 } label: {
                     Text("Abmelden")
@@ -630,5 +632,13 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                 .stroke(Theme.border, lineWidth: Theme.Control.hairline)
         )
+    }
+
+    fileprivate func closeSettings() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }

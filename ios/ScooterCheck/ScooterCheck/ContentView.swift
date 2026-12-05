@@ -206,66 +206,14 @@ struct ContentView: View {
         }
     }
 
-    /// Chrome + modal presentations (split across two computed props for the type-checker).
+    /// Chrome + Share/Banner. Modals liegen in `rootChrome` unter dem Tab-Bar-Inset —
+    /// System-Sheets/FullScreenCover würden die untere Navigation verdecken.
     private var rootChromeWithModals: some View {
-        rootWithPrimarySheets
-            .sheet(item: $bleDetailDevice) { device in
-                BleDeviceDetailSheet(
-                    device: device,
-                    isKnownScooter: history.entries.contains {
-                        $0.blePeripheralId == device.id && ScooterVerification.qualifiesAsKnownScooter($0)
-                    },
-                    onProbeAsScooter: {
-                        let selected = device
-                        bleDetailDevice = nil
-                        prepareProfileConfirm(for: selected)
-                    },
-                    onDismiss: { bleDetailDevice = nil }
-                )
-            }
-            .sheet(item: $pedelecReadout) { target in
-                Group {
-                    if AppFeatureFlags.pedelecAuslesenVisible {
-                        PedelecReadoutView(
-                            device: target.device,
-                            match: target.match,
-                            onDismiss: { pedelecReadout = nil }
-                        )
-                    } else {
-                        Color.clear.onAppear { pedelecReadout = nil }
-                    }
-                }
-            }
+        rootChrome
             .onAppear {
                 if screen == .pedelec, !AppFeatureFlags.pedelecAuslesenVisible {
                     screen = .home
                 }
-            }
-            .sheet(item: $universalDiagnosisDevice) { device in
-                UniversalDiagnosisView(
-                    device: device,
-                    onNativeDump: {
-                        let selected = device
-                        universalDiagnosisDevice = nil
-                        prepareProfileConfirm(for: selected)
-                    },
-                    onSignalSearch: AppFeatureFlags.signalFinderEnabled && AppFeatureFlags.findenTabVisible
-                        ? {
-                            universalDiagnosisDevice = nil
-                            findDestination = .signalFinder
-                            screen = .find
-                        }
-                        : nil,
-                    onWatch: AppFeatureFlags.geraetewaechterEnabled
-                        ? {
-                            BLEWatchService.shared.enableWatcher(
-                                for: device,
-                                isKnownScooter: false
-                            )
-                            universalDiagnosisDevice = nil
-                        }
-                        : nil
-                )
             }
             .shareIntegrityPack(
                 session: session ?? CheckSession(profile: profile),
@@ -279,33 +227,6 @@ struct ContentView: View {
                         .padding(.top, Theme.Chrome.headerHeight + 8)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
-            }
-    }
-
-    private var rootWithPrimarySheets: some View {
-        rootChrome
-            .sheet(isPresented: $showSubjectPrompt) { subjectPromptSheet }
-            .sheet(isPresented: $showProfileConfirm, onDismiss: {
-                if !busy { pendingDevice = nil }
-            }) {
-                profileConfirmSheet
-            }
-            .sheet(isPresented: $showFAQ) { FAQView() }
-            .sheet(isPresented: $showSettings) { settingsSheetContent }
-            .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
-            .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
-            .fullScreenCover(isPresented: $showInvestigationDetail) { investigationDetailCover }
-            .fullScreenCover(item: $aktenDetailEntry) { entry in
-                AktenDetailView(
-                    entry: entry,
-                    onDismiss: {
-                        aktenDetailEntry = nil
-                    },
-                    onOpenClassicResult: { selected in
-                        aktenDetailEntry = nil
-                        openClassicResultFromHistory(selected)
-                    }
-                )
             }
     }
 
@@ -331,33 +252,22 @@ struct ContentView: View {
                 rootScreenLayer
                     .animation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade, value: screen)
             }
+
+            // Persistente Overlays: bleiben oberhalb des Inhalts, aber unter/mit Tab-Bar-Inset.
+            persistentChromeOverlays
         }
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) { appChromeHeader }
         .safeAreaInset(edge: .bottom, spacing: 0) { ui50BottomChrome }
     }
 
+    /// Untere Hauptnavigation (Prüfen|Fahrzeuge|Akten|Mehr) — immer sichtbar, egal welcher Screen/Overlay.
     @ViewBuilder
     private var ui50BottomChrome: some View {
-        if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
-            // VehicleChromeHost owns its own tab bar.
-            EmptyView()
-        } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
-            // Classic shell (Akten/Mehr/Ergebnis/Prüfen): General-Tabs müssen zum Inhalt passen.
-            // Live bleibt über Home/Prüfen → Vehicle-Host erreichbar.
-            GeneralChromeTabBar(
-                selection: Binding(
-                    get: { generalTab(for: screen) },
-                    set: { applyGeneralTab($0) }
-                )
-            )
-        } else if AppFeatureFlags.ui50AdaptiveNavigation {
+        if AppFeatureFlags.ui50AdaptiveNavigation {
             VStack(spacing: 0) {
-                if !ui50Nav.isVehicleChrome {
-                    // Keep legacy primary actions on Home scan surfaces.
-                    if screen == .home, !showsStartLanding {
-                        bottomBar
-                    }
+                if !ui50Nav.isVehicleChrome, screen == .home, !showsStartLanding {
+                    bottomBar
                 }
                 GeneralChromeTabBar(
                     selection: Binding(
@@ -366,9 +276,136 @@ struct ContentView: View {
                     )
                 )
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Hauptnavigation")
         } else {
             bottomBar
         }
+    }
+
+    @ViewBuilder
+    private var persistentChromeOverlays: some View {
+        if let device = bleDetailDevice {
+            chromeOverlayContainer {
+                BleDeviceDetailSheet(
+                    device: device,
+                    isKnownScooter: history.entries.contains {
+                        $0.blePeripheralId == device.id && ScooterVerification.qualifiesAsKnownScooter($0)
+                    },
+                    onProbeAsScooter: {
+                        let selected = device
+                        bleDetailDevice = nil
+                        prepareProfileConfirm(for: selected)
+                    },
+                    onDismiss: { bleDetailDevice = nil }
+                )
+            }
+        }
+
+        if let target = pedelecReadout {
+            chromeOverlayContainer {
+                if AppFeatureFlags.pedelecAuslesenVisible {
+                    PedelecReadoutView(
+                        device: target.device,
+                        match: target.match,
+                        onDismiss: { pedelecReadout = nil }
+                    )
+                } else {
+                    Color.clear.onAppear { pedelecReadout = nil }
+                }
+            }
+        }
+
+        if let device = universalDiagnosisDevice {
+            chromeOverlayContainer {
+                UniversalDiagnosisView(
+                    device: device,
+                    onNativeDump: {
+                        let selected = device
+                        universalDiagnosisDevice = nil
+                        prepareProfileConfirm(for: selected)
+                    },
+                    onSignalSearch: AppFeatureFlags.signalFinderEnabled && AppFeatureFlags.findenTabVisible
+                        ? {
+                            universalDiagnosisDevice = nil
+                            findDestination = .signalFinder
+                            screen = .find
+                        }
+                        : nil,
+                    onWatch: AppFeatureFlags.geraetewaechterEnabled
+                        ? {
+                            BLEWatchService.shared.enableWatcher(
+                                for: device,
+                                isKnownScooter: false
+                            )
+                            universalDiagnosisDevice = nil
+                        }
+                        : nil
+                )
+            }
+        }
+
+        if showSubjectPrompt {
+            chromeOverlayContainer { subjectPromptSheet }
+        }
+
+        if showProfileConfirm {
+            chromeOverlayContainer {
+                profileConfirmSheet
+                    .onDisappear {
+                        if !busy, !showProfileConfirm { pendingDevice = nil }
+                    }
+            }
+        }
+
+        if showFAQ {
+            chromeOverlayContainer {
+                FAQView(onClose: { showFAQ = false })
+            }
+        }
+
+        if showSettings {
+            chromeOverlayContainer {
+                SettingsView(onClose: { showSettings = false })
+                    .environmentObject(auth)
+            }
+        }
+
+        if showFirmwareForensicsHub {
+            chromeOverlayContainer { firmwareForensicsHubSheet }
+        }
+
+        if showReuseReadoutPrompt {
+            chromeOverlayContainer { reuseReadoutPromptSheet }
+        }
+
+        if showInvestigationDetail {
+            chromeOverlayContainer { investigationDetailCover }
+        }
+
+        if let entry = aktenDetailEntry {
+            chromeOverlayContainer {
+                AktenDetailView(
+                    entry: entry,
+                    onDismiss: { aktenDetailEntry = nil },
+                    onOpenClassicResult: { selected in
+                        aktenDetailEntry = nil
+                        openClassicResultFromHistory(selected)
+                    }
+                )
+            }
+        }
+    }
+
+    /// Volle Fläche über dem Inhalt; Safe-Area-Inset der Tab-Bar bleibt erhalten.
+    private func chromeOverlayContainer<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.bg.ignoresSafeArea())
+            .transition(.opacity)
+            .zIndex(20)
     }
 
     @ViewBuilder
@@ -481,12 +518,6 @@ struct ContentView: View {
             .padding(.top, 8)
             .padding(.bottom, scrollBottomPadding)
         }
-    }
-
-    @ViewBuilder
-    private var settingsSheetContent: some View {
-        SettingsView()
-            .environmentObject(auth)
     }
 
     private var firmwareForensicsHubSheet: some View {
@@ -2236,7 +2267,24 @@ struct ContentView: View {
         }
     }
 
+    /// Overlays schließen, wenn die untere Hauptnavigation gewechselt wird.
+    private func dismissPersistentChromeOverlays() {
+        bleDetailDevice = nil
+        pedelecReadout = nil
+        universalDiagnosisDevice = nil
+        showSubjectPrompt = false
+        showProfileConfirm = false
+        showFAQ = false
+        showSettings = false
+        showFirmwareForensicsHub = false
+        showReuseReadoutPrompt = false
+        showInvestigationDetail = false
+        investigationDetailId = nil
+        aktenDetailEntry = nil
+    }
+
     private func applyGeneralTab(_ tab: GeneralTab) {
+        dismissPersistentChromeOverlays()
         let effective: GeneralTab = {
             if tab == .home { return .pruefen }
             if tab == .finden, !AppFeatureFlags.findenTabVisible { return .pruefen }

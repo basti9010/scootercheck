@@ -4,6 +4,8 @@ import SwiftUI
 struct FAQView: View {
     /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
     var embeddedInNavigation: Bool = false
+    /// Schließen bei Overlay-Präsentation (sonst `dismiss` für Sheet/Push).
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -29,7 +31,7 @@ struct FAQView: View {
                     faqChrome
                         .toolbar(.hidden, for: .navigationBar)
                         .safeAreaInset(edge: .top, spacing: 0) {
-                            AppChromeSheetHeader { dismiss() }
+                            AppChromeSheetHeader { closeFAQ() }
                         }
                 }
             }
@@ -303,6 +305,16 @@ private struct FAQQuestionRow: View {
             }
         case .callout(let text):
             FAQInlineCallout(text: text)
+        }
+    }
+}
+
+extension FAQView {
+    fileprivate func closeFAQ() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 }
