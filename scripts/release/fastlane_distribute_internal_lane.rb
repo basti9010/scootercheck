@@ -28,6 +28,7 @@ lane :distribute_internal_build do
   upload_to_testflight(
     api_key: api_key,
     app_identifier: "com.scootercheck.app",
+    platform: "ios",
     distribute_only: true,
     app_version: version,
     build_number: build,
