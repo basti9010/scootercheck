@@ -120,40 +120,52 @@ struct AdminUsersView: View {
     @State private var confirmPromote: AuthUser?
 
     var body: some View {
-        List {
-            if let errorText {
-                Text(errorText)
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.danger)
-                    .listRowBackground(Theme.bg)
-            }
-            if let resetAlert {
-                Text(resetAlert)
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.accent)
-                    .textSelection(.enabled)
-                    .listRowBackground(Theme.bg)
-            }
+        // ScrollView+Karten statt List: List clippt abgerundete Row-Hintergründe
+        // an der Section-Oberkante und erzwingt Disclosure-Chevrons neben dem Menü.
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                Picker("Filter", selection: $filter) {
+                    Text("Offen").tag(Optional.some(AuthUserStatus.pending))
+                    Text("Aktiv").tag(Optional.some(AuthUserStatus.active))
+                    Text("Gesperrt").tag(Optional.some(AuthUserStatus.disabled))
+                    Text("Alle").tag(Optional<AuthUserStatus>.none)
+                }
+                .scootSegmented()
+                .onChange(of: filter) { _ in
+                    Task { await reload() }
+                }
 
-            Picker("Filter", selection: $filter) {
-                Text("Offen").tag(Optional.some(AuthUserStatus.pending))
-                Text("Aktiv").tag(Optional.some(AuthUserStatus.active))
-                Text("Gesperrt").tag(Optional.some(AuthUserStatus.disabled))
-                Text("Alle").tag(Optional<AuthUserStatus>.none)
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .onChange(of: filter) { _ in
-                Task { await reload() }
-            }
+                if let errorText {
+                    Text(errorText)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let resetAlert {
+                    Text(resetAlert)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.accent)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            ForEach(users) { user in
-                userRow(user)
-                    .listRowBackground(Theme.card)
-                    .listRowSeparatorTint(Theme.line)
+                if users.isEmpty, errorText == nil, !busy {
+                    Text("Keine Benutzer in diesem Filter.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.top, Theme.Space.xs)
+                }
+
+                LazyVStack(spacing: Theme.Space.listGap) {
+                    ForEach(users) { user in
+                        userCard(user)
+                    }
+                }
             }
+            .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.xxl)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Benutzerverwaltung")
         .navigationBarTitleDisplayMode(.inline)
@@ -164,6 +176,9 @@ struct AdminUsersView: View {
                     Task { await reload() }
                 } label: {
                     Image(systemName: "arrow.clockwise")
+                        .font(.system(size: Theme.Icon.headerAction, weight: .medium))
+                        .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                        .contentShape(Rectangle())
                 }
                 .disabled(busy)
                 .accessibilityLabel("Aktualisieren")
@@ -226,9 +241,9 @@ struct AdminUsersView: View {
         .task { await reload() }
     }
 
-    @ViewBuilder
-    private func userRow(_ user: AuthUser) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
+    /// Kompakte Benutzerkarte — ein Menü für Admin-Aktionen, Tap öffnet Bearbeitung (kein List-Chevron).
+    private func userCard(_ user: AuthUser) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.sm) {
             NavigationLink {
                 AdminUserEditView(auth: auth, user: user) { _ in
                     Task { await reload() }
@@ -247,6 +262,8 @@ struct AdminUsersView: View {
                         .font(Theme.meta)
                         .foregroundStyle(Theme.accent)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -258,6 +275,7 @@ struct AdminUsersView: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
+                .frame(minHeight: 32)
                 .background(Theme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                 .buttonStyle(.plain)
@@ -266,9 +284,7 @@ struct AdminUsersView: View {
 
             Menu {
                 if user.status == .pending {
-                    Button("Freigeben") {
-                        Task { await act(approve: true, user) }
-                    }
+                    // Freigeben bleibt als Primärbutton sichtbar — im Menü nur Ablehnen.
                     Button("Ablehnen", role: .destructive) {
                         Task { await act(approve: false, user) }
                     }
@@ -299,14 +315,21 @@ struct AdminUsersView: View {
                 .disabled(user.id == auth.user?.id)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
+                    .font(.system(size: Theme.Icon.headerAction, weight: .medium))
                     .foregroundStyle(Theme.textMuted)
-                    .frame(width: 36, height: 36)
+                    .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Aktionen für \(user.email)")
+            .accessibilityLabel("Aktionen")
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, Theme.Control.compactRowVertical)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+        )
     }
 
     private func statusLabel(_ s: AuthUserStatus) -> String {
@@ -497,8 +520,12 @@ struct AdminDomainsView: View {
                     Task { await reload() }
                 } label: {
                     Image(systemName: "arrow.clockwise")
+                        .font(.system(size: Theme.Icon.headerAction, weight: .medium))
+                        .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                        .contentShape(Rectangle())
                 }
                 .disabled(busy)
+                .accessibilityLabel("Aktualisieren")
             }
         }
         .task { await reload() }

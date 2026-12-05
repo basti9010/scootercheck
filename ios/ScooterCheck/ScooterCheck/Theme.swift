@@ -45,8 +45,8 @@ enum Theme {
     static var pageTitle: Font { scaled(18, weight: .medium) }
     /// Abschnittsüberschrift
     static var sectionTitle: Font { scaled(16, weight: .semibold) }
-    /// Kartentitel
-    static var cardTitle: Font { scaled(15, weight: .medium) }
+    /// Kartentitel (kompakte Listen/Admin-Zeilen)
+    static var cardTitle: Font { scaled(14.5, weight: .medium) }
     /// Fließtext
     static var body: Font { scaled(14.5, weight: .regular) }
     /// Beschreibung
@@ -55,6 +55,8 @@ enum Theme {
     static var caption: Font { scaled(12.5, weight: .regular) }
     /// Meta / Badge / Copyright
     static var meta: Font { scaled(11.5, weight: .regular) }
+    /// Bottom-Tab-Beschriftung — 11 pt
+    static var tabLabel: Font { scaled(11, weight: .medium) }
     static var badgeFont: Font { scaled(11, weight: .semibold) }
     /// Primär-Button
     static var button: Font { scaled(15, weight: .semibold) }
@@ -118,8 +120,13 @@ enum Theme {
 
     enum Icon {
         static let compact: CGFloat = 16
+        /// Header-/Toolbar-Aktionen — 18–20 pt
         static let standard: CGFloat = 18
+        static let headerAction: CGFloat = 18
+        /// Zurück-Chevron / Inline-Nav
         static let nav: CGFloat = 18
+        /// Bottom-Tab-Icons — 21–23 pt
+        static let tab: CGFloat = 22
         static let function: CGFloat = 20
         /// Chevron / Mikro-Icons in Listen
         static let chevron: CGFloat = 12
@@ -130,8 +137,12 @@ enum Theme {
         static let buttonMinHeight: CGFloat = 44
         static let secondaryMinHeight: CGFloat = 40
         static let backHit: CGFloat = 44
+        /// Toolbar-Refresh / Inline-Icon-Hit (sichtbar klein, Touch ≥ 44)
+        static let toolbarIconHit: CGFloat = 44
         static let hairline: CGFloat = 0.33
         static let segmentControlSize: ControlSize = .small
+        /// Kompakte Admin-/Listen-Kartenzeile (Innenabstand vertikal)
+        static let compactRowVertical: CGFloat = 8
     }
 
     // MARK: - Motion
@@ -148,8 +159,19 @@ enum Theme {
     }
 
     enum Chrome {
-        static let headerHeight: CGFloat = 58
+        /// App-Header (Wordmark-Zeile) — kompakt, ohne Safe Area
+        static let headerHeight: CGFloat = 52
         static let drawerWidthFraction: CGFloat = 0.76
+
+        /// Bottom-Navigation — Höhe ohne untere Safe Area (54–58 pt).
+        enum TabBar {
+            static let contentHeight: CGFloat = 56
+            static let iconSize: CGFloat = Icon.tab
+            static let iconLabelSpacing: CGFloat = 3
+            static let horizontalInset: CGFloat = Space.xs
+            /// Inaktive Tabs — gedämpftes Grau
+            static let inactive = Theme.textMuted
+        }
 
         static func drawerPanelWidth(screenWidth: CGFloat) -> CGFloat {
             max(0, screenWidth * drawerWidthFraction)
@@ -295,8 +317,8 @@ struct FindSubpageHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
     var subtitleColor: Color = Theme.textSecondary
-    /// Default: sectionTitle — weniger dominant als früher pageTitle.
-    var titleFont: Font = Theme.sectionTitle
+    /// Default: pageTitle (18 pt medium) — globale Header-Richtlinie.
+    var titleFont: Font = Theme.pageTitle
     var onBack: (() -> Void)? = nil
     @ViewBuilder var trailing: () -> Trailing
 
@@ -304,7 +326,7 @@ struct FindSubpageHeader<Trailing: View>: View {
         title: String,
         subtitle: String? = nil,
         subtitleColor: Color = Theme.textSecondary,
-        titleFont: Font = Theme.sectionTitle,
+        titleFont: Font = Theme.pageTitle,
         onBack: (() -> Void)? = nil,
         @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
     ) {
@@ -347,7 +369,7 @@ struct FindSubpageHeader<Trailing: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, onBack == nil ? 0 : 11)
+            .padding(.top, onBack == nil ? 0 : 10)
 
             trailing()
         }
