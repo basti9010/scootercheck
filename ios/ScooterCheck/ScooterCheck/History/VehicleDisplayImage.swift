@@ -26,6 +26,7 @@ struct VehicleDisplayImageResolution: Equatable {
     let assetName: String
 }
 
+@MainActor
 enum VehicleDisplayImage {
     static func resolve(
         vehicle: DocumentedVehicle,

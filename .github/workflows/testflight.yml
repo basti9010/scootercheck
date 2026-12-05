@@ -100,7 +100,7 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck 5.1 Internal RC (#171): Nav Prüfen|Fahrzeuge|Akten|Mehr — Home→Prüfen unify, kompakter Nav-Header, integriertes Akten-Archiv (Übersicht/Prüfbericht/Rohdaten), Fahrzeugdatenbank mit Universalsuche + Fotopriorität, ScooterDataTransferView. Kein App-Store-Release.' }}"
+      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck 5.1 Internal RC (#171): Pflicht-Update-Gate beim Start, Nav Prüfen|Fahrzeuge|Akten|Mehr, Akten-Archiv, Fahrzeugdatenbank, Prüfungen-Löschen ohne Dialog. Kein App-Store-Release.' }}"
 
     steps:
       - name: Checkout

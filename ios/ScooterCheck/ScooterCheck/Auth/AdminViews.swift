@@ -35,6 +35,17 @@ struct AdminHubView: View {
                     }
                     .buttonStyle(.plain)
 
+                    NavigationLink {
+                        AdminClientUpdateView(auth: auth)
+                    } label: {
+                        adminLinkRow(
+                            title: "App-Update",
+                            subtitle: "Pflicht-Update: Mindest-/Latest-Version und Build für den Start-Gate.",
+                            systemImage: "arrow.down.app"
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
                         NavigationLink {
                             AdminFirmwareUploadsView(auth: auth)
