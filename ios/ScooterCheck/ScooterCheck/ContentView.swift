@@ -36,6 +36,8 @@ struct ContentView: View {
     @State private var historyShelf: ProtocolHistoryShelf = .active
     @State private var historySelecting = false
     @State private var selectedHistoryIds: Set<UUID> = []
+    /// Akten-Detail (5.1) statt direktem Sprung in die Ergebnisansicht.
+    @State private var aktenDetailEntry: ProtocolHistoryStore.Entry?
     @State private var powerCyclePhase: PowerCyclePhase = .idle
     @State private var powerCycleScanA: IntegrityReading? = nil
     @State private var powerCycleDevice: ScannedDevice? = nil
@@ -292,6 +294,18 @@ struct ContentView: View {
             .sheet(isPresented: $showFirmwareForensicsHub) { firmwareForensicsHubSheet }
             .sheet(isPresented: $showReuseReadoutPrompt) { reuseReadoutPromptSheet }
             .fullScreenCover(isPresented: $showInvestigationDetail) { investigationDetailCover }
+            .fullScreenCover(item: $aktenDetailEntry) { entry in
+                AktenDetailView(
+                    entry: entry,
+                    onDismiss: {
+                        aktenDetailEntry = nil
+                    },
+                    onOpenClassicResult: { selected in
+                        aktenDetailEntry = nil
+                        openClassicResultFromHistory(selected)
+                    }
+                )
+            }
     }
 
     private var rootChrome: some View {
@@ -2503,14 +2517,21 @@ struct ContentView: View {
         return Array(out.prefix(8))
     }
 
-    /// Restore a stored Prüfbericht into the result shell.
+    /// Öffnet die Akten-Detailansicht (PDF/Rohdaten offline — ohne stilles PDF-Regenerieren).
     private func openHistoryEntry(_ entry: ProtocolHistoryStore.Entry) {
+        guard history.loadSession(id: entry.id) != nil else { return }
+        historySelecting = false
+        selectedHistoryIds = []
+        aktenDetailEntry = entry
+    }
+
+    /// Klassische Ergebnisansicht aus der Akten-Übersicht.
+    private func openClassicResultFromHistory(_ entry: ProtocolHistoryStore.Entry) {
         guard let stored = history.loadSession(id: entry.id),
               let storedResult = stored.result else { return }
         profile = stored.profile
         session = stored
         result = storedResult
-        // Historische Session öffnen — kein Autofill-Hinweis einer neuen Auslese.
         assignmentAutofillHint = nil
         conflictingPriorAssignments = []
         saveFeedback = nil
