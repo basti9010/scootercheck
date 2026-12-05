@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/basti9010/scootercheck",
   "branch": "cursor/testflight-readiness-rc-b100",
-  "finalCommitSha": "c1f25a45fd88640bb65e56f2645ccbf6039c90eb",
+  "finalCommitSha": "7d803e160c09e10808d5cb7e6d586b4090abafcb",
   "baseSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
   "baseBranch": "cursor/design-completion-visual-validation-b100",
   "pr": "https://github.com/basti9010/scootercheck/pull/154",
