@@ -1,0 +1,280 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-05T06:25:00Z",
+    "timezone": "Europe/Berlin",
+    "rcBranch": "cursor/testflight-readiness-rc-b100",
+    "rcSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
+    "sourceTip": "cursor/design-completion-visual-validation-b100",
+    "policy": "FORENSIC FIRST / FEATURE FREEZE / NO UNAUTHORIZED RELEASE"
+  },
+  "stackOrder": [
+    140,
+    139,
+    143,
+    144,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153
+  ],
+  "edges": [
+    {
+      "from": 140,
+      "to": "hetzner-deploy-cd-c12",
+      "note": "merged into stack base"
+    },
+    {
+      "from": 139,
+      "base": "integration-auth-gate",
+      "to": "release-stabilize"
+    },
+    {
+      "from": 143,
+      "base": "hetzner",
+      "to": "result-integrity"
+    },
+    {
+      "from": 144,
+      "base": 143,
+      "to": "forensic-parser"
+    },
+    {
+      "from": 146,
+      "base": 144,
+      "to": "region-shu"
+    },
+    {
+      "from": 147,
+      "base": 146,
+      "to": "enc2-pairing"
+    },
+    {
+      "from": 148,
+      "base": 147,
+      "to": "zt3-enc2"
+    },
+    {
+      "from": 149,
+      "base": 148,
+      "to": "thumbs"
+    },
+    {
+      "from": 150,
+      "base": 149,
+      "to": "shu-deep"
+    },
+    {
+      "from": 151,
+      "base": 150,
+      "to": "uvi"
+    },
+    {
+      "from": 152,
+      "base": 151,
+      "to": "ui50"
+    },
+    {
+      "from": 153,
+      "base": 152,
+      "to": "design-completion"
+    },
+    {
+      "from": "RC",
+      "base": 153,
+      "to": "testflight-readiness-rc",
+      "sha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2"
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 139,
+      "title": "chore(release): Stabilize Auth/Nav/Quality stack \u2014 Internal TestFlight RC",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/integration-auth-gate-b100",
+      "head": "cursor/release-stabilize-tf-b100",
+      "headSha": "1304ecccd609702e38212ee545508798aad23f81",
+      "baseSha": "2711d29791b42554197686c3434706a10112f108",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/139",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 3
+    },
+    {
+      "number": 140,
+      "title": "Navigation 4.0 \u00b7 Admin \u00b7 Diagnostics \u00b7 C13.1 Release Gates",
+      "state": "MERGED",
+      "mergedAt": "2026-11-30T05:46:49Z",
+      "base": "cursor/hetzner-deploy-cd-c12-b100",
+      "head": "cursor/navigation-4-admin-diag-b100",
+      "headSha": "e92dee869c429aaa5e4e0bc8fa91f682c3163983",
+      "baseSha": "20c5d0ce423bd5a953dccdff02cda03a954d8f18",
+      "mergeable": "UNKNOWN",
+      "url": "https://github.com/basti9010/scootercheck/pull/140",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 113
+    },
+    {
+      "number": 143,
+      "title": "P0: Result Integrity \u00b7 Speichern, Temperatur, Wiedererkennung, Header",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/hetzner-deploy-cd-c12-b100",
+      "head": "cursor/result-integrity-recog-b100",
+      "headSha": "5b2a2a0dc30b04fc87fd5027becbc4907da273ba",
+      "baseSha": "63da44fb5a07375900727dcdfa2f564c6e3f0c6d",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/143",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 9
+    },
+    {
+      "number": 144,
+      "title": "P0: Forensic Parser & Evidence Engine \u2014 22 km/h, Peak, FW, Session",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/result-integrity-recog-b100",
+      "head": "cursor/forensic-parser-evidence-b100",
+      "headSha": "91367257dff42acb90ac91c5f2877836c3b6e817",
+      "baseSha": "5b2a2a0dc30b04fc87fd5027becbc4907da273ba",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/144",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 13
+    },
+    {
+      "number": 146,
+      "title": "P0 Region Detection \u00b7 SHU Cross-Validation \u00b7 Firmware Identity",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/forensic-parser-evidence-b100",
+      "head": "cursor/region-shu-fw-identity-b100",
+      "headSha": "25881fac9eeb9588343a9e0cc344c5ceb06469ad",
+      "baseSha": "91367257dff42acb90ac91c5f2877836c3b6e817",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/146",
+      "containedInRc": true,
+      "ciSummary": "fail",
+      "changedFiles": 12
+    },
+    {
+      "number": 147,
+      "title": "Restore Enc2 pairing password clear in Settings",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/region-shu-fw-identity-b100",
+      "head": "cursor/clear-enc2-pairing-ui-b100",
+      "headSha": "20ef224dcd1e6cf083c636639bf98b144b6710fb",
+      "baseSha": "25881fac9eeb9588343a9e0cc344c5ceb06469ad",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/147",
+      "containedInRc": true,
+      "ciSummary": "fail",
+      "changedFiles": 4
+    },
+    {
+      "number": 148,
+      "title": "fix(ios): ZT3 Enc2 Nordic/Gen2 \u2014 Fix Verbindungsabbruch-Maskierung",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/clear-enc2-pairing-ui-b100",
+      "head": "cursor/zt3-enc2-handshake-b100",
+      "headSha": "a9b0c7a4ce46710d4a7fc5056214804166d9fe79",
+      "baseSha": "20ef224dcd1e6cf083c636639bf98b144b6710fb",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/148",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 5
+    },
+    {
+      "number": 149,
+      "title": "feat(ios): Scooter-Seitenprofil-Thumbs + SHU-artige Enc2-Auslese",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/zt3-enc2-handshake-b100",
+      "head": "cursor/scooter-thumbs-readout-b100",
+      "headSha": "5bc6e6f57fdf2f90861a925b060cad6d4f602bf0",
+      "baseSha": "a9b0c7a4ce46710d4a7fc5056214804166d9fe79",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/149",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 24
+    },
+    {
+      "number": 150,
+      "title": "feat(ios): SHU-Deep-Reader \u2014 SHFW/Security/UID/Zellen (read-only)",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/scooter-thumbs-readout-b100",
+      "head": "cursor/shu-deep-readout-b100",
+      "headSha": "edbfc1be007fd281123086c2611dd2c1912b41b4",
+      "baseSha": "5bc6e6f57fdf2f90861a925b060cad6d4f602bf0",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/150",
+      "containedInRc": true,
+      "ciSummary": "fail",
+      "changedFiles": 13
+    },
+    {
+      "number": 151,
+      "title": "feat(ios): ScooterCheck 5.0 \u2014 Universal Vehicle Intelligence (scaffold)",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/shu-deep-readout-b100",
+      "head": "cursor/scootercheck-5-uvi-b100",
+      "headSha": "7da08e8f2cf6df16e836f256f7252d839a53b8f7",
+      "baseSha": "edbfc1be007fd281123086c2611dd2c1912b41b4",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/151",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 50
+    },
+    {
+      "number": 152,
+      "title": "feat(ios): ScooterCheck UI 5.0 APPROVED design implementation",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/scootercheck-5-uvi-b100",
+      "head": "cursor/ui50-approved-design-b100",
+      "headSha": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
+      "baseSha": "7da08e8f2cf6df16e836f256f7252d839a53b8f7",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/152",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 66
+    },
+    {
+      "number": 153,
+      "title": "feat(ios): Design Completion & Visual Validation (UI 5.0)",
+      "state": "OPEN",
+      "mergedAt": null,
+      "base": "cursor/ui50-approved-design-b100",
+      "head": "cursor/design-completion-visual-validation-b100",
+      "headSha": "6ca8a8b49bd0f983c04ed77e587340e2680dcee2",
+      "baseSha": "e6a3571bd00bed7cb8d8a0a46c0c558b840f337c",
+      "mergeable": "MERGEABLE",
+      "url": "https://github.com/basti9010/scootercheck/pull/153",
+      "containedInRc": true,
+      "ciSummary": "pass",
+      "changedFiles": 46
+    }
+  ],
+  "gates": {
+    "PR_DEPENDENCY_GRAPH_COMPLETE": "PASS",
+    "RELEASE_ANCESTRY_VALIDATED": "PASS",
+    "NO_DUPLICATE_INTEGRATION": "PASS",
+    "NO_MISSING_REQUIRED_COMMITS": "PASS"
+  }
+}
