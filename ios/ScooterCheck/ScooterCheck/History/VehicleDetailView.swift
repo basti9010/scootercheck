@@ -53,8 +53,7 @@ struct VehicleDetailView: View {
             .padding(.bottom, Theme.Space.section)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(vehicle.modelLabel)
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar(vehicle.modelLabel)
         .onChange(of: preferModelImage) { value in
             VehicleDisplayImagePreferences.setPrefersModelImage(value, vehicleId: vehicle.id)
         }
