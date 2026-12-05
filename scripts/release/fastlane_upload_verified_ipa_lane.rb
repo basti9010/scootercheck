@@ -44,6 +44,8 @@ lane :upload_verified_ipa do
     groups: groups,
     distribute_external: false,
     notify_external_testers: false,
+    submit_beta_review: false,
+    reject_build_waiting_for_review: true,
     skip_waiting_for_build_processing: false,
     changelog: ENV["TESTFLIGHT_CHANGELOG"] || "ScooterCheck internal TestFlight"
   )
