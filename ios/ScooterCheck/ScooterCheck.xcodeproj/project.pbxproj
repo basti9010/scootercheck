@@ -42,6 +42,8 @@
 		A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B5 /* AppFeatureFlagsTests.swift */; };
 		A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */; };
 		A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */; };
+		A1000000000000000000F0D1 /* ScooterDataTransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0D1 /* ScooterDataTransferView.swift */; };
+		A1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */; };
 		A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */; };
 		A10000000000000000000038 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000039 /* PrivacyContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* PrivacyContentTests.swift */; };
@@ -287,6 +289,8 @@
 		B100000000000000000000B5 /* AppFeatureFlagsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureFlagsTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavCleanupAdminRestoreTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullAuditCoreStabilizeTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0D1 /* ScooterDataTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterDataTransferView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterDataTransferViewTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolRawDumpPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B10000000000000000000039 /* PrivacyContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyContentTests.swift; sourceTree = "<group>"; };
@@ -538,6 +542,7 @@
 			children = (
 				B10000000000000000000001 /* ScooterCheckApp.swift */,
 				B10000000000000000000002 /* ContentView.swift */,
+				B1000000000000000000F0D1 /* ScooterDataTransferView.swift */,
 				B10000000000000000000003 /* Theme.swift */,
 				B10000000000000000000026 /* ScootDesign.swift */,
 				B10000000000000000000027 /* ScooterThumbnail.swift */,
@@ -762,6 +767,7 @@
 				B100000000000000000000B5 /* AppFeatureFlagsTests.swift */,
 				B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */,
 				B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */,
+				B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */,
 				B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */,
 				B100000000000000000000D4 /* BleWriteGateTests.swift */,
 				B100000000000000000000D5 /* WriteDisableRegressionTests.swift */,
@@ -986,6 +992,7 @@
 				A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */,
 				A10000000000000000000001 /* ScooterCheckApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
+				A1000000000000000000F0D1 /* ScooterDataTransferView.swift in Sources */,
 				A10000000000000000000003 /* Theme.swift in Sources */,
 				A10000000000000000000026 /* ScootDesign.swift in Sources */,
 				A10000000000000000000027 /* ScooterThumbnail.swift in Sources */,
@@ -1154,6 +1161,7 @@
 				A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */,
 				A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */,
 				A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */,
+				A1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift in Sources */,
 				A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */,
 				A100000000000000000000D4 /* BleWriteGateTests.swift in Sources */,
 				A100000000000000000000D5 /* WriteDisableRegressionTests.swift in Sources */,
