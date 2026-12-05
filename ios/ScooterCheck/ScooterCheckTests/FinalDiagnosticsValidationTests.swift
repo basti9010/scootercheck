@@ -88,13 +88,17 @@ final class FinalDiagnosticsValidationTests: XCTestCase {
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/ContentView.swift")
         let src = try String(contentsOf: url, encoding: .utf8)
-        // 5.1: Bottom-Tabs Home|Prüfen|Akten|Mehr — kein Side-Menu, Finden feature-gated.
+        // 5.1: Bottom-Tabs Prüfen|Akten|Mehr — kein Side-Menu, Finden feature-gated.
         XCTAssertTrue(src.contains("GeneralChromeTabBar"))
         XCTAssertTrue(src.contains("MehrHubView") || src.contains("case .mehr"))
         XCTAssertFalse(src.contains("sideMenuOverlay"))
         XCTAssertFalse(src.contains("showAdmin"))
         XCTAssertFalse(AppFeatureFlags.findenTabVisible)
         XCTAssertFalse(AppFeatureFlags.firmwareLabVisible)
+        XCTAssertEqual(
+            AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
+            ["pruefen", "akten", "mehr"]
+        )
     }
 }
 

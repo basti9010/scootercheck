@@ -16,9 +16,10 @@ final class AppNavigationCoordinator: ObservableObject {
     var suppressVehicleHost: Bool { session.suppressVehicleHost }
 
     func selectGeneral(_ tab: GeneralTab) {
-        session.generalTab = tab
+        let resolved = tab.resolvedVisible
+        session.generalTab = resolved
         if session.chromeMode == .general {
-            session.previousGeneralTab = tab
+            session.previousGeneralTab = resolved
         }
     }
 
@@ -64,7 +65,7 @@ final class AppNavigationCoordinator: ObservableObject {
     /// User-initiated disconnect (menu Trennen / intentional leave).
     func intentionalDisconnect() {
         session.chromeMode = .general
-        session.generalTab = session.previousGeneralTab
+        session.generalTab = session.previousGeneralTab.resolvedVisible
         session.vehicleTab = .live
         session.peripheralId = nil
         session.serialHint = nil
