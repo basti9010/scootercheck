@@ -405,4 +405,45 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         XCTAssertTrue(FactoryIntelligence.versionIsNotStockProof.contains("keine Originalfirmware"))
         XCTAssertTrue(FactoryIntelligence.versionIsNotStockProof.contains("kein Manipulationsnachweis"))
     }
+
+    // MARK: - D3/D4 chrome honesty (source contracts)
+
+    func testLiveDashboardUsesSpeedometerAndEmDashForMissingSpeed() throws {
+        let root = URL(fileURLWithPath: #file)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck")
+        let url = root.appendingPathComponent("VehicleIntelligence/VehicleModeViews.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("Theme.speedometer"))
+        XCTAssertTrue(source.contains("Theme.measurement"))
+        XCTAssertTrue(source.contains("powerIsComputed"))
+        XCTAssertTrue(source.contains("Berechnet"))
+        // Missing speed must never fabricate 0.
+        XCTAssertTrue(source.contains("guard let speed = telemetry.speedKmh else { return \"—\" }"))
+        XCTAssertTrue(source.contains("sectionTitle: \"Fahrzeug\""))
+        XCTAssertTrue(source.contains("sectionTitle: \"Aufzeichnung\""))
+        XCTAssertTrue(source.contains("sectionTitle: \"Import\""))
+        XCTAssertTrue(source.contains("IN_REVIEW — Design noch nicht freigegeben"))
+        XCTAssertFalse(source.contains("BleWriteGate"))
+    }
+
+    func testHomeLandingWiresRealRecentsAndShortcuts() throws {
+        let root = URL(fileURLWithPath: #file)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck")
+        let url = root.appendingPathComponent("ContentView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("Zuletzt verwendete Fahrzeuge"))
+        XCTAssertTrue(source.contains("Letzte Untersuchungen"))
+        XCTAssertTrue(source.contains("qualifiesAsKnownScooter"))
+        XCTAssertTrue(source.contains("ScooterThumbnailAsset.name(for:"))
+        XCTAssertTrue(source.contains("title: \"Verbinden\""))
+        XCTAssertTrue(source.contains("title: \"Neue Untersuchung\""))
+        XCTAssertTrue(source.contains("title: \"Firmware-Labor\""))
+        XCTAssertTrue(source.contains("title: \"Akten\""))
+        XCTAssertTrue(source.contains("title: \"Finden\""))
+        XCTAssertFalse(source.contains("Beispielfahrzeug"))
+    }
 }

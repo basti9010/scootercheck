@@ -7,12 +7,14 @@ struct VehicleChromeHost: View {
     @ObservedObject var navigation: AppNavigationCoordinator
     @ObservedObject var dashboardStore: DashboardConfigurationStore
     @ObservedObject var expertStore: ExpertInspectorStore
+    @ObservedObject var telemetryRecorder: TelemetryRecorder
 
     let telemetry: LiveTelemetrySnapshot
     let isLiveTelemetryActive: Bool
     let reading: IntegrityReading
     let result: IntegrityResult?
     let profile: ScooterProfile
+    var vehicleName: String? = nil
     var onOpenResult: () -> Void = {}
     var onOpenInvestigate: () -> Void = {}
 
@@ -48,7 +50,13 @@ struct VehicleChromeHost: View {
                         telemetry: telemetry,
                         isLive: isLiveTelemetryActive && !navigation.valuesMarkedStale,
                         isStale: navigation.valuesMarkedStale,
-                        configuration: dashboardStore.configuration
+                        configuration: dashboardStore.configuration,
+                        profile: profile,
+                        vehicleName: vehicleName,
+                        reading: reading,
+                        isRecording: telemetryRecorder.isRecording,
+                        recordingSampleCount: telemetryRecorder.sampleCount,
+                        recordingGapCount: telemetryRecorder.gapCount
                     )
                 case .geraet:
                     VehicleIdentityView(
@@ -58,7 +66,12 @@ struct VehicleChromeHost: View {
                         isStale: navigation.valuesMarkedStale
                     )
                 case .daten:
-                    VehicleDatenPlaceholderView(reading: reading)
+                    VehicleDatenPlaceholderView(
+                        reading: reading,
+                        isRecording: telemetryRecorder.isRecording,
+                        recordingSampleCount: telemetryRecorder.sampleCount,
+                        archivedRecordingCount: telemetryRecorder.archivedSessions.count
+                    )
                 case .analyse:
                     VehicleAnalysePlaceholderView(
                         result: result,

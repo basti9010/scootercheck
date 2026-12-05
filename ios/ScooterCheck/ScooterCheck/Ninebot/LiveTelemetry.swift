@@ -8,6 +8,8 @@ struct LiveTelemetrySnapshot: Equatable, Sendable {
     var voltageV: Double?
     var currentA: Double?
     var powerW: Double?
+    /// True when `powerW` comes from V×I, not a dedicated power register.
+    var powerIsComputed: Bool = false
     var remainKm: Double?
     var tripKm: Double?
     var tripMinutes: Int?
@@ -35,7 +37,10 @@ struct LiveTelemetrySnapshot: Equatable, Sendable {
         case "bms_g3_current", "g2_bms_current", "d_bms_current":
             if let raw = Nb.i16(data) { currentA = Double(raw) / 100.0 }
         case "dis_power":
-            if let raw = Nb.i16(data) { powerW = abs(Double(raw)) }
+            if let raw = Nb.i16(data) {
+                powerW = abs(Double(raw))
+                powerIsComputed = false
+            }
         case "vcu_g3_remain", "dis_range", "g2_remain", "d_remain":
             if let raw = Nb.u16(data) { remainKm = RegisterScale.rangeKm(raw) }
         case "vcu_g3_trip":
@@ -58,7 +63,10 @@ struct LiveTelemetrySnapshot: Equatable, Sendable {
         }
         if let v = voltageV, let a = currentA {
             let w = abs(v * a)
-            if w > 0, w < 5000 { powerW = w }
+            if w > 0, w < 5000 {
+                powerW = w
+                powerIsComputed = true
+            }
         }
         rawRegisterCount += 1
         updatedAt = Date()

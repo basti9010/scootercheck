@@ -54,6 +54,17 @@ final class LiveTelemetryTests: XCTestCase {
         XCTAssertEqual(snap.voltageV ?? 0, 52.0, accuracy: 0.01)
         XCTAssertEqual(snap.currentA ?? 0, -1.5, accuracy: 0.01)
         XCTAssertEqual(snap.powerW ?? 0, 78.0, accuracy: 0.5)
+        XCTAssertTrue(snap.powerIsComputed, "V×I power must be marked computed")
+    }
+
+    func testDisPowerRegisterIsNotMarkedComputed() {
+        var snap = LiveTelemetrySnapshot()
+        snap.apply(
+            spec: DiagnosticMap.Spec(id: "dis_power", board: .vcuG3, register: 0x10, readLen: 2, category: .live),
+            data: SpecApply.i16LE(120)
+        )
+        XCTAssertEqual(snap.powerW ?? 0, 120.0, accuracy: 0.1)
+        XCTAssertFalse(snap.powerIsComputed)
     }
 
     func testApplyBodyTempIntoReading() {
