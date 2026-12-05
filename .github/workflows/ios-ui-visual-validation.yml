@@ -10,6 +10,7 @@ on:
       - cursor/design-completion-visual-validation-b100
   pull_request:
     branches:
+      - cursor/ui50-approved-design-b100
       - cursor/design-completion-visual-validation-b100
     paths:
       - "ios/ScooterCheck/**"
