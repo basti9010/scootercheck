@@ -21,7 +21,7 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
 
     func testMehrHubExposesAdminForAdmins() throws {
         let src = try contents("MehrHubView.swift")
-        XCTAssertTrue(src.contains("auth.isAdmin"))
+        XCTAssertTrue(src.contains("auth.requireAdmin()"))
         XCTAssertTrue(src.contains("AdminHubView(auth: auth)"))
         XCTAssertTrue(src.contains("Wissensbasis"))
         XCTAssertTrue(src.contains("Einstellungen"))
@@ -49,7 +49,7 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
         XCTAssertTrue(src.contains("PrivacyView(embeddedInNavigation: true)"))
         XCTAssertTrue(src.contains("Abmelden"))
         XCTAssertFalse(src.contains("FirmwareServerDiagnosticsView()"))
-        XCTAssertTrue(src.contains("if auth.isAdmin"))
+        XCTAssertTrue(src.contains("auth.requireAdmin()"))
     }
 
     // MARK: - Admin navigation (no modal hub)

@@ -49,7 +49,7 @@ struct SettingsView: View {
                         firmwareAnalyseSection
                     }
                     privacySection
-                    if auth.isAdmin {
+                    if auth.requireAdmin() {
                         administrationSection
                     }
                     accountSection
