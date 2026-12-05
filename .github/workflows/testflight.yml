@@ -259,6 +259,7 @@ jobs:
           VERIFIED_IPA_PATH: ${{ env.VERIFIED_IPA_PATH }}
           EXPECTED_IPA_SHA256: ${{ env.EXPECTED_IPA_SHA256 }}
           TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
+          TF_INTERNAL_GROUPS: Tester
           TESTFLIGHT_CHANGELOG: ${{ env.TESTFLIGHT_CHANGELOG }}
           ALLOW_EXTERNAL_TF: "false"
         run: |
