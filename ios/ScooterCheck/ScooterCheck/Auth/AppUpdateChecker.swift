@@ -1,6 +1,8 @@
 import Foundation
 
-/// Pflicht-Update-Prüfung gegen Auth-API. Ohne erfolgreichen Check startet die App nicht.
+/// Pflicht-Update-Prüfung gegen Auth-API.
+/// Harte Sperre nur bei erfolgreicher Antwort mit `update_required == true`.
+/// Offline / 404 / sonstige Fehler: Soft-Fail → App startet (TestFlight, Offline-Diagnostik).
 enum AppUpdateChecker {
     struct ClientIdentity: Equatable, Sendable {
         var version: String
@@ -115,14 +117,22 @@ enum AppUpdateCheckError: LocalizedError, Equatable {
     case network(String)
     case httpStatus(Int)
 
+    /// Fehler, bei denen die App trotzdem starten darf (kein Server-Pflicht-Update nachweisbar).
+    var allowsAppStart: Bool {
+        switch self {
+        case .invalidURL, .invalidResponse, .decode, .network, .httpStatus:
+            return true
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .invalidURL, .invalidResponse, .decode:
-            return "Update-Prüfung fehlgeschlagen. Bitte erneut versuchen."
+            return "Update-Prüfung fehlgeschlagen."
         case .network:
-            return "Keine Verbindung zur Update-Prüfung. Internet prüfen und erneut versuchen."
+            return "Keine Verbindung zur Update-Prüfung."
         case .httpStatus(let code):
-            return "Update-Prüfung fehlgeschlagen (HTTP \(code)). Bitte erneut versuchen."
+            return "Update-Prüfung fehlgeschlagen (HTTP \(code))."
         }
     }
 }

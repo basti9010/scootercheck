@@ -48,5 +48,4 @@ enum AppUpdateGateState: Equatable {
     case checking
     case ready
     case updateRequired(AppUpdateCheckResponse)
-    case checkFailed(String)
 }
