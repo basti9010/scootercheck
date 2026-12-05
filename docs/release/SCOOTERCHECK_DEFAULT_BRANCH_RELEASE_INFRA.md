@@ -1,6 +1,8 @@
 # Default-branch release infrastructure (no product code)
 
+**PR:** [#155](https://github.com/basti9010/scootercheck/pull/155)  
 **Branch:** `cursor/default-branch-release-infra-b100`  
+**Infra tip:** `bcf8376316d6dbf55b3ceaed8f64e88040ee6043`  
 **Base:** `main` @ `92370c6`  
 **Purpose:** Enable `workflow_dispatch` for signed preflight on the default branch and disarm auto TestFlight upload.  
 **Forbidden:** Merge / TestFlight upload / ASC upload / deployment without explicit Owner approval.

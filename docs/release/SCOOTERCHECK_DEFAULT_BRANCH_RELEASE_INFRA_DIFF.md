@@ -1,3 +1,6 @@
+**PR:** [#155](https://github.com/basti9010/scootercheck/pull/155)  
+**Infra tip:** `bcf8376316d6dbf55b3ceaed8f64e88040ee6043`  
+
 # Full diff summary — `cursor/default-branch-release-infra-b100` vs `main`
 
 Generated against base `main` @ `92370c6`.
