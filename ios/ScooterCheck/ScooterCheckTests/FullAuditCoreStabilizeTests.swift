@@ -98,9 +98,12 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         XCTAssertTrue(src.contains("// Untersuchungsnummer sekundär"))
     }
 
-    func testSearchSonarIsCompact() throws {
+    func testSearchUsesCompactBluetoothIndicator() throws {
         let src = try contents("ContentView.swift")
-        XCTAssertTrue(src.contains("count == 0 ? (scanning ? 96 : 72) : 56"))
+        // Sonar vollständig durch kompakten BLE-Indikator ersetzt (5.1 Transfer-Animation).
+        XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator("))
+        XCTAssertFalse(src.contains("PulsingSearchGraphic("))
+        XCTAssertFalse(src.contains("SonarRadarView("))
         XCTAssertFalse(src.contains("size: count == 0 ? 220"))
     }
 
