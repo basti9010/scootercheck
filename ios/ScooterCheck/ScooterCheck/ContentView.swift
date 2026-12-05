@@ -1667,11 +1667,12 @@ struct ContentView: View {
 
     private func prepareProfileConfirm(for device: ScannedDevice) {
         let name = device.cryptoName.isEmpty ? device.name : device.cryptoName
-        // Nur erkanntes Modell übernehmen — kein stiller Fallback auf das letzte Profil (oft Max G3).
+        // MODEL-01: Nur erkanntes Modell übernehmen — kein stiller Carry-over vom letzten Scan.
         if let suggested = device.suggestedProfile
             ?? ScooterProfile.suggested(fromBluetoothName: name) {
             profile = suggested
         }
+        // Ohne Hint: Picker bleibt editierbar; Sheet-Text fordert manuelle Prüfung (kein Auto-Flip).
         pendingDevice = device
         identifyNote = nil
         identifyBusy = false
@@ -2364,9 +2365,10 @@ struct ContentView: View {
                     ui50Nav.resumeVehicleHost(tab: .live)
                     return
                 }
+                // NAV-P1-HOME: Home = Idle-Landing — kein Auto-Scan (Scan über CTA / Prüfen).
                 screen = .home
-                if ble.phase != .scanning, !isBusyPhase {
-                    ble.startScan()
+                if ble.phase == .scanning {
+                    ble.stopScan()
                 }
             case .overview:
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {

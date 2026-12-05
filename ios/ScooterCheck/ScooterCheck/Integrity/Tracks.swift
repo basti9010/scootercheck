@@ -23,15 +23,16 @@ enum TrackClassifier {
     )
 
     /// Web-App-Tuning: modifizierte Suffixe / Build-Kennungen.
-    /// Kein alleinstehendes `X` — zu viele False Positives → spekulative Evidenz.
+    /// Kein alleinstehendes `X` / `WA` — kollidiert mit Stock-`_[A-Z]{2}` (EVID-03).
     static let webappFwRegex = try! NSRegularExpression(
-        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(WEB|WA|MOD|TUNE|CUSTOM|XFW)([_\-.].*)?$"#,
+        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(WEB|WEBAPP|MOD|TUNE|CUSTOM|XFW)([_\-.].*)?$"#,
         options: [.caseInsensitive]
     )
 
     /// SHU-Tool: charakteristische Build-Strings und Dump-Marker.
+    /// Kein alleinstehendes `SH` — kollidiert mit Stock-Regionssuffix (EVID-03).
     static let shuFwRegex = try! NSRegularExpression(
-        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(SHU|SH|DUMP|RAW|PATCH)([_\-.].*)?$"#,
+        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(SHU|DUMP|RAW|PATCH)([_\-.].*)?$"#,
         options: [.caseInsensitive]
     )
 

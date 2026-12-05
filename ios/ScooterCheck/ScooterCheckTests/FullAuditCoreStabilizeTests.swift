@@ -50,6 +50,14 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         )
     }
 
+    func testStockRegionSuffixDoesNotTriggerTuningMarkers() {
+        // EVID-03: Stock `_[A-Z]{2}` darf nicht als WA/SH-Tuning gelten.
+        XCTAssertTrue(TrackClassifier.matchesFwRegex("1.2.3_DE", regex: TrackClassifier.stockFwRegex))
+        XCTAssertFalse(TrackClassifier.matchesFwRegex("1.2.3_WA", regex: TrackClassifier.webappFwRegex))
+        XCTAssertFalse(TrackClassifier.matchesFwRegex("1.2.3_SH", regex: TrackClassifier.shuFwRegex))
+        XCTAssertTrue(TrackClassifier.matchesFwRegex("1.2.3_SHU", regex: TrackClassifier.shuFwRegex))
+    }
+
     func testSerialRegionRequiresKnownF3Prefixes() {
         XCTAssertEqual(TrackClassifier.serialRegion(for: "1EFHE2515C0440"), .de)
         XCTAssertEqual(TrackClassifier.serialRegion(for: "1EFCE2515C0440"), .de)

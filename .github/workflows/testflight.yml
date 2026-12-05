@@ -72,8 +72,7 @@ on:
       - cursor/testflight-rc-quality-b100
       # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
       - cursor/release-stabilize-tf-b100
-      # ScooterCheck 5.1 — Core Stabilization & Full Audit (internal TF RC)
-      - cursor/full-audit-core-stabilize-b100
+      # 5.1 TF Build 833 uploaded from this branch; re-add only for intentional re-upload.
     paths:
       - "ios/ScooterCheck/**"
       - ".github/workflows/testflight.yml"

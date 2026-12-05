@@ -28,6 +28,13 @@ ScooterCheck 5.1 reduziert die App auf lesende Diagnostik mit vier Tabs (Home | 
 | UI-01 | P2 | Offen | Vollständige Simulator-Screenshots (Linux-VM) |
 | TEST-01 | P1 | Offen | XCUITest-Target fehlt |
 | HW-01 | P1 | Offen | Hardware-BLE |
+| AUTH-UI-01 | P1 | Behoben | Admin-Entry nutzt `requireAdmin()` (Mehr + Settings) |
+| EVID-03 | P0 | Behoben | `WA`/`SH` nicht mehr als Tuning-Marker (Stock-Suffix-Kollision) |
+| NAV-P1-HOME | P1 | Behoben | Home-Tab startet keinen Auto-Scan |
+| AUTH-FW-01 / SEC-TOK-01 / AUTH-DIAG-01 | P1 | Offen (latent) | Firmware-Admin-Flags aus — vor Re-Enable schließen |
+| BLE-RESTORE-01 / BLE-LIVE-RACE-01 | P1 | Offen | CB-Restore-Stop / Live↔Dump-Race |
+| EVID-04/05/06 | P1 | Offen | Spekulative Tool-Claims / Report-Tier-Mapping |
+| TF-833 | — | Erledigt | Internal TF 1.0.0 (833), Run 47574511773 |
 
 ### Zählung (kumulativ 5.1)
 
