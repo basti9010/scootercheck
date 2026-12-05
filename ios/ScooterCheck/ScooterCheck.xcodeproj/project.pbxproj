@@ -27,6 +27,7 @@
 		A10000000000000000000027 /* ScooterThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000027 /* ScooterThumbnail.swift */; };
 		A10000000000000000000028 /* ScooterThumbnailAssetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000028 /* ScooterThumbnailAssetTests.swift */; };
 		9271462DABA349F2B3621CEA /* DesignReferenceManifestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CD0D7AC11EA41F283C101AC /* DesignReferenceManifestTests.swift */; };
+		C7A1D5E9F2B04C6A8E3D1F70 /* DesignVisualSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B2E6F0A3C15D7B9F4E2A81 /* DesignVisualSnapshotTests.swift */; };
 		013B09DC05C6485381DD32EE /* VehicleAssetRegistryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D81CDE57814B088061ADEE /* VehicleAssetRegistryTests.swift */; };
 		A10000000000000000000029 /* FAQContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000029 /* FAQContent.swift */; };
 		A1000000000000000000002A /* FAQView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002A /* FAQView.swift */; };
@@ -270,6 +271,7 @@
 		B10000000000000000000026 /* ScootDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScootDesign.swift; sourceTree = "<group>"; };
 		B10000000000000000000027 /* ScooterThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterThumbnail.swift; sourceTree = "<group>"; };
 		9CD0D7AC11EA41F283C101AC /* DesignReferenceManifestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignReferenceManifestTests.swift; sourceTree = "<group>"; };
+		D8B2E6F0A3C15D7B9F4E2A81 /* DesignVisualSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignVisualSnapshotTests.swift; sourceTree = "<group>"; };
 		60D81CDE57814B088061ADEE /* VehicleAssetRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAssetRegistryTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000028 /* ScooterThumbnailAssetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterThumbnailAssetTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000029 /* FAQContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FAQContent.swift; sourceTree = "<group>"; };
@@ -738,6 +740,7 @@
 			isa = PBXGroup;
 			children = (
 				9CD0D7AC11EA41F283C101AC /* DesignReferenceManifestTests.swift */,
+				D8B2E6F0A3C15D7B9F4E2A81 /* DesignVisualSnapshotTests.swift */,
 				60D81CDE57814B088061ADEE /* VehicleAssetRegistryTests.swift */,
 				B10000000000000000000017 /* AttributionEngineTests.swift */,
 				B10000000000000000000019 /* EvidenceExplanationEngineTests.swift */,
@@ -1146,6 +1149,7 @@
 				A10000000000000000000025 /* IdentifyCommandTests.swift in Sources */,
 				A10000000000000000000028 /* ScooterThumbnailAssetTests.swift in Sources */,
 				9271462DABA349F2B3621CEA /* DesignReferenceManifestTests.swift in Sources */,
+				C7A1D5E9F2B04C6A8E3D1F70 /* DesignVisualSnapshotTests.swift in Sources */,
 				013B09DC05C6485381DD32EE /* VehicleAssetRegistryTests.swift in Sources */,
 				A1000000000000000000002B /* FAQCatalogTests.swift in Sources */,
 				A100000000000000000000B2 /* PedelecEvaluationTests.swift in Sources */,
