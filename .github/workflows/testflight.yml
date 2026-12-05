@@ -1,14 +1,21 @@
 name: TestFlight
 
-# MANUAL UPLOAD ONLY — default-branch release infrastructure
+# MANUAL UPLOAD ONLY — internal TestFlight from a pre-verified Signed Preflight IPA.
 # Do NOT restore push/PR/schedule triggers. Owner approval required before start.
 #
-# Hardcoded pins (not workflow inputs):
+# Default path: download Signed Preflight artifact → re-validate → SHA-256 pin →
+# upload_to_testflight (distribute_external: false). No rebuild (keeps byte identity).
+#
+# Hardcoded product/Fastlane pins (unchanged):
 #   PRODUCT_PIN       = a4b33825988f553f01ffc24da8acb9d3d0a42ff2
 #   FASTLANE_INFRA_PIN= b79439bc26a8152ad0708db3af4a6cbe96f3e488
 #   ALLOWED_BRANCH    = cursor/testflight-readiness-rc-b100
 #
-# Jobs checkout the Owner-supplied full release_sha (RC tip), not main product tree.
+# Preflight #3 reference (internal release candidate):
+#   release_sha       = b79439bc26a8152ad0708db3af4a6cbe96f3e488
+#   preflight_run_id  = 47531240826
+#   expected_ipa_sha256 = 73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35
+#   CFBundleVersion   = 9.261205.1434
 
 on:
   workflow_dispatch:
@@ -17,8 +24,21 @@ on:
         description: "Full 40-char release-candidate commit SHA (exact match required)"
         required: true
         type: string
+      preflight_run_id:
+        description: "GitHub Actions run id of successful Signed Preflight (artifact source)"
+        required: true
+        type: string
+      expected_ipa_sha256:
+        description: "Exact SHA-256 of the verified IPA that must be uploaded"
+        required: true
+        type: string
+      preflight_artifact_name:
+        description: "Artifact name containing ScooterCheck.ipa"
+        required: true
+        default: "ScooterCheck-signed-preflight-b79439b"
+        type: string
       changelog:
-        description: "TestFlight changelog"
+        description: "TestFlight changelog (internal)"
         required: true
         type: string
       confirm_upload:
@@ -32,12 +52,12 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   beta:
-    name: Build & upload TestFlight
-    # Owner MUST create GitHub Environment "testflight-release" with required reviewers
-    # before using this workflow. See docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA.md
+    name: Verify pinned IPA & upload internal TestFlight
+    # Protected Environment — required reviewers (Owner). Do not reuse Hetzner production.
     environment: testflight-release
     runs-on: macos-15
     timeout-minutes: 60
@@ -46,9 +66,14 @@ jobs:
       EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
       CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
       TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
+      PREFLIGHT_RUN_ID: ${{ inputs.preflight_run_id }}
+      EXPECTED_IPA_SHA256: ${{ inputs.expected_ipa_sha256 }}
+      PREFLIGHT_ARTIFACT_NAME: ${{ inputs.preflight_artifact_name }}
       PRODUCT_PIN: a4b33825988f553f01ffc24da8acb9d3d0a42ff2
       FASTLANE_INFRA_PIN: b79439bc26a8152ad0708db3af4a6cbe96f3e488
       ALLOWED_RELEASE_BRANCH: cursor/testflight-readiness-rc-b100
+      EXPECTED_BUNDLE_ID: com.scootercheck.app
+      ALLOW_EXTERNAL_TF: "false"
 
     steps:
       - name: Require explicit UPLOAD confirmation
@@ -64,7 +89,7 @@ jobs:
         with:
           path: workflow-src
 
-      - name: Validate release_sha format (env only)
+      - name: Validate release_sha + expected IPA hash format (env only)
         working-directory: workflow-src
         run: |
           set -euo pipefail
@@ -72,10 +97,19 @@ jobs:
           source scripts/release/release_security_lib.sh
           EXPECTED="$(sc_normalize_sha "${EXPECTED_RELEASE_SHA}")"
           sc_require_full_sha "release_sha" "$EXPECTED"
+          HASH="$(echo "${EXPECTED_IPA_SHA256}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+          if [[ ! "$HASH" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::expected_ipa_sha256 must be 64 lowercase hex chars"
+            exit 1
+          fi
           echo "EXPECTED_RELEASE_SHA=${EXPECTED}" >> "$GITHUB_ENV"
+          echo "EXPECTED_IPA_SHA256=${HASH}" >> "$GITHUB_ENV"
           cp scripts/release/release_security_lib.sh "$RUNNER_TEMP/release_security_lib.sh"
+          cp scripts/release/extract_ipa_identity.sh "$RUNNER_TEMP/extract_ipa_identity.sh"
+          cp scripts/release/fastlane_upload_verified_ipa_lane.rb "$RUNNER_TEMP/fastlane_upload_verified_ipa_lane.rb"
+          chmod +x "$RUNNER_TEMP/extract_ipa_identity.sh"
 
-      - name: Checkout exact release SHA
+      - name: Checkout exact release SHA (gems / Fastlane context)
         uses: actions/checkout@v4
         with:
           ref: ${{ env.EXPECTED_RELEASE_SHA }}
@@ -93,26 +127,69 @@ jobs:
           sc_enforce_product_tree "$EXPECTED_RELEASE_SHA"
           sc_enforce_fastlane_infra "$EXPECTED_RELEASE_SHA"
 
-      - name: Select Xcode
-        working-directory: release/ios/ScooterCheck
+      - name: Download Signed Preflight IPA artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/preflight-artifact"
+          gh run download "${PREFLIGHT_RUN_ID}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            -n "${PREFLIGHT_ARTIFACT_NAME}" \
+            -D "$RUNNER_TEMP/preflight-artifact"
+          IPA="$(find "$RUNNER_TEMP/preflight-artifact" -type f -name '*.ipa' | head -1)"
+          if [ -z "$IPA" ] || [ ! -f "$IPA" ]; then
+            echo "::error::No .ipa found in artifact ${PREFLIGHT_ARTIFACT_NAME} from run ${PREFLIGHT_RUN_ID}"
+            find "$RUNNER_TEMP/preflight-artifact" -type f | head -50
+            exit 1
+          fi
+          echo "VERIFIED_IPA_PATH=${IPA}" >> "$GITHUB_ENV"
+          echo "Found IPA: ${IPA}"
+
+      - name: Re-validate IPA (codesign / provision / entitlements / SHA-256)
+        id: verify
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          META="$RUNNER_TEMP/tf-upload-meta"
+          mkdir -p "$META"
+          sc_verify_signed_ipa "$VERIFIED_IPA_PATH" "$EXPECTED_BUNDLE_ID" "$META"
+          ACTUAL="$(shasum -a 256 "$VERIFIED_IPA_PATH" | awk '{print $1}')"
+          if [ "$ACTUAL" != "$EXPECTED_IPA_SHA256" ]; then
+            echo "::error::IPA SHA-256 mismatch before upload"
+            echo "actual=${ACTUAL}"
+            echo "expected=${EXPECTED_IPA_SHA256}"
+            exit 1
+          fi
+          "$RUNNER_TEMP/extract_ipa_identity.sh" "$VERIFIED_IPA_PATH" "$META"
+          # shellcheck disable=SC1091
+          source "$META/ipa-identity.env"
+          echo "tf_build_number=${cf_bundle_version}" >> "$GITHUB_OUTPUT"
+          echo "ipa_sha256=${ACTUAL}" >> "$GITHUB_OUTPUT"
+          {
+            echo "expected_ipa_sha256=${EXPECTED_IPA_SHA256}"
+            echo "actual_ipa_sha256=${ACTUAL}"
+            echo "sha256_match=PASS"
+            echo "preflight_run_id=${PREFLIGHT_RUN_ID}"
+            echo "release_sha=${EXPECTED_RELEASE_SHA}"
+            echo "distribute_external=false"
+            echo "upload_status=PENDING_OWNER_LANE"
+          } | tee "$META/upload-guard.env"
+          echo "OK pre-upload validation + SHA-256 continuity"
+
+      - name: Select Xcode (toolchain for Fastlane / ASC API client)
         run: |
           set -euo pipefail
           CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$CANDIDATE" ]; then
             echo "::error::Xcode 26+ required"
-            ls -d /Applications/Xcode*.app || true
             exit 1
           fi
-          echo "Using $CANDIDATE"
           sudo xcode-select -s "$CANDIDATE/Contents/Developer"
           xcodebuild -version
-          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
-          echo "iOS SDK: $SDK"
-          MAJOR="${SDK%%.*}"
-          if [ "$MAJOR" -lt 26 ]; then
-            echo "::error::Need iOS 26 SDK or later for App Store upload (got $SDK)"
-            exit 1
-          fi
 
       - name: Ruby + Bundler
         uses: ruby/setup-ruby@v1
@@ -125,7 +202,53 @@ jobs:
         working-directory: release/ios/ScooterCheck
         run: bundle install --jobs 4
 
-      - name: Fastlane beta (UPLOAD)
+      - name: Probe ASC latest integer build (informational + sanity)
+        id: asc
+        working-directory: release/ios/ScooterCheck
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
+        run: |
+          set -euo pipefail
+          cat >> fastlane/Fastfile <<'LANE'
+
+          desc "Read latest TestFlight integer build for logging"
+          lane :probe_latest_tf_build do
+            api_key = app_store_connect_api_key(
+              key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+              issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+              key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
+              is_key_content_base64: ENV["APP_STORE_CONNECT_API_KEY_IS_BASE64"] == "true",
+              duration: 1200,
+              in_house: false
+            )
+            begin
+              latest = latest_testflight_build_number(
+                api_key: api_key,
+                app_identifier: "com.scootercheck.app",
+                version: "1.0.0"
+              )
+            rescue => e
+              UI.important("latest_testflight_build_number unavailable (first upload?): #{e.message}")
+              latest = 0
+            end
+            candidate = ENV.fetch("TF_BUILD_NUMBER")
+            UI.message("ASC latest integer build=#{latest}; verified IPA CFBundleVersion=#{candidate}")
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |f|
+              f.puts "latest_integer=#{latest}"
+              f.puts "candidate=#{candidate}"
+            end
+            if latest.to_s == candidate
+              UI.user_error!("ASC already has build #{candidate}")
+            end
+          end
+          LANE
+          bundle exec fastlane probe_latest_tf_build
+
+      - name: Fastlane upload_verified_ipa (INTERNAL ONLY)
         working-directory: release/ios/ScooterCheck
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -133,17 +256,26 @@ jobs:
           APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
-          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-          MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
+          VERIFIED_IPA_PATH: ${{ env.VERIFIED_IPA_PATH }}
+          EXPECTED_IPA_SHA256: ${{ env.EXPECTED_IPA_SHA256 }}
+          TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
           TESTFLIGHT_CHANGELOG: ${{ env.TESTFLIGHT_CHANGELOG }}
-        run: bundle exec fastlane beta
+          ALLOW_EXTERNAL_TF: "false"
+        run: |
+          set -euo pipefail
+          # Inject upload lane into working copy only (does not change git / Fastlane pin).
+          {
+            echo
+            cat "$RUNNER_TEMP/fastlane_upload_verified_ipa_lane.rb"
+          } >> fastlane/Fastfile
+          bundle exec fastlane upload_verified_ipa
 
-      - name: Upload IPA artifact
+      - name: Upload guard + meta artifacts (no secrets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ScooterCheck-ipa-${{ github.sha }}
-          path: release/ios/ScooterCheck/build/*.ipa
-          if-no-files-found: ignore
+          name: ScooterCheck-tf-upload-meta-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tf-upload-meta/
+          if-no-files-found: warn
           retention-days: 14
