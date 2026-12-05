@@ -1,0 +1,5 @@
+Executable=/private/tmp/Payload/ScooterCheck.app/ScooterCheck
+Identifier=com.scootercheck.app
+Format=app bundle with Mach-O thin (arm64)
+Signature=adhoc
+Info.plist entries=12

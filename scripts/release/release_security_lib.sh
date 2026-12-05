@@ -119,9 +119,42 @@ sc_validate_optional_build_number() {
   if [[ -z "$value" ]]; then
     return 0
   fi
-  if [[ ! "$value" =~ ^[0-9]+$ ]]; then
-    echo "::error::preflight_build_number must be empty or digits-only"
+  # Apple CFBundleVersion: 1–3 period-separated non-negative integers
+  if [[ ! "$value" =~ ^[0-9]{1,18}(\.[0-9]{1,18}){0,2}$ ]]; then
+    echo "::error::preflight_build_number must be empty or Apple CFBundleVersion (1–3 integer components)"
     return 1
+  fi
+}
+
+# First Authority= line must be App Store distribution leaf identity.
+# NOTE: Authority=.+(Apple Distribution|...) is WRONG — it requires chars between
+# '=' and 'Apple', so real lines "Authority=Apple Distribution: Name (TEAM)" fail.
+sc_codesign_leaf_is_distribution() {
+  local display_file="${1:-}"
+  if [[ ! -f "$display_file" ]]; then
+    echo "::error::codesign display file missing"
+    return 1
+  fi
+  local leaf
+  leaf="$(grep -E '^Authority=' "$display_file" | head -1 || true)"
+  if [[ -z "$leaf" ]]; then
+    echo "::error::No Authority= line in codesign display output"
+    return 1
+  fi
+  if [[ "$leaf" =~ ^Authority=(Apple\ Distribution|iPhone\ Distribution):[[:space:]]+ ]]; then
+    return 0
+  fi
+  echo "::error::IPA leaf identity is not Apple/iPhone Distribution: ${leaf}"
+  return 1
+}
+
+sc_write_codesign_authority_diagnostics() {
+  local display_file="${1:-}"
+  local out_dir="${2:-.}"
+  mkdir -p "$out_dir"
+  if [[ -f "$display_file" ]]; then
+    sed -E 's/\(([^)]*)\)/(REDACTED)/g' "$display_file" >"$out_dir/codesign-display.redacted.txt" || true
+    grep -E '^Authority=' "$out_dir/codesign-display.redacted.txt" >"$out_dir/authority-chain.redacted.txt" || true
   fi
 }
 
@@ -129,33 +162,39 @@ sc_verify_signed_ipa() {
   local ipa="${1:-}"
   local expected_bundle="${2:-$SC_EXPECTED_BUNDLE_ID}"
   local out_dir="${3:-${RUNNER_TEMP:-/tmp}/preflight-meta}"
+  local expected_team="${APPLE_TEAM_ID:-}"
 
   if [[ ! -f "$ipa" ]]; then
     echo "::error::IPA missing: ${ipa}"
     return 1
   fi
   mkdir -p "$out_dir"
-  local work
-  work="$(mktemp -d "${TMPDIR:-/tmp}/sc-ipa.XXXXXX")"
-  cleanup() { rm -rf "$work"; }
-  trap cleanup EXIT
 
-  unzip -q "$ipa" -d "$work"
+  # Use non-local path for EXIT trap under `set -u` (locals can unbound on return).
+  SC_IPA_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sc-ipa.XXXXXX")"
+  sc_ipa_cleanup() { rm -rf "${SC_IPA_WORK_DIR:-}"; }
+  trap sc_ipa_cleanup EXIT
+
+  unzip -q "$ipa" -d "$SC_IPA_WORK_DIR"
   local app
-  app="$(find "$work/Payload" -maxdepth 1 -name '*.app' -type d | head -1)"
+  app="$(find "$SC_IPA_WORK_DIR/Payload" -maxdepth 1 -name '*.app' -type d | head -1)"
   if [[ -z "$app" || ! -d "$app" ]]; then
     echo "::error::No Payload/*.app inside IPA"
     return 1
   fi
 
-  # Signature
-  codesign --verify --deep --strict --verbose=2 "$app" 2>"$out_dir/codesign-verify.txt"
-  codesign -dv --verbose=4 "$app" >"$out_dir/codesign-display.txt" 2>&1
+  # Cryptographic signature — mandatory, never skipped.
+  if ! codesign --verify --deep --strict --verbose=2 "$app" 2>"$out_dir/codesign-verify.txt"; then
+    echo "::error::codesign --verify --deep --strict failed"
+    cat "$out_dir/codesign-verify.txt" >&2 || true
+    return 1
+  fi
+  codesign -dv --verbose=4 "$app" >"$out_dir/codesign-display.txt" 2>&1 || true
+  sc_write_codesign_authority_diagnostics "$out_dir/codesign-display.txt" "$out_dir"
 
-  # Distribution signing authority (Apple Distribution / iPhone Distribution)
-  if ! grep -Eqi 'Authority=.+(Apple Distribution|iPhone Distribution)' "$out_dir/codesign-display.txt"; then
+  if ! sc_codesign_leaf_is_distribution "$out_dir/codesign-display.txt"; then
     echo "::error::IPA not signed with Apple/iPhone Distribution identity"
-    grep -i 'Authority=' "$out_dir/codesign-display.txt" || true
+    cat "$out_dir/authority-chain.redacted.txt" >&2 || true
     return 1
   fi
 
@@ -184,18 +223,20 @@ sc_verify_signed_ipa() {
     return 1
   fi
   security cms -D -i "$profile" >"$out_dir/provision.plist" 2>/dev/null
-  local prov_name prov_app_id_name prov_expires get_task
+  local prov_name prov_app_id_name prov_expires get_task prov_team
   prov_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$out_dir/provision.plist" 2>/dev/null || true)"
   prov_app_id_name="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$out_dir/provision.plist" 2>/dev/null || true)"
   prov_expires="$(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$out_dir/provision.plist" 2>/dev/null || true)"
   get_task="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:get-task-allow' "$out_dir/provision.plist" 2>/dev/null || echo false)"
+  prov_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$out_dir/provision.plist" 2>/dev/null || true)"
   {
     echo "provision_name=${prov_name}"
     echo "provision_application_identifier=${prov_app_id_name}"
     echo "provision_expiration=${prov_expires}"
+    echo "provision_team_id=${prov_team}"
     echo "get_task_allow=${get_task}"
   } >"$out_dir/provision-summary.txt"
-  # App Store distribution profiles must not allow get-task-allow debugger entitlement.
+
   if [[ "$get_task" == "true" ]]; then
     echo "::error::Provisioning profile has get-task-allow=true (not App Store distribution)"
     return 1
@@ -207,6 +248,25 @@ sc_verify_signed_ipa() {
       return 1
       ;;
   esac
+
+  if [[ -n "$expected_team" && -n "$prov_team" && "$prov_team" != "$expected_team" ]]; then
+    echo "::error::Provisioning TeamIdentifier '${prov_team}' != APPLE_TEAM_ID"
+    return 1
+  fi
+
+  # Expiration: if date parses, require future (best-effort; macOS/GNU date).
+  if [[ -n "$prov_expires" ]]; then
+    local exp_epoch now_epoch
+    exp_epoch="$(date -j -f '%a %b %d %T %Z %Y' "$prov_expires" '+%s' 2>/dev/null || true)"
+    if [[ -z "$exp_epoch" ]]; then
+      exp_epoch="$(date -d "$prov_expires" '+%s' 2>/dev/null || true)"
+    fi
+    now_epoch="$(date '+%s')"
+    if [[ -n "$exp_epoch" && "$exp_epoch" -le "$now_epoch" ]]; then
+      echo "::error::Provisioning profile expired: ${prov_expires}"
+      return 1
+    fi
+  fi
 
   # SHA-256 of IPA
   local sha size
@@ -221,10 +281,11 @@ sc_verify_signed_ipa() {
     echo "distribution_authority=PASS"
     echo "provision_check=PASS"
     echo "provision_get_task_allow=false"
+    echo "provision_team_id=${prov_team}"
     echo "entitlements_extracted=PASS"
   } | tee "$out_dir/ipa-verify.env"
 
   echo "OK IPA signature/provision/bundle/entitlements/sha256 verified"
   trap - EXIT
-  cleanup
+  sc_ipa_cleanup
 }

@@ -53,6 +53,7 @@ fi
 echo "== Unit: optional build number =="
 assert_ok "empty build number" sc_validate_optional_build_number ""
 assert_ok "digits build number" sc_validate_optional_build_number "12345"
+assert_ok "dotted build number" sc_validate_optional_build_number "9.261205.1430"
 assert_fail "alpha build number" sc_validate_optional_build_number "12ab"
 assert_fail "metachar build number" sc_validate_optional_build_number '1;rm'
 
@@ -145,6 +146,13 @@ assert_ok "docs mention testflight-release environment" \
   grep -q 'testflight-release' "$DOC"
 assert_ok "docs mention residual publishing risks" \
   grep -Eqi 'Restrisiko|residual|Codemagic|testflight.workflow' "$DOC"
+
+
+assert_ok "lib must not use buggy Authority=.+ regex as live check" \
+  bash -c '! grep -n "grep -Eqi .Authority=\\.+(Apple" "$0"' "$ROOT/scripts/release/release_security_lib.sh"
+
+echo "== Nested: codesign authority fixtures =="
+"$ROOT/scripts/release/test_codesign_authority_gates.sh"
 
 echo "== Summary =="
 echo "passed=$PASS failed=$FAIL"
