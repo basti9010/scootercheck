@@ -82,15 +82,19 @@ final class FinalDiagnosticsValidationTests: XCTestCase {
         XCTAssertEqual(job.components.first(where: { $0.component == .tea })?.functionalTest, "passed")
     }
 
-    func testMainMenuStillTwoPrimaries() throws {
+    func testMainNavigationIsDiagnosticsFocused() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/ContentView.swift")
         let src = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(src.contains("E-Scooter-Analyse"))
-        XCTAssertTrue(src.contains("E-Scooter finden"))
+        // 5.1: Bottom-Tabs Home|Prüfen|Akten|Mehr — kein Side-Menu, Finden feature-gated.
+        XCTAssertTrue(src.contains("GeneralChromeTabBar"))
+        XCTAssertTrue(src.contains("MehrHubView") || src.contains("case .mehr"))
+        XCTAssertFalse(src.contains("sideMenuOverlay"))
         XCTAssertFalse(src.contains("showAdmin"))
+        XCTAssertFalse(AppFeatureFlags.findenTabVisible)
+        XCTAssertFalse(AppFeatureFlags.firmwareLabVisible)
     }
 }
 
