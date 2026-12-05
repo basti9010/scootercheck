@@ -35,27 +35,31 @@ struct AdminHubView: View {
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink {
-                        AdminFirmwareUploadsView(auth: auth)
-                    } label: {
-                        adminLinkRow(
-                            title: "Firmware-Uploads",
-                            subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
-                            systemImage: "icloud.and.arrow.up"
-                        )
+                    if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
+                        NavigationLink {
+                            AdminFirmwareUploadsView(auth: auth)
+                        } label: {
+                            adminLinkRow(
+                                title: "Firmware-Uploads",
+                                subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
+                                systemImage: "icloud.and.arrow.up"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
 
-                    NavigationLink {
-                        FirmwareServerDiagnosticsView()
-                    } label: {
-                        adminLinkRow(
-                            title: "Serverdiagnose",
-                            subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
-                            systemImage: "waveform.path.ecg"
-                        )
+                    if AppFeatureFlags.firmwareServerDiagnosticsVisible {
+                        NavigationLink {
+                            FirmwareServerDiagnosticsView()
+                        } label: {
+                            adminLinkRow(
+                                title: "Serverdiagnose",
+                                subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
+                                systemImage: "waveform.path.ecg"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .scootPagePadding()

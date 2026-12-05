@@ -57,13 +57,26 @@ enum FAQCatalog {
         haeufige,
     ]
 
-    /// Sichtbare FAQ-Kategorien (Pedelec nur bei Feature-Flag).
+    /// Sichtbare FAQ-Kategorien (Pedelec / Finden nur bei Feature-Flags).
     static var categories: [FAQCategory] {
-        allCategories.filter { category in
+        allCategories.compactMap { category in
             if category.id == "pedelec" {
-                return AppFeatureFlags.pedelecAuslesenVisible
+                return AppFeatureFlags.pedelecAuslesenVisible ? category : nil
             }
-            return true
+            if category.id == "finden" {
+                return AppFeatureFlags.anyFindModuleEnabled ? category : nil
+            }
+            // Häufige Fragen: Finden-Kurzartikel ausblenden, wenn Module aus sind.
+            if category.id == "haeufige", !AppFeatureFlags.anyFindModuleEnabled {
+                let items = category.items.filter { $0.id != "scooter-finden" }
+                return FAQCategory(
+                    id: category.id,
+                    title: category.title,
+                    symbolName: category.symbolName,
+                    items: items
+                )
+            }
+            return category
         }
     }
 
@@ -151,20 +164,24 @@ private extension FAQCatalog {
                     .paragraph("Über das Seitenmenü erreichst du die Hauptbereiche der App:"),
                     .bullets(
                         [
-                            "E-Scooter auslesen — Diagnose und Prüfbericht",
+                            "Home / Prüfen — Diagnose und Prüfbericht",
                             AppFeatureFlags.pedelecAuslesenVisible
                                 ? "Pedelec auslesen — BLE-Erkennung und Standard-GATT für eBikes (Pilot: Bosch Smart System)"
                                 : nil,
-                            "Prüfungen — gespeicherte Berichte (Aktiv / Archiv)",
-                            "E-Scooter finden — Radar, Wächter, Signal-Finder",
-                            "FAQ & Wissensbasis",
-                            "Datenschutz",
-                            "Einstellungen — globale App-Darstellung (z. B. Schriftgröße)",
+                            "Akten — gespeicherte Berichte und Untersuchungen",
+                            AppFeatureFlags.anyFindModuleEnabled
+                                ? "E-Scooter finden — Radar, Wächter, Signal-Finder"
+                                : nil,
+                            "Mehr — FAQ, Datenschutz, Einstellungen",
                         ].compactMap { $0 }
                     ),
-                    .callout("Feature-Einstellungen wie Radar oder Radarkarte bleiben am jeweiligen Zahnrad vor Ort. „Einstellungen“ im Menü gilt für die ganze App."),
+                    .callout(
+                        AppFeatureFlags.anyFindModuleEnabled
+                            ? "Feature-Einstellungen wie Radar oder Radarkarte bleiben am jeweiligen Zahnrad vor Ort. „Einstellungen“ unter Mehr gilt für die ganze App."
+                            : "„Einstellungen“ unter Mehr gilt für die ganze App (Darstellung, Auslesen-Defaults)."
+                    ),
                 ],
-                keywords: ["menü", "navigation", "einstellungen", "schriftgröße", "drawer", "seitenmenü"]
+                keywords: ["menü", "navigation", "einstellungen", "schriftgröße", "drawer", "seitenmenü", "home", "prüfen", "akten"]
             ),
         ]
     )

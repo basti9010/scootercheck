@@ -193,7 +193,9 @@ struct BleDeviceDetailSheet: View {
 
                     detailCard
 
-                    BLEWatcherSettingsCard(device: device, isKnownScooter: isKnownScooter)
+                    if AppFeatureFlags.geraetewaechterEnabled {
+                        BLEWatcherSettingsCard(device: device, isKnownScooter: isKnownScooter)
+                    }
 
                     Text("Ein Fremdgerät wird erst nach erfolgreicher Scooter-Validierung dauerhaft gespeichert.")
                         .font(Theme.caption)

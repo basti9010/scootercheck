@@ -462,6 +462,7 @@ final class BleClient: NSObject, ObservableObject {
     /// Hält einen gemeinsamen Scan am Leben, solange BLE-Wächter aktiv sind.
     /// Kein zweiter CBCentralManager — erweitert denselben Scan.
     func ensureWatchScanRunning() {
+        guard AppFeatureFlags.geraetewaechterEnabled else { return }
         guard central.state == .poweredOn else { return }
         if phase == .scanning {
             return
@@ -499,6 +500,7 @@ final class BleClient: NSObject, ObservableObject {
     /// Radar-Session: Scan weiterlaufen lassen. Hintergrund → bekannte Service-UUIDs.
     /// Vordergrund → uneingeschränkt (`nil`), sofern erlaubt.
     func ensureRadarScanRunning(preferBackgroundFilter: Bool) {
+        guard AppFeatureFlags.scooterRadarEnabled else { return }
         guard central.state == .poweredOn else { return }
         radarScanActive = true
         let wantFilter = preferBackgroundFilter
@@ -517,7 +519,7 @@ final class BleClient: NSObject, ObservableObject {
     func stopRadarScanIfIdle() {
         radarScanActive = false
         radarBackgroundFiltered = false
-        if BLEWatchService.shared.hasActiveWatchers {
+        if AppFeatureFlags.geraetewaechterEnabled, BLEWatchService.shared.hasActiveWatchers {
             ensureWatchScanRunning()
             return
         }
@@ -2819,12 +2821,15 @@ extension BleClient: CBCentralManagerDelegate {
 
     nonisolated func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         Task { @MainActor in
-            // State Restoration: Scan ggf. fortsetzen.
-            if BLERadarSessionStore.shared.sessionRequested {
+            // State Restoration: Scan nur bei aktivem Feature-Flag fortsetzen.
+            if AppFeatureFlags.scooterRadarEnabled, BLERadarSessionStore.shared.sessionRequested {
                 BLERadarService.shared.startSession(enableRadar: true)
                 self.ensureRadarScanRunning(preferBackgroundFilter: true)
-            } else if BLEWatchService.shared.hasActiveWatchers {
+            } else if AppFeatureFlags.geraetewaechterEnabled, BLEWatchService.shared.hasActiveWatchers {
                 self.ensureWatchScanRunning()
+            } else {
+                self.stopRadarScanIfIdle()
+                self.stopWatchScanIfIdle()
             }
             _ = dict
         }

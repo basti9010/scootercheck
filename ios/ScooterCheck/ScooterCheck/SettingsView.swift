@@ -20,8 +20,12 @@ struct SettingsView: View {
 
                         displaySection
                         auslesenSection
-                        findenSection
-                        firmwareAnalyseSection
+                        if AppFeatureFlags.anyFindModuleEnabled {
+                            findenSection
+                        }
+                        if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
+                            firmwareAnalyseSection
+                        }
                         privacySection
                         if auth.isAdmin {
                             administrationSection
@@ -99,7 +103,11 @@ struct SettingsView: View {
                 .font(Theme.cardTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Text("Gilt für die gesamte App. Feature-Einstellungen (Radar, Karte) bleiben an Ort und Stelle.")
+            Text(
+                AppFeatureFlags.anyFindModuleEnabled
+                    ? "Gilt für die gesamte App. Feature-Einstellungen (Radar, Karte) bleiben an Ort und Stelle."
+                    : "Gilt für die gesamte App (Darstellung und Auslesen-Defaults)."
+            )
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
