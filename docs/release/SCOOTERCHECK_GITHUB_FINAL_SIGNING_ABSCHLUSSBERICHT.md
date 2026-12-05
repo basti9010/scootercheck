@@ -42,8 +42,9 @@ Nur Environment `production` vorhanden. `testflight-release` muss Owner anlegen 
 ## 14–20. Preflight Ausführung / IPA
 
 - Lane: `signed_preflight` erstellt (**PASS**).
-- Workflow erstellt (**PASS**).
-- Ausführung: **NOT_RUN** zum Berichtzeitpunkt — ggf. `workflow_dispatch` erst nach Default-Branch-Sichtbarkeit / Secret-Zugriff.
+- Workflow erstellt (**PASS**) auf RC Tip `edf847e`.
+- Ausführung: **BLOCKED / NOT_RUN** — `gh workflow run ios-signed-preflight.yml` → **HTTP 404: workflow not found on the default branch**. GitHub erfordert die Workflow-Datei auf `main` für `workflow_dispatch` (ohne Merge/Schutz umgehen).
+- Minimale Owner-Aktion: freigegebene Integration der Workflow-Datei (oder temporäres Disable+cherry-pick nur der Preflight-Infra) — **kein** Ersatz durch `beta`.
 - IPA / SHA / Artefaktlink: **NOT_AVAILABLE**.
 
 ## 21–22. Security / Gates

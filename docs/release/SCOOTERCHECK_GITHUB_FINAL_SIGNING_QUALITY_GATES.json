@@ -32,7 +32,7 @@
     {"id": "PREFLIGHT_MANUAL_TRIGGER_ONLY", "status": "PASS", "priority": "P0", "agent": "qa-security", "evidence": "workflow_dispatch only on ios-signed-preflight.yml", "blocksUpload": false},
     {"id": "PREFLIGHT_COMMIT_PINNING_ENFORCED", "status": "PASS", "priority": "P0", "agent": "ios-developer", "evidence": "release_sha + product_pin tree check (excl. fastlane).", "blocksUpload": false},
     {"id": "APPLE_SDK_REQUIREMENTS_VERIFIED", "status": "PASS", "priority": "P0", "agent": "ios-developer", "evidence": "Workflows require Xcode 26+ / iPhoneOS SDK 26+ (ASC floor since 2026-04-28).", "blocksUpload": false},
-    {"id": "SIGNED_PREFLIGHT_EXECUTED", "status": "NOT_RUN", "priority": "P0", "agent": "project-manager", "evidence": "May be blocked until workflow exists on default branch for dispatch UI / permissions.", "blocksUpload": true},
+    {"id": "SIGNED_PREFLIGHT_EXECUTED", "status": "BLOCKED", "priority": "P0", "agent": "project-manager", "evidence": "gh workflow run → HTTP 404 workflow not found on default branch. RC has the file; main does not. No unauthorized main change.", "blocksUpload": true, "openTasks": ["Owner-approved path to place ios-signed-preflight.yml on default branch or equivalent dispatch enablement"]},
     {"id": "SIGNED_DEVICE_ARCHIVE_CREATED", "status": "NOT_RUN", "priority": "P0", "agent": "ios-developer", "evidence": "Depends on preflight execution.", "blocksUpload": true},
     {"id": "SIGNED_IPA_CREATED", "status": "NOT_RUN", "priority": "P0", "agent": "ios-developer", "evidence": "Depends on preflight execution.", "blocksUpload": true},
     {"id": "IPA_CODE_SIGNATURE_VERIFIED", "status": "NOT_RUN", "priority": "P0", "agent": "qa-security", "evidence": "Await IPA.", "blocksUpload": true},
