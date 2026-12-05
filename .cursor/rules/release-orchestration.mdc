@@ -1,0 +1,105 @@
+---
+description: Durable ScooterCheck release orchestration — Cursor executes; Owner only for hard security gates
+alwaysApply: true
+---
+
+# ScooterCheck — Release Orchestration Rules
+
+## Binding Owner delegation (permanent)
+
+The Owner does **not** merge PRs, enable/start GitHub workflows, enter workflow
+parameters, or pull CI logs manually.
+
+After a matching **Freigabe**, Cursor executes **all** technically authorized steps
+end-to-end (merge, enable, dispatch with exact inputs, monitor, fetch logs/artifacts,
+report). Interrupt the Owner **only** when:
+
+1. a **technically mandatory personal security Freigabe** is still missing / ambiguous, or
+2. a **required permission or secret is demonstrably missing** (prove with the failing
+   API/tool error — do not probe by mutating state).
+
+This rule applies to **all future** development and release work in this repo.
+
+## Protected Freigabe mechanisms — never bypass
+
+- Do **not** remove, weaken, or route around Environment Required Reviewers,
+  `confirm_upload=UPLOAD`, SHA / product / Fastlane pins, or Distribution checks.
+- When Freigabe already authorizes a protected action (e.g. internal TestFlight upload)
+  and the active credential is an allowed Required Reviewer with
+  `current_user_can_approve=true`, Cursor **approves through** the Environment gate
+  via API. That **uses** the gate; it does not bypass it.
+- If `current_user_can_approve=false` (or approval API fails), stop and ask the Owner.
+
+## Goal
+
+After **explicit Owner Freigabe**, Cursor runs the authorized release/dev actions.
+The Owner is not an operator for routine GitHub/CI steps.
+
+## Hard bans (always)
+
+- No TestFlight/ASC upload without Freigabe that clearly intends upload.
+- No TestFlight `workflow_dispatch` without that Freigabe.
+- No Codemagic. No Hetzner deploy without separate Freigabe.
+- No product-code changes in release-orchestration-only turns unless Freigabe says so.
+- No disabling `confirm_upload`, `testflight-release`, SHA pins, or Distribution checks.
+- **Never** call merge / enable / dispatch / Environment-approve APIs as a “permission probe”.
+  Capability checks are **read-only** (`GET`) or cited from prior known results.
+- On unclear upload status: **check ASC / run logs first** — no blind re-upload.
+- No external TestFlight / public links / App Store release without separate Freigabe.
+
+## Credentials
+
+Prefer, in order:
+
+1. Owner-scoped secret **`GH_TOKEN`** (PAT) when injected — may have `actions:write`,
+   merge, and Environment approve as the Owner identity.
+2. Cursor GitHub App installation token — use when it has the needed scopes.
+3. If both lack a required scope: stop with the concrete 403/`X-Accepted-Github-Permissions`
+   (or equivalent) and ask the Owner once.
+
+## Freigabe grammar (Owner → Cursor)
+
+Accepted examples:
+
+- `FREIGABE: merge #<n>`
+- `FREIGABE: enable TestFlight workflow`
+- `FREIGABE: dispatch internal TestFlight upload` (implies upload)
+- `FREIGABE: INTERNAL TESTFLIGHT RELEASE` / `full internal TestFlight release`
+  (enable + dispatch + env approve through gate + monitor)
+
+Ambiguous chat is **not** Freigabe. “Prepare” / “report” / “wie geht es weiter” ≠ execute.
+
+## Cursor executes after matching Freigabe
+
+1. Merge the named PR(s) when Freigabe names them (or the release Freigabe includes them).
+2. Enable workflows that Freigabe authorizes (dispatch-only YAML; no push-trigger restore).
+3. `workflow_dispatch` with **exact** documented / Freigabe inputs (no Owner form-filling).
+4. Approve Environment `testflight-release` through the API when Freigabe covers upload and
+   the token is an allowed reviewer (`current_user_can_approve`).
+5. Subscribe/monitor CI + the run; fetch logs/artifacts; validate SHA-256 continuity.
+6. Report ASC/TestFlight outcome. No uncontrolled upload retries.
+
+## Owner involvement (only when blocking)
+
+1. Issue / clarify Freigabe when intent is missing or ambiguous.
+2. Grant missing permissions/secrets once (e.g. App `actions:write`, ASC keys) when
+   Cursor proves the gap.
+3. Approve Environment **only if** Cursor cannot (`current_user_can_approve=false`).
+4. ASC UI steps outside API (device install / internal tester assignment if not automated).
+5. Cert/secret revocation or rotation (separate incident).
+
+## Standard internal upload inputs (Preflight #3)
+
+```
+release_sha=b79439bc26a8152ad0708db3af4a6cbe96f3e488
+preflight_run_id=47531240826
+expected_ipa_sha256=73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35
+preflight_artifact_name=ScooterCheck-signed-preflight-b79439b
+changelog=ScooterCheck 5.0 – Internal TestFlight Release
+confirm_upload=UPLOAD
+```
+
+## Incident note
+
+Do not use merge API calls to “test” permissions. A prior probe accidentally merged #159;
+treat merge as irreversible without Owner-directed revert.
