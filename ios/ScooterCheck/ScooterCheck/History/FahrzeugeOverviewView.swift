@@ -8,7 +8,6 @@ struct FahrzeugeOverviewView: View {
     @State private var searchText = ""
     @State private var sort: VehicleSortOption = .lastInvestigated
     @State private var filter = VehicleListFilter.default
-    @State private var selectedVehicle: DocumentedVehicle?
 
     private var allVehicles: [DocumentedVehicle] {
         VehicleCatalog.build(from: history.entries)
@@ -51,12 +50,12 @@ struct FahrzeugeOverviewView: View {
                         .listRowBackground(Color.clear)
                 } else {
                     ForEach(visibleVehicles) { vehicle in
-                        Button {
-                            selectedVehicle = vehicle
+                        // NavigationLink statt navigationDestination(item:) — iOS-16-Deployment.
+                        NavigationLink {
+                            VehicleDetailView(vehicle: vehicle, onOpenAkte: onOpenAkte)
                         } label: {
                             vehicleRow(vehicle)
                         }
-                        .buttonStyle(.plain)
                         .listRowBackground(Theme.card)
                         .listRowSeparatorTint(Theme.border)
                     }
@@ -65,9 +64,6 @@ struct FahrzeugeOverviewView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationDestination(item: $selectedVehicle) { vehicle in
-                VehicleDetailView(vehicle: vehicle, onOpenAkte: onOpenAkte)
-            }
         }
     }
 
@@ -224,9 +220,6 @@ struct FahrzeugeOverviewView: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: Theme.Icon.chevron, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
         }
         .padding(.vertical, Theme.Space.sm)
     }

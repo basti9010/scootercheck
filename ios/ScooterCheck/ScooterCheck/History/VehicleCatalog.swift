@@ -73,8 +73,11 @@ struct DocumentedVehicle: Identifiable, Equatable, Hashable, Sendable {
 enum VehicleCatalog {
     static func build(
         from entries: [ProtocolHistoryStore.Entry],
-        loadSession: (UUID) -> CheckSession? = { ProtocolHistoryStore.shared.loadSession(id: $0) }
+        loadSession: ((UUID) -> CheckSession?)? = nil
     ) -> [DocumentedVehicle] {
+        // Default-Closure nicht in Signatur: Default-Args sind nonisolated und
+        // dürfen `@MainActor` `loadSession` sonst nicht referenzieren.
+        let loadSession = loadSession ?? { ProtocolHistoryStore.shared.loadSession(id: $0) }
         let candidates = entries.filter {
             !$0.isArchived && ScooterVerification.qualifiesAsKnownScooter($0)
         }
