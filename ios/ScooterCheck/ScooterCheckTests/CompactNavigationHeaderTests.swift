@@ -20,7 +20,10 @@ final class CompactNavigationHeaderTests: XCTestCase {
         XCTAssertTrue(design.contains("struct ScootCompactNavHeader"))
         XCTAssertTrue(design.contains("enum ScootNavigationChrome"))
         XCTAssertTrue(design.contains("func scootCompactNavigationBar"))
-        XCTAssertTrue(design.contains("navigationBarBackButtonDisplayMode(.minimal)"))
+        XCTAssertTrue(design.contains("navigationBarTitleDisplayMode(.inline)"))
+        XCTAssertTrue(design.contains("toolbarColorScheme(.dark, for: .navigationBar)"))
+        // Kein iOS-17-only Back-Button-Mode — CI-SDK kennt die SwiftUI-API nicht zuverlässig.
+        XCTAssertFalse(design.contains("navigationBarBackButtonDisplayMode("))
         XCTAssertTrue(design.contains("applyGlobalAppearance"))
         // Kein Kreis-/Schatten-Chrome am Nav-Icon
         let iconSlice = scootNavIconSlice(design)
