@@ -1,100 +1,73 @@
-# ScooterCheck — Owner Signing Checklist (Internal TestFlight)
+# Owner Checklist — GitHub Actions + Fastlane Match (only release path)
 
-**Audience:** Product Owner / release operator  
-**Branch:** `cursor/testflight-readiness-rc-b100`  
-**Related:** [`SCOOTERCHECK_FINAL_SIGNING_IOS.md`](SCOOTERCHECK_FINAL_SIGNING_IOS.md)  
-**Date:** 2026-12-05  
+**Codemagic is NOT required** for this release. Prefer GitHub Actions.
 
-Agents under feature freeze **must not** start Codemagic `testflight`, ASC upload, or Fastlane `beta`. This checklist is for **human OWNER** actions.
-
----
-
-## A. Identity (confirm before any CI start)
-
-- [ ] Bundle ID is **`com.scootercheck.app`**
-- [ ] Marketing version remains **`1.0.0`** (do not bump to 5.0.0 for this RC)
-- [ ] Project: `ios/ScooterCheck/ScooterCheck.xcodeproj`, scheme **`ScooterCheck`**
-- [ ] Understood: `DEVELOPMENT_TEAM` is **empty** in git — signing happens in Codemagic / Match, not from the committed pbx alone
+**Date:** 2026-12-05 (Europe/Berlin)  
+**PR:** [#154](https://github.com/basti9010/scootercheck/pull/154)  
+**Product pin:** `a4b33825988f553f01ffc24da8acb9d3d0a42ff2`
 
 ---
 
-## B. Signed IPA preflight (no upload)
+## A — Disarm default-branch auto-upload (P0)
 
-Use workflow id **`ios-signed-preflight`** (*ScooterCheck iOS Signed Preflight*).
+`origin/main` still has `.github/workflows/testflight.yml` with **push** triggers (legacy `ios/ScootProof/**`).
 
-- [ ] Codemagic connected to this repo / tip branch
-- [ ] Codemagic iOS signing configured: **App Store** distribution for `com.scootercheck.app`
-- [ ] Xcode image **26** selected by yaml (do not revert to 16.2)
-- [ ] Start **`ios-signed-preflight` only** — do **not** start `testflight`
-- [ ] Confirm workflow has **no publishing** block (IPA + logs artifacts only)
-- [ ] Build number is local/preflight UTC stamp with `9` prefix (no ASC get-latest on this workflow)
-- [ ] Download `*.ipa` and xcodebuild logs from artifacts
-- [ ] Spot-check IPA: bundle id, short version **1.0.0**, signed for App Store distribution
+RC (#154) removes push triggers on this branch — **that does not disarm main**.
 
-**Gate after success:** treat `IOS_SIGNED_IPA_PRODUCED` / archive proof as owner-verified for this tip.  
-**Until then:** agent gates remain **NOT_VERIFIED** / **BLOCKED** (Linux agent cannot archive).
+Owner action (separate explicit approval; agents must not merge to main):
 
-Optional dry-run without treating as “signed preflight proof”: workflow `ios-build-only` (also no publishing).
+1. Open GitHub → Actions → **TestFlight** on `main`.
+2. Either merge the RC disarm once approved, or temporarily **Disable workflow** for TestFlight on the default branch until RC lands.
+3. Confirm no in-progress TestFlight jobs.
 
 ---
 
-## C. Do not start until Freigabe
+## B — Create protected Environment (recommended)
 
-- [ ] Explicit Product Owner Freigabe recorded for **ASC / TestFlight upload**
-- [ ] Tip CI / readiness gates acceptable for Internal TF
-- [ ] Prefer publishing only after `ios-signed-preflight` IPA looks correct
+1. Repo → Settings → Environments → **New**: `testflight-release`
+2. Required reviewers: Product Owner
+3. Deployment branches: only RC / release branches you trust
+4. Do **not** reuse `production` (Hetzner)
 
----
-
-## D. Upload path (OWNER only — after Freigabe)
-
-Pick **one** publish path; both upload.
-
-### D1. Codemagic `testflight`
-
-- [ ] Freigabe confirmed  
-- [ ] Start workflow **`testflight`** manually (never auto-trigger)  
-- [ ] Accept that `submit_to_testflight: true` **uploads** the IPA  
-- [ ] Confirm ASC processing / TestFlight build appears for **1.0.0** + new build number  
-- [ ] Record ASC version/build in Abschlussbericht  
-
-### D2. GitHub Actions + Fastlane `beta`
-
-- [ ] Freigabe confirmed  
-- [ ] Secrets / Match / ASC API key available on GHA  
-- [ ] Dispatch `.github/workflows/testflight.yml` only with Freigabe  
-- [ ] Confirm Xcode ≥ 26 / iOS 26 SDK on runner  
-- [ ] Record ASC version/build  
+Until this exists, the manual TestFlight workflow still requires typing `UPLOAD`, but lacks reviewer gates.
 
 ---
 
-## E. After Internal TF build is available
+## C — Signed Preflight (no upload)
 
-- [ ] Invite / notify internal testers  
-- [ ] Device smoke (login → Auslesen → Export → Radar / Finden) — XCUI suite absent  
-- [ ] Tick `IPHONE_DEVICE_VERIFIED` only after real device pass  
+1. Ensure workflow file `.github/workflows/ios-signed-preflight.yml` is on a branch GitHub can dispatch (may require presence on default branch — see note below).
+2. Actions → **iOS Signed Preflight – No Upload** → Run workflow
+3. Inputs:
+   - `release_sha` = exact RC commit (after infra lands)
+   - `product_pin` = `a4b33825988f553f01ffc24da8acb9d3d0a42ff2`
+4. Expect artifact `ScooterCheck-signed-preflight-<short-sha>` with IPA + SHA-256
+5. **Do not** start workflow **TestFlight**
+
+### workflow_dispatch visibility note
+
+GitHub only lists `workflow_dispatch` workflows that exist on the **default branch** for the Actions UI in some cases. If the new workflow is missing from the UI:
+
+- Do **not** merge #154 without owner approval
+- Option: temporary owner-approved cherry-pick of **only** `.github/workflows/ios-signed-preflight.yml` (+ Fastfile lane) to a protected path, or wait for RC merge
+- Document the blocker; do not use `beta` as a substitute
 
 ---
 
-## F. Absolute prohibitions (feature freeze / agents)
+## D — After successful preflight IPA
 
-| Action | Allowed? |
-|--------|----------|
-| Start Codemagic `ios-signed-preflight` (OWNER) | Yes — preferred for IPA proof |
-| Start Codemagic `ios-build-only` | Yes — dry-run |
-| Start Codemagic `testflight` without Freigabe | **No** |
-| Agent starts any Codemagic / ASC / Fastlane beta | **No** |
-| Change marketing version unilaterally | **No** |
-| Change bundle id | **No** |
+1. Verify IPA SHA-256 vs run logs / artifact `manifest.env`
+2. Decide final TF build number via ASC read (`latest + 1`) at upload time
+3. Only then: Actions → **TestFlight** → Run workflow with:
+   - `release_sha` = same product-approved SHA (rebuild may mint new build number)
+   - `changelog` = text
+   - `confirm_upload` = exactly `UPLOAD`
+4. Approve `testflight-release` environment if configured
 
 ---
 
-## Gate snapshot agents leave for OWNER
+## Absolute bans
 
-| Gate | Agent status (until OWNER runs B) |
-|------|-----------------------------------|
-| `APPLE_SIGNING` | **BLOCKED** — empty `DEVELOPMENT_TEAM`; no secrets on agent |
-| `IOS_DEVICE_ARCHIVE_VALIDATED` | **NOT_VERIFIED** — no Xcode on agent |
-| `IOS_SIGNED_IPA_PRODUCED` | **NOT_VERIFIED** / **BLOCKED** — agent cannot create IPA; preflight workflow not started |
-| `CODEMAGIC_IOS_SIGNED_PREFLIGHT_DOCUMENTED` | **PASS** |
-| `CODEMAGIC_TESTFLIGHT_STARTED` | **NOT_STARTED** |
+- No Codemagic start
+- No Match nuke / cert revoke outside existing `beta` lane policy
+- No Hetzner / main merge without separate approval
+- No automatic push-triggered uploads

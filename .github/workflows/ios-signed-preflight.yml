@@ -1,0 +1,161 @@
+name: iOS Signed Preflight – No Upload
+
+# FEATURE FREEZE — GitHub Actions + Fastlane Match (readonly)
+# Manual only. NEVER calls upload_to_testflight / pilot / deliver / lane beta.
+# Codemagic is NOT part of this release path.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: "Exact release-candidate commit SHA to sign (must match checkout)"
+        required: true
+        type: string
+      product_pin:
+        description: "Product pin SHA (ios/ScooterCheck tree must match)"
+        required: true
+        default: "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
+        type: string
+      preflight_build_number:
+        description: "Optional temporary CFBundleVersion (leave empty for UTC stamp)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: ios-signed-preflight-${{ inputs.release_sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  signed-preflight:
+    name: Match readonly + signed IPA (no ASC upload)
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: ios/ScooterCheck
+
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+      APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+      APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+      APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+      MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
+      PREFLIGHT_BUILD_NUMBER: ${{ inputs.preflight_build_number }}
+      EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
+      PRODUCT_PIN: ${{ inputs.product_pin }}
+
+    steps:
+      - name: Checkout release SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
+
+      - name: Enforce commit pin + product tree vs pin
+        run: |
+          set -euo pipefail
+          ACTUAL=$(git rev-parse HEAD)
+          EXPECTED=$(echo "$EXPECTED_RELEASE_SHA" | tr '[:upper:]' '[:lower:]' | xargs)
+          ACTUAL_LC=$(echo "$ACTUAL" | tr '[:upper:]' '[:lower:]')
+          case "$ACTUAL_LC" in
+            ${EXPECTED}*) ;;
+            *)
+              echo "::error::HEAD $ACTUAL != release_sha $EXPECTED"
+              exit 1
+              ;;
+          esac
+          PIN=$(echo "$PRODUCT_PIN" | xargs)
+          if ! git cat-file -e "${PIN}^{commit}"; then
+            echo "::error::product_pin $PIN not found"
+            exit 1
+          fi
+          # Product tree must match pin. Allowed deltas: Fastlane/signing infra only.
+          if ! git diff --quiet "$PIN" HEAD -- ios/ScooterCheck \
+              ':(exclude)ios/ScooterCheck/fastlane' \
+              ':(exclude)ios/ScooterCheck/Gemfile' \
+              ':(exclude)ios/ScooterCheck/Gemfile.lock'; then
+            echo "::error::ios/ScooterCheck product tree differs from pin $PIN"
+            git diff --stat "$PIN" HEAD -- ios/ScooterCheck \
+              ':(exclude)ios/ScooterCheck/fastlane' \
+              ':(exclude)ios/ScooterCheck/Gemfile' \
+              ':(exclude)ios/ScooterCheck/Gemfile.lock' | head -50
+            exit 1
+          fi
+          echo "OK commit=$ACTUAL product_pin=$PIN (app product tree identical; fastlane infra may differ)"
+
+      - name: Select Xcode 26+
+        run: |
+          set -euo pipefail
+          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$CANDIDATE" ]; then
+            echo "::error::Xcode 26+ required for ASC SDK floor"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          xcrun --sdk iphoneos --show-sdk-version | tee "$RUNNER_TEMP/iphoneos-sdk.txt"
+          SDK=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")
+          MAJOR="${SDK%%.*}"
+          if [ "$MAJOR" -lt 26 ]; then
+            echo "::error::Need iPhoneOS 26+ SDK (got $SDK)"
+            exit 1
+          fi
+
+      - name: Ruby + Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios/ScooterCheck
+
+      - name: Install gems
+        run: bundle install --jobs 4
+
+      - name: Fastlane signed_preflight (NO UPLOAD)
+        run: bundle exec fastlane signed_preflight
+
+      - name: Record IPA integrity
+        id: ipa
+        run: |
+          set -euo pipefail
+          IPA=$(ls -1 build/*.ipa | head -1)
+          test -f "$IPA"
+          SIZE=$(wc -c < "$IPA" | tr -d ' ')
+          SHA=$(shasum -a 256 "$IPA" | awk '{print $1}')
+          SHORT=$(git rev-parse --short HEAD)
+          echo "ipa_path=$IPA" >> "$GITHUB_OUTPUT"
+          echo "ipa_size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "ipa_sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/preflight-meta"
+          {
+            echo "repository=basti9010/scootercheck"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "product_pin=$PRODUCT_PIN"
+            echo "ipa=$(basename "$IPA")"
+            echo "size_bytes=$SIZE"
+            echo "sha256=$SHA"
+            echo "xcode=$(head -1 "$RUNNER_TEMP/xcode-version.txt")"
+            echo "iphoneos_sdk=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")"
+            echo "upload_status=NOT_EXECUTED"
+          } | tee "$RUNNER_TEMP/preflight-meta/manifest.env"
+
+      - name: Upload signed preflight artifact (no secrets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScooterCheck-signed-preflight-${{ steps.ipa.outputs.short_sha }}
+          path: |
+            ios/ScooterCheck/build/*.ipa
+            ${{ runner.temp }}/preflight-meta/
+            ${{ runner.temp }}/xcode-version.txt
+            ${{ runner.temp }}/iphoneos-sdk.txt
+          if-no-files-found: error
+          retention-days: 14

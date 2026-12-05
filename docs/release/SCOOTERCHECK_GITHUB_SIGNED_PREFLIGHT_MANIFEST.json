@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/basti9010/scootercheck",
+  "releaseBranch": "cursor/testflight-readiness-rc-b100",
+  "pr": "https://github.com/basti9010/scootercheck/pull/154",
+  "productPin": "a4b33825988f553f01ffc24da8acb9d3d0a42ff2",
+  "buildCommit": null,
+  "workflow": ".github/workflows/ios-signed-preflight.yml",
+  "workflowRunId": null,
+  "xcodeVersion": null,
+  "sdkVersion": null,
+  "marketingVersion": "1.0.0",
+  "buildNumber": null,
+  "bundleIdentifier": "com.scootercheck.app",
+  "ipaFileName": null,
+  "ipaSizeBytes": null,
+  "ipaSha256": null,
+  "signingStatus": "NOT_RUN",
+  "provisioningStatus": "NOT_RUN",
+  "artifactLink": null,
+  "uploadStatus": "NOT_EXECUTED",
+  "codemagic": "NOT_REQUIRED",
+  "note": "Fill after successful Actions signed-preflight run. Do not invent hashes."
+}
