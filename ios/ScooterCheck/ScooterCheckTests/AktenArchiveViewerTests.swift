@@ -84,4 +84,17 @@ final class AktenArchiveViewerTests: XCTestCase {
         XCTAssertTrue(settings.contains("aktenDefaultExportFormat"))
         XCTAssertTrue(settings.contains("approximateHistoryStorageBytes"))
     }
+
+    func testFileProtectionExcludesBackup() {
+        let ext = source("History/AktenArchiveStore+History.swift")
+        XCTAssertTrue(ext.contains("isExcludedFromBackup = true"))
+        XCTAssertTrue(ext.contains("completeUntilFirstUserAuthentication"))
+    }
+
+    func testRegeneratedReportsAreVersionedNotOverwrite() {
+        let ext = source("History/AktenArchiveStore+History.swift")
+        XCTAssertTrue(ext.contains("reports/Bericht_v"))
+        XCTAssertTrue(ext.contains("AktenReportVersionLog"))
+        XCTAssertTrue(ext.contains("regenerated: true"))
+    }
 }

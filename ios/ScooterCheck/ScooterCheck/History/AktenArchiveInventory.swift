@@ -76,6 +76,62 @@ struct AktenReportVersionMeta: Codable, Equatable, Sendable {
     let fileName: String
     let byteCount: Int
     let isArchivedPrimary: Bool
+    /// True wenn nachträglich aus Session neu gerendert (nicht Originalempfang).
+    let regenerated: Bool
+    let appVersion: String?
+
+    init(
+        relativePath: String,
+        createdAt: Date?,
+        fileName: String,
+        byteCount: Int,
+        isArchivedPrimary: Bool,
+        regenerated: Bool = false,
+        appVersion: String? = nil
+    ) {
+        self.relativePath = relativePath
+        self.createdAt = createdAt
+        self.fileName = fileName
+        self.byteCount = byteCount
+        self.isArchivedPrimary = isArchivedPrimary
+        self.regenerated = regenerated
+        self.appVersion = appVersion
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        relativePath = try c.decode(String.self, forKey: .relativePath)
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
+        fileName = try c.decode(String.self, forKey: .fileName)
+        byteCount = try c.decode(Int.self, forKey: .byteCount)
+        isArchivedPrimary = try c.decodeIfPresent(Bool.self, forKey: .isArchivedPrimary) ?? false
+        regenerated = try c.decodeIfPresent(Bool.self, forKey: .regenerated) ?? false
+        appVersion = try c.decodeIfPresent(String.self, forKey: .appVersion)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case relativePath, createdAt, fileName, byteCount, isArchivedPrimary, regenerated, appVersion
+    }
+}
+
+/// Sidecar für nachträglich erzeugte Berichtsversionen (`reports/report-versions.json`).
+struct AktenReportVersionLog: Codable, Equatable, Sendable {
+    var versions: [AktenReportVersionMeta]
+
+    static func load(from url: URL) -> AktenReportVersionLog? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(AktenReportVersionLog.self, from: data)
+    }
+
+    func save(to url: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(self) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
 }
 
 /// Inventar eines Pack-Ordners — rein aus vorhandenen Dateien abgeleitet.
@@ -183,7 +239,8 @@ enum AktenPackClassifier {
                             createdAt: mod,
                             fileName: url.lastPathComponent,
                             byteCount: bytes,
-                            isArchivedPrimary: false
+                            isArchivedPrimary: false,
+                            regenerated: true
                         )
                     )
                 }

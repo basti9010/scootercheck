@@ -90,31 +90,49 @@ extension ProtocolHistoryStore {
         let pdfData = try ProtocolPDF.render(session: session, result: result)
         try pdfData.write(to: target, options: .atomic)
 
+        // Versionsspur — Originalbericht bleibt unangetastet.
+        let metaURL = reportsDir.appendingPathComponent("report-versions.json")
+        var log = AktenReportVersionLog.load(from: metaURL) ?? AktenReportVersionLog(versions: [])
+        log.versions.append(
+            AktenReportVersionMeta(
+                relativePath: "reports/\(fileName)",
+                createdAt: Date(),
+                fileName: fileName,
+                byteCount: pdfData.count,
+                isArchivedPrimary: false,
+                regenerated: true,
+                appVersion: ProtocolPDF.appVersion
+            )
+        )
+        log.save(to: metaURL)
+
         try sealPack(for: entry)
         applyFileProtection(to: dir)
         return target
     }
 
     func applyFileProtection(to packDir: URL) {
-        guard var isDir: ObjCBool = false, fileManager.fileExists(atPath: packDir.path, isDirectory: &isDir), isDir.boolValue else {
+        var isDir: ObjCBool = false
+        guard fileManager.fileExists(atPath: packDir.path, isDirectory: &isDir), isDir.boolValue else {
             return
         }
+        // Lokal halten: kein iCloud-Backup der Untersuchungsakten.
+        func protect(_ url: URL) {
+            var mutable = url
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? mutable.setResourceValues(values)
+            try? (url as NSURL).setResourceValue(
+                URLFileProtection.completeUntilFirstUserAuthentication,
+                forKey: .fileProtectionKey
+            )
+        }
+        protect(packDir)
         if let enumerator = fileManager.enumerator(at: packDir, includingPropertiesForKeys: nil) {
             for case let url as URL in enumerator {
-                var values = URLResourceValues()
-                values.isExcludedFromBackup = false
-                var mutable = url
-                try? mutable.setResourceValues(values)
-                try? (url as NSURL).setResourceValue(
-                    URLFileProtection.completeUntilFirstUserAuthentication,
-                    forKey: .fileProtectionKey
-                )
+                protect(url)
             }
         }
-        try? (packDir as NSURL).setResourceValue(
-            URLFileProtection.completeUntilFirstUserAuthentication,
-            forKey: .fileProtectionKey
-        )
     }
 
     // MARK: - Internal paths (History extensions)
