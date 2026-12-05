@@ -1,8 +1,53 @@
 # Alternative zu GitHub Actions: Codemagic (codemagic.io)
-# Repo verbinden → Secrets setzen → Workflow „testflight“ starten.
+# Repo verbinden → Secrets setzen → Workflow wählen.
 # Braucht ebenfalls keinen lokalen Mac.
+#
+# RISK-IOS-CM-SUBMIT-TF-TRUE: Workflow „testflight“ lädt bei Start nach ASC/TestFlight hoch.
+#   Nur mit Owner-Freigabe starten. Für reine Build-Prüfung → „ios-build-only“ (kein publishing).
+# RISK-IOS-CM-XCODE-16.2-BELOW-ASC-SDK-FLOOR: ASC verlangt seit 2026-04-28 Xcode 26+ / iOS 26 SDK.
+#   Beide Workflows pinning daher xcode: 26 (nicht 16.2).
 
 workflows:
+  # ---------------------------------------------------------------------------
+  # Build-only: IPA + Logs, KEIN App Store Connect / TestFlight Upload.
+  # Freigabe nicht nötig für Compile-Dry-Run; Signing-Integration trotzdem nötig für IPA.
+  # ---------------------------------------------------------------------------
+  ios-build-only:
+    name: ScooterCheck iOS Build Only
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.scootercheck.app
+      vars:
+        XCODE_WORKSPACE: ""
+        XCODE_PROJECT: ios/ScooterCheck/ScooterCheck.xcodeproj
+        XCODE_SCHEME: ScooterCheck
+        BUNDLE_ID: com.scootercheck.app
+      xcode: 26
+    scripts:
+      - name: Set local build number (no ASC query)
+        script: |
+          cd ios/ScooterCheck
+          # Do not call App Store Connect — avoids any TF side effects.
+          # Stamp with UTC YYYYmmddHH so dry-run IPAs stay distinguishable.
+          STAMP=$(date -u +%Y%m%d%H)
+          agvtool new-version -all "$STAMP" || \
+            xcrun agvtool new-version -all "$STAMP"
+      - name: Build IPA (no upload)
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    # Intentionally NO publishing: block — no submit_to_testflight, no ASC upload.
+
+  # ---------------------------------------------------------------------------
+  # Upload workflow — Freigabe required. submit_to_testflight: true.
+  # ---------------------------------------------------------------------------
   testflight:
     name: ScooterCheck TestFlight
     max_build_duration: 60
@@ -18,7 +63,8 @@ workflows:
         XCODE_PROJECT: ios/ScooterCheck/ScooterCheck.xcodeproj
         XCODE_SCHEME: ScooterCheck
         BUNDLE_ID: com.scootercheck.app
-      xcode: 16.2
+      # P0: was 16.2 — ASC floor since 2026-04-28 is Xcode 26+ / iOS 26 SDK.
+      xcode: 26
     scripts:
       - name: Set build number
         script: |
@@ -36,5 +82,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
+        # RISK-IOS-CM-SUBMIT-TF-TRUE — starting this workflow uploads to TestFlight.
         submit_to_testflight: true
         beta_groups: []
