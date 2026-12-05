@@ -13,7 +13,7 @@
 | TestFlight workflow id | `341584906` |
 | TestFlight workflow state | **`disabled_manually`** (upload cannot start until Enable) |
 | Environment `testflight-release` | **Exists** with Required Reviewers |
-| Cursor `actions:write` | **Missing** (Enable + `workflow_dispatch` → 403) |
+| Cursor `actions:write` | **Still missing / not effective** — Freigabe dispatch Security Gates 2026-12-05 17:41 Europe/Berlin → HTTP **403** `actions=write` (no run) |
 | Cursor `contents:write` / merge | **Present** (proven) |
 | Upload / ASC | **Not started** |
 
