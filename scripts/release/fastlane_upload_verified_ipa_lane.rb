@@ -29,15 +29,24 @@ lane :upload_verified_ipa do
   end
 
   build_number = ENV["TF_BUILD_NUMBER"].to_s.strip
-  UI.message("Uploading verified IPA CFBundleVersion=#{build_number} (embedded; no rebuild)")
+  groups = (ENV["TF_INTERNAL_GROUPS"] || "Tester").split(",").map(&:strip).reject(&:empty?)
+  UI.user_error!("TF_INTERNAL_GROUPS empty") if groups.empty?
 
+  UI.message("Uploading verified IPA CFBundleVersion=#{build_number} → internal groups=#{groups.inspect} (no rebuild)")
+
+  # IMPORTANT: skip_waiting_for_build_processing:true + changelog skips group
+  # distribution. Wait for processing so groups are attached for installability.
   upload_to_testflight(
     api_key: api_key,
     app_identifier: "com.scootercheck.app",
+    app_platform: "ios",
     ipa: ipa,
-    skip_waiting_for_build_processing: true,
+    groups: groups,
     distribute_external: false,
     notify_external_testers: false,
+    skip_waiting_for_build_processing: false,
     changelog: ENV["TESTFLIGHT_CHANGELOG"] || "ScooterCheck internal TestFlight"
   )
+
+  UI.success("Internal TestFlight upload + group distribute finished for build=#{build_number}")
 end
