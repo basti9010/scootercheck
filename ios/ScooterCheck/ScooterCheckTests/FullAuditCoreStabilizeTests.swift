@@ -15,13 +15,11 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         // Diagnoseablauf (Start/Suche/Auslese) bleibt auf Tab Prüfen.
         XCTAssertTrue(src.contains("case .home, .investigate, .result:"))
         XCTAssertTrue(src.contains("return .pruefen"))
-        // Classic shell uses General tabs (not VehicleChromeTabBar while suppressVehicleHost).
-        XCTAssertTrue(src.contains("ui50Nav.suppressVehicleHost"))
+        // Untere Hauptnavigation bleibt immer im safeAreaInset (auch mit Overlays / Fahrzeugmodus).
         XCTAssertTrue(src.contains("GeneralChromeTabBar("))
-        // Untere Hauptnavigation bleibt immer im safeAreaInset — keine EmptyView-Lücke im Fahrzeugmodus.
         XCTAssertTrue(src.contains("persistentChromeOverlays"))
         XCTAssertTrue(src.contains("dismissPersistentChromeOverlays"))
-        XCTAssertFalse(src.contains("VehicleChromeHost owns its own tab bar"))
+        XCTAssertTrue(src.contains("ui50BottomChrome"))
         XCTAssertFalse(src.contains("AnimatedSignalWaves("))
         XCTAssertFalse(src.contains("RotatingSonarIcon("))
         XCTAssertTrue(src.contains("homeRecentVehicleEntries"))

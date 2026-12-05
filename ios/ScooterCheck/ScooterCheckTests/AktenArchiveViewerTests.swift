@@ -71,11 +71,11 @@ final class AktenArchiveViewerTests: XCTestCase {
 
     func testHistoryStoreExtensionSurface() {
         let ext = source("History/AktenArchiveStore+History.swift")
-        XCTAssertTrue(ext.contains("func artifactInventory(for:"))
-        XCTAssertTrue(ext.contains("func verifyPackIntegrity(for:"))
-        XCTAssertTrue(ext.contains("func archivedBerichtURL(for:"))
-        XCTAssertTrue(ext.contains("func regenerateBerichtVersion(for:"))
-        XCTAssertTrue(ext.contains("func applyFileProtection(to:"))
+        XCTAssertTrue(ext.contains("func artifactInventory(for entry:"))
+        XCTAssertTrue(ext.contains("func verifyPackIntegrity(for entry:"))
+        XCTAssertTrue(ext.contains("func archivedBerichtURL(for entry:"))
+        XCTAssertTrue(ext.contains("func regenerateBerichtVersion(for entry:"))
+        XCTAssertTrue(ext.contains("func applyFileProtection(to packDir:"))
     }
 
     func testSettingsAktenSection() {

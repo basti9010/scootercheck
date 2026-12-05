@@ -56,7 +56,7 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
 
     func testAdminHubIsPushNotSheet() throws {
         let admin = try contents("Auth/AdminViews.swift")
-        XCTAssertTrue(admin.contains("navigationTitle(\"Administration\")"))
+        XCTAssertTrue(admin.contains("scootCompactNavigationBar(\"Administration\")"))
         XCTAssertFalse(admin.contains("Button(\"Fertig\")"))
         XCTAssertTrue(admin.contains("Serverdiagnose"))
         XCTAssertTrue(admin.contains("FirmwareServerDiagnosticsView()"))
@@ -231,7 +231,7 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
 
     func testDiagnosticsViewStillSingleTitle() throws {
         let src = try contents("FirmwareForensics/FirmwareServerDiagnosticsView.swift")
-        let titles = src.components(separatedBy: "navigationTitle(\"Serverdiagnose\")").count - 1
+        let titles = src.components(separatedBy: "scootCompactNavigationBar(\"Serverdiagnose\")").count - 1
         XCTAssertEqual(titles, 1)
         XCTAssertFalse(src.contains("PageTitle(text: \"Serverdiagnose\")"))
         XCTAssertTrue(src.contains("Administration → Serverdiagnose"))
