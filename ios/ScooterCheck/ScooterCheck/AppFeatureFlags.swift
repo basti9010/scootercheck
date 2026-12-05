@@ -54,7 +54,7 @@ enum AppFeatureFlags {
     }
 
     /// Sichtbare General-Tabs.
-    /// 5.1: Home ist in Prüfen aufgegangen → drei Tabs: Prüfen | Akten | Mehr.
+    /// 5.1: Prüfen | Fahrzeuge | Akten | Mehr (Home/Finden legacy oder feature-gated).
     static var visibleGeneralTabs: [GeneralTab] {
         GeneralTab.allCases.filter { tab in
             switch tab {
@@ -62,7 +62,7 @@ enum AppFeatureFlags {
                 return false
             case .finden:
                 return findenTabVisible
-            case .pruefen, .akten, .mehr:
+            case .pruefen, .fahrzeuge, .akten, .mehr:
                 return true
             }
         }

@@ -193,14 +193,25 @@ struct MenuGlyphButton: View {
 
 extension View {
     /// Einheitliche Inline-Navigation für gepushte Unterseiten (System-Zurück bleibt für Swipe-Geste).
+    /// `navigationBarBackButtonDisplayMode` erst ab iOS 17 — Deployment Target bleibt 16.
+    @ViewBuilder
     func scootCompactNavigationBar(_ title: String) -> some View {
-        self
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonDisplayMode(.minimal)
-            .toolbarBackground(Theme.bg, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+        if #available(iOS 17.0, *) {
+            self
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonDisplayMode(.minimal)
+                .toolbarBackground(Theme.bg, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+        } else {
+            self
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Theme.bg, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+        }
     }
 }
 

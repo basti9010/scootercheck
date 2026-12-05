@@ -4,10 +4,10 @@ import XCTest
 /// Gates for Home→Prüfen unification (ScooterCheck 5.1).
 final class HomeDiagnosticsUnificationTests: XCTestCase {
 
-    func testThreeTabNavigation() {
+    func testFourTabNavigation() {
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["pruefen", "akten", "mehr"]
+            ["pruefen", "fahrzeuge", "akten", "mehr"]
         )
         XCTAssertEqual(GeneralTab.home.resolvedVisible, .pruefen)
     }
