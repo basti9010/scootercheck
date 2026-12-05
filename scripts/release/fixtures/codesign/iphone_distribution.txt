@@ -1,0 +1,7 @@
+Executable=/private/tmp/Payload/ScooterCheck.app/ScooterCheck
+Identifier=com.scootercheck.app
+Format=app bundle with Mach-O thin (arm64)
+Authority=iPhone Distribution: Example Org (ABCDE12345)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+TeamIdentifier=ABCDE12345

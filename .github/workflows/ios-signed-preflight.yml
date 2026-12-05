@@ -127,6 +127,9 @@ jobs:
       - name: Verify IPA signature, provisioning, bundle ID, entitlements, SHA-256
         id: ipa
         working-directory: release/ios/ScooterCheck
+        env:
+          # Team ID only (not Match/ASC key material) for provision TeamIdentifier check.
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           # shellcheck disable=SC1091
@@ -135,35 +138,62 @@ jobs:
           test -f "$IPA"
           META="$RUNNER_TEMP/preflight-meta"
           mkdir -p "$META"
-          sc_verify_signed_ipa "$IPA" "$EXPECTED_BUNDLE_ID" "$META"
           SHORT=$(git -C "$GITHUB_WORKSPACE/release" rev-parse --short HEAD)
-          SIZE=$(wc -c < "$IPA" | tr -d ' ')
-          SHA=$(shasum -a 256 "$IPA" | awk '{print $1}')
-          {
-            echo "repository=basti9010/scootercheck"
-            echo "commit=$(git -C "$GITHUB_WORKSPACE/release" rev-parse HEAD)"
-            echo "product_pin=${PRODUCT_PIN}"
-            echo "fastlane_infra_pin=${FASTLANE_INFRA_PIN}"
-            echo "allowed_release_branch=${ALLOWED_RELEASE_BRANCH}"
-            echo "ipa=$(basename "$IPA")"
-            echo "size_bytes=${SIZE}"
-            echo "sha256=${SHA}"
-            echo "bundle_id=${EXPECTED_BUNDLE_ID}"
-            echo "xcode=$(head -1 "$RUNNER_TEMP/xcode-version.txt")"
-            echo "iphoneos_sdk=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")"
-            echo "upload_status=NOT_EXECUTED"
-          } | tee "$META/manifest.env"
           echo "short_sha=${SHORT}" >> "$GITHUB_OUTPUT"
-          echo "ipa_sha256=${SHA}" >> "$GITHUB_OUTPUT"
+          if sc_verify_signed_ipa "$IPA" "$EXPECTED_BUNDLE_ID" "$META"; then
+            SIZE=$(wc -c < "$IPA" | tr -d ' ')
+            SHA=$(shasum -a 256 "$IPA" | awk '{print $1}')
+            {
+              echo "repository=basti9010/scootercheck"
+              echo "commit=$(git -C "$GITHUB_WORKSPACE/release" rev-parse HEAD)"
+              echo "product_pin=${PRODUCT_PIN}"
+              echo "fastlane_infra_pin=${FASTLANE_INFRA_PIN}"
+              echo "allowed_release_branch=${ALLOWED_RELEASE_BRANCH}"
+              echo "ipa=$(basename "$IPA")"
+              echo "size_bytes=${SIZE}"
+              echo "sha256=${SHA}"
+              echo "bundle_id=${EXPECTED_BUNDLE_ID}"
+              echo "xcode=$(head -1 "$RUNNER_TEMP/xcode-version.txt")"
+              echo "iphoneos_sdk=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")"
+              echo "upload_status=NOT_EXECUTED"
+              echo "verify_status=PASS"
+            } | tee "$META/manifest.env"
+            echo "ipa_sha256=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "verify_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "repository=basti9010/scootercheck"
+              echo "commit=$(git -C "$GITHUB_WORKSPACE/release" rev-parse HEAD)"
+              echo "product_pin=${PRODUCT_PIN}"
+              echo "fastlane_infra_pin=${FASTLANE_INFRA_PIN}"
+              echo "verify_status=FAIL"
+              echo "upload_status=NOT_EXECUTED"
+              echo "ipa_artifact=WITHHELD_ON_VERIFY_FAIL"
+            } | tee "$META/manifest.env"
+            echo "verify_ok=false" >> "$GITHUB_OUTPUT"
+            echo "::error::IPA verification failed — see preflight-meta diagnostics artifact (redacted; no secrets)"
+            exit 1
+          fi
 
-      - name: Upload signed preflight artifact (no secrets)
+      - name: Upload verify diagnostics (always; no secrets)
+        if: always() && steps.ipa.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScooterCheck-preflight-meta-${{ steps.ipa.outputs.short_sha || github.run_id }}
+          path: |
+            ${{ runner.temp }}/preflight-meta/
+            ${{ runner.temp }}/xcode-version.txt
+            ${{ runner.temp }}/iphoneos-sdk.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload signed IPA artifact (only after verify PASS)
+        if: steps.ipa.outputs.verify_ok == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ScooterCheck-signed-preflight-${{ steps.ipa.outputs.short_sha }}
           path: |
             release/ios/ScooterCheck/build/*.ipa
             ${{ runner.temp }}/preflight-meta/
-            ${{ runner.temp }}/xcode-version.txt
-            ${{ runner.temp }}/iphoneos-sdk.txt
           if-no-files-found: error
           retention-days: 14
