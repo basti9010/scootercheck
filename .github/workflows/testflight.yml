@@ -1,56 +1,107 @@
 name: TestFlight
 
+# MANUAL UPLOAD ONLY — default-branch release infrastructure
+# Do NOT restore push/PR/schedule triggers. Owner approval required before start.
+#
+# Hardcoded pins (not workflow inputs):
+#   PRODUCT_PIN       = a4b33825988f553f01ffc24da8acb9d3d0a42ff2
+#   FASTLANE_INFRA_PIN= 71b935e6516e7b65d358469650b44da17af2ac99
+#   ALLOWED_BRANCH    = cursor/testflight-readiness-rc-b100
+#
+# Jobs checkout the Owner-supplied full release_sha (RC tip), not main product tree.
+
 on:
   workflow_dispatch:
     inputs:
+      release_sha:
+        description: "Full 40-char release-candidate commit SHA (exact match required)"
+        required: true
+        type: string
       changelog:
-        description: "TestFlight-Changelog"
-        required: false
-        default: "ScooterCheck Diagnose-Build"
-  push:
-    branches:
-      - main
-      - master
-      - cursor/testflight-ci-133a
-      - cursor/dual-tuning-detection-133a
-    paths:
-      - "ios/ScootProof/**"
-      - ".github/workflows/testflight.yml"
+        description: "TestFlight changelog"
+        required: true
+        type: string
+      confirm_upload:
+        description: "Type UPLOAD to confirm intentional App Store Connect / TestFlight publish"
+        required: true
+        type: string
 
 concurrency:
-  group: testflight-${{ github.ref }}
-  cancel-in-progress: true
+  group: testflight-manual-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   beta:
     name: Build & upload TestFlight
+    # Owner MUST create GitHub Environment "testflight-release" with required reviewers
+    # before using this workflow. See docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA.md
+    environment: testflight-release
     runs-on: macos-15
     timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: ios/ScootProof
 
     env:
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
-      APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
-      APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
-      APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-      MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: ${{ github.event.inputs.changelog || 'ScooterCheck Diagnose-Build' }}
+      EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
+      CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
+      TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
+      PRODUCT_PIN: a4b33825988f553f01ffc24da8acb9d3d0a42ff2
+      FASTLANE_INFRA_PIN: 71b935e6516e7b65d358469650b44da17af2ac99
+      ALLOWED_RELEASE_BRANCH: cursor/testflight-readiness-rc-b100
 
     steps:
-      - name: Checkout
+      - name: Require explicit UPLOAD confirmation
+        run: |
+          set -euo pipefail
+          if [ "${CONFIRM_UPLOAD}" != "UPLOAD" ]; then
+            echo "::error::confirm_upload must be exactly UPLOAD"
+            exit 1
+          fi
+
+      - name: Checkout workflow scripts (default-branch infra ref)
         uses: actions/checkout@v4
+        with:
+          path: workflow-src
+
+      - name: Validate release_sha format (env only)
+        working-directory: workflow-src
+        run: |
+          set -euo pipefail
+          # shellcheck source=scripts/release/release_security_lib.sh
+          source scripts/release/release_security_lib.sh
+          EXPECTED="$(sc_normalize_sha "${EXPECTED_RELEASE_SHA}")"
+          sc_require_full_sha "release_sha" "$EXPECTED"
+          echo "EXPECTED_RELEASE_SHA=${EXPECTED}" >> "$GITHUB_ENV"
+          cp scripts/release/release_security_lib.sh "$RUNNER_TEMP/release_security_lib.sh"
+
+      - name: Checkout exact release SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_RELEASE_SHA }}
+          fetch-depth: 0
+          path: release
+
+      - name: Enforce exact SHA, branch, product pin, Fastlane pin
+        working-directory: release
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          sc_enforce_exact_head "$EXPECTED_RELEASE_SHA"
+          sc_enforce_release_membership "$EXPECTED_RELEASE_SHA" "$ALLOWED_RELEASE_BRANCH"
+          sc_enforce_product_tree "$EXPECTED_RELEASE_SHA"
+          sc_enforce_fastlane_infra "$EXPECTED_RELEASE_SHA"
 
       - name: Select Xcode
+        working-directory: release/ios/ScooterCheck
         run: |
-          # App Store Connect requires iOS 26 SDK (Xcode 26+). Prefer newest 26.x.
+          set -euo pipefail
           CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$CANDIDATE" ]; then
-            CANDIDATE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
+            echo "::error::Xcode 26+ required"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
           fi
           echo "Using $CANDIDATE"
           sudo xcode-select -s "$CANDIDATE/Contents/Developer"
@@ -60,30 +111,39 @@ jobs:
           MAJOR="${SDK%%.*}"
           if [ "$MAJOR" -lt 26 ]; then
             echo "::error::Need iOS 26 SDK or later for App Store upload (got $SDK)"
-            ls -d /Applications/Xcode*.app || true
             exit 1
           fi
-          xcodebuild -showsdks | head -40
-          xcrun simctl list runtimes || true
 
       - name: Ruby + Bundler
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-          working-directory: ios/ScootProof
+          working-directory: release/ios/ScooterCheck
 
       - name: Install gems
+        working-directory: release/ios/ScooterCheck
         run: bundle install --jobs 4
 
-      - name: Fastlane beta
+      - name: Fastlane beta (UPLOAD)
+        working-directory: release/ios/ScooterCheck
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
+          TESTFLIGHT_CHANGELOG: ${{ env.TESTFLIGHT_CHANGELOG }}
         run: bundle exec fastlane beta
 
       - name: Upload IPA artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ScooterCheck-ipa
-          path: ios/ScootProof/build/*.ipa
+          name: ScooterCheck-ipa-${{ github.sha }}
+          path: release/ios/ScooterCheck/build/*.ipa
           if-no-files-found: ignore
           retention-days: 14

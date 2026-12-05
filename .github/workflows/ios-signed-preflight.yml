@@ -1,0 +1,169 @@
+name: iOS Signed Preflight – No Upload
+
+# FEATURE FREEZE — GitHub Actions + Fastlane Match (readonly)
+# Manual only. NEVER calls upload_to_testflight / pilot / deliver / lane beta.
+# Codemagic is NOT part of this release path.
+#
+# Hardcoded pins (not workflow inputs):
+#   PRODUCT_PIN       = a4b33825988f553f01ffc24da8acb9d3d0a42ff2
+#   FASTLANE_INFRA_PIN= 71b935e6516e7b65d358469650b44da17af2ac99
+#   ALLOWED_BRANCH    = cursor/testflight-readiness-rc-b100
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: "Full 40-char release-candidate commit SHA (exact match required)"
+        required: true
+        type: string
+      preflight_build_number:
+        description: "Optional temporary CFBundleVersion digits only (empty = UTC stamp)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: ios-signed-preflight-${{ inputs.release_sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  signed-preflight:
+    name: Match readonly + signed IPA (no ASC upload)
+    runs-on: macos-15
+    timeout-minutes: 75
+
+    env:
+      # Non-secret policy pins only (job-wide). Signing secrets are step-scoped below.
+      EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
+      PREFLIGHT_BUILD_NUMBER: ${{ inputs.preflight_build_number }}
+      PRODUCT_PIN: a4b33825988f553f01ffc24da8acb9d3d0a42ff2
+      FASTLANE_INFRA_PIN: 71b935e6516e7b65d358469650b44da17af2ac99
+      ALLOWED_RELEASE_BRANCH: cursor/testflight-readiness-rc-b100
+      EXPECTED_BUNDLE_ID: com.scootercheck.app
+
+    steps:
+      - name: Checkout workflow scripts (default-branch infra ref)
+        uses: actions/checkout@v4
+        with:
+          path: workflow-src
+
+      - name: Validate release_sha format + build number (env only)
+        working-directory: workflow-src
+        run: |
+          set -euo pipefail
+          # shellcheck source=scripts/release/release_security_lib.sh
+          source scripts/release/release_security_lib.sh
+          EXPECTED="$(sc_normalize_sha "${EXPECTED_RELEASE_SHA}")"
+          sc_require_full_sha "release_sha" "$EXPECTED"
+          sc_validate_optional_build_number "${PREFLIGHT_BUILD_NUMBER}"
+          echo "EXPECTED_RELEASE_SHA=${EXPECTED}" >> "$GITHUB_ENV"
+          cp scripts/release/release_security_lib.sh "$RUNNER_TEMP/release_security_lib.sh"
+
+      - name: Checkout exact release SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_RELEASE_SHA }}
+          fetch-depth: 0
+          path: release
+
+      - name: Enforce exact SHA, branch, product pin, Fastlane pin
+        working-directory: release
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          sc_enforce_exact_head "$EXPECTED_RELEASE_SHA"
+          sc_enforce_release_membership "$EXPECTED_RELEASE_SHA" "$ALLOWED_RELEASE_BRANCH"
+          sc_enforce_product_tree "$EXPECTED_RELEASE_SHA"
+          sc_enforce_fastlane_infra "$EXPECTED_RELEASE_SHA"
+
+      - name: Select Xcode 26+
+        working-directory: release/ios/ScooterCheck
+        run: |
+          set -euo pipefail
+          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$CANDIDATE" ]; then
+            echo "::error::Xcode 26+ required for ASC SDK floor"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          xcrun --sdk iphoneos --show-sdk-version | tee "$RUNNER_TEMP/iphoneos-sdk.txt"
+          SDK=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")
+          MAJOR="${SDK%%.*}"
+          if [ "$MAJOR" -lt 26 ]; then
+            echo "::error::Need iPhoneOS 26+ SDK (got $SDK)"
+            exit 1
+          fi
+
+      - name: Ruby + Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: release/ios/ScooterCheck
+
+      - name: Install gems
+        working-directory: release/ios/ScooterCheck
+        run: bundle install --jobs 4
+
+      - name: Fastlane signed_preflight (NO UPLOAD)
+        working-directory: release/ios/ScooterCheck
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
+        run: bundle exec fastlane signed_preflight
+
+      - name: Verify IPA signature, provisioning, bundle ID, entitlements, SHA-256
+        id: ipa
+        working-directory: release/ios/ScooterCheck
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          IPA=$(ls -1 build/*.ipa | head -1)
+          test -f "$IPA"
+          META="$RUNNER_TEMP/preflight-meta"
+          mkdir -p "$META"
+          sc_verify_signed_ipa "$IPA" "$EXPECTED_BUNDLE_ID" "$META"
+          SHORT=$(git -C "$GITHUB_WORKSPACE/release" rev-parse --short HEAD)
+          SIZE=$(wc -c < "$IPA" | tr -d ' ')
+          SHA=$(shasum -a 256 "$IPA" | awk '{print $1}')
+          {
+            echo "repository=basti9010/scootercheck"
+            echo "commit=$(git -C "$GITHUB_WORKSPACE/release" rev-parse HEAD)"
+            echo "product_pin=${PRODUCT_PIN}"
+            echo "fastlane_infra_pin=${FASTLANE_INFRA_PIN}"
+            echo "allowed_release_branch=${ALLOWED_RELEASE_BRANCH}"
+            echo "ipa=$(basename "$IPA")"
+            echo "size_bytes=${SIZE}"
+            echo "sha256=${SHA}"
+            echo "bundle_id=${EXPECTED_BUNDLE_ID}"
+            echo "xcode=$(head -1 "$RUNNER_TEMP/xcode-version.txt")"
+            echo "iphoneos_sdk=$(cat "$RUNNER_TEMP/iphoneos-sdk.txt")"
+            echo "upload_status=NOT_EXECUTED"
+          } | tee "$META/manifest.env"
+          echo "short_sha=${SHORT}" >> "$GITHUB_OUTPUT"
+          echo "ipa_sha256=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed preflight artifact (no secrets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScooterCheck-signed-preflight-${{ steps.ipa.outputs.short_sha }}
+          path: |
+            release/ios/ScooterCheck/build/*.ipa
+            ${{ runner.temp }}/preflight-meta/
+            ${{ runner.temp }}/xcode-version.txt
+            ${{ runner.temp }}/iphoneos-sdk.txt
+          if-no-files-found: error
+          retention-days: 14
