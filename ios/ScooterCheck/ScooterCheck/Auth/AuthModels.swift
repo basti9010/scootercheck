@@ -10,6 +10,16 @@ enum AuthUserStatus: String, Codable, Sendable {
 enum AuthUserRole: String, Codable, Sendable {
     case user
     case admin
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "admin", "administrator":
+            self = .admin
+        default:
+            self = .user
+        }
+    }
 }
 
 struct AuthUser: Codable, Equatable, Identifiable, Sendable {

@@ -14,12 +14,6 @@ struct ContentView: View {
     @State private var session: CheckSession?
     /// Set before `ble.disconnect()` so UI 5.0 restores general chrome intentionally.
     @State private var ui50IntentionalDisconnect = false
-    /// 0 = Wordmark mittig im App-Header, 1 = mittig in der Drawer-Breite.
-    @State private var menuProgress: CGFloat = 0
-    /// Basis-Progress zu Beginn einer Menü-Wischgeste (nil = kein Drag aktiv).
-    @State private var menuDragStartProgress: CGFloat?
-    /// Edge-Open-Geste aktiv — Streifen darf mittendrin nicht verschwinden.
-    @State private var isEdgeOpeningMenu = false
     @State private var showFAQ = false
     @State private var showSettings = false
     @State private var showFirmwareForensicsHub = false
@@ -96,6 +90,7 @@ struct ContentView: View {
         case find
         case pedelec
         case investigate
+        case mehr
     }
 
     /// Unterziel in „E-Scooter finden“ (Hub / Radar / Wächter / Signal-Finder).
@@ -151,13 +146,6 @@ struct ContentView: View {
         NavigationStack {
             rootChromeWithModals
         }
-        .overlay {
-            // Ergebnis-Unterseiten: System-Nav-Titel + PageTitle — Brand-Wordmark würde überlagern.
-            if screen != .result {
-                FloatingAppBrandWordmark(menuProgress: menuProgress)
-            }
-        }
-        .animation(menuDragStartProgress == nil ? Theme.Motion.drawer : nil, value: menuProgress)
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .onAppear {
@@ -344,7 +332,6 @@ struct ContentView: View {
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) { appChromeHeader }
         .safeAreaInset(edge: .bottom, spacing: 0) { ui50BottomChrome }
-        .overlay { sideMenuOverlay }
     }
 
     @ViewBuilder
@@ -372,7 +359,7 @@ struct ContentView: View {
                 }
                 GeneralChromeTabBar(
                     selection: Binding(
-                        get: { ui50Nav.generalTab },
+                        get: { generalTab(for: screen) },
                         set: { applyGeneralTab($0) }
                     )
                 )
@@ -402,6 +389,10 @@ struct ContentView: View {
                 }
             )
             .transition(.opacity)
+        } else if screen == .mehr {
+            MehrHubView()
+                .environmentObject(auth)
+                .transition(.opacity)
         } else if screen == .find, AppFeatureFlags.findenTabVisible {
             ScooterFindHubView(ble: ble, destination: $findDestination)
                 .transition(.opacity)
@@ -490,6 +481,7 @@ struct ContentView: View {
     @ViewBuilder
     private var settingsSheetContent: some View {
         SettingsView()
+            .environmentObject(auth)
     }
 
     private var firmwareForensicsHubSheet: some View {
@@ -2178,65 +2170,9 @@ struct ContentView: View {
         startComparisonTest()
     }
 
-    // MARK: - Side menu (über dem aktuellen Bildschirm)
+    // MARK: - App chrome (kein Side-Drawer)
 
-    private func setMenuOpen(_ open: Bool) {
-        menuDragStartProgress = nil
-        isEdgeOpeningMenu = false
-        withAnimation(Theme.Motion.drawer) {
-            menuProgress = open ? 1 : 0
-        }
-    }
-
-    private func beginMenuDrag() {
-        if menuDragStartProgress == nil {
-            menuDragStartProgress = menuProgress
-        }
-    }
-
-    private func updateMenuDrag(translationWidth: CGFloat, panelWidth: CGFloat) {
-        guard panelWidth > 1 else { return }
-        beginMenuDrag()
-        let base = menuDragStartProgress ?? 0
-        // Beim Öffnen: kleiner Wisch zieht das Panel schon weit auf.
-        let opening = base < 0.05 || isEdgeOpeningMenu
-        let gain: CGFloat = opening ? 3.2 : 1.0
-        let next = base + (translationWidth / panelWidth) * gain
-        menuProgress = min(1, max(0, next))
-    }
-
-    private func endMenuDrag(
-        translationWidth: CGFloat,
-        predictedWidth: CGFloat,
-        panelWidth: CGFloat,
-        velocityX: CGFloat = 0
-    ) {
-        let startedClosed = isEdgeOpeningMenu || (menuDragStartProgress ?? menuProgress) < 0.05
-        defer {
-            menuDragStartProgress = nil
-            isEdgeOpeningMenu = false
-        }
-        guard panelWidth > 1 else {
-            setMenuOpen(menuProgress > 0.5)
-            return
-        }
-        // Vom linken Rand: jeder klare Rechtswisch öffnet vollständig.
-        if startedClosed {
-            let openFully = translationWidth > 12
-                || velocityX > 280
-                || predictedWidth > 24
-                || menuProgress > 0.08
-            setMenuOpen(openFully)
-            return
-        }
-        // Geöffnetes Menü zuschieben.
-        let projected = menuProgress + (predictedWidth - translationWidth) * 0.35 / panelWidth
-        let shouldOpen = projected > 0.35
-            || (menuProgress > 0.55 && predictedWidth > -120 && velocityX > -400)
-        setMenuOpen(shouldOpen)
-    }
-
-    /// Fester Header unter der Safe Area; Wordmark kommt als Overlay (gleiche Y wie Hamburger).
+    /// Zentraler Header: Wordmark links; auf Ergebnis optional Schließen rechts.
     private var appChromeHeader: some View {
         AppChromeHeaderBar {
             if screen == .result {
@@ -2248,255 +2184,11 @@ struct ContentView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Prüfbericht schließen")
-            } else {
-                MenuGlyphButton {
-                    setMenuOpen(true)
-                }
-                .opacity(1 - Double(menuProgress) * 2)
-                .allowsHitTesting(menuProgress < 0.2)
             }
         }
-    }
-
-    private var sideMenuOverlay: some View {
-        GeometryReader { geo in
-            let panelWidth = Theme.Chrome.drawerPanelWidth(screenWidth: geo.size.width)
-            // Nie 0 melden lassen — sonst rutscht der Drawer-Header in die Statusleiste.
-            let safeTop = Theme.Chrome.resolvedSafeAreaTop(geo.safeAreaInsets.top)
-            // Unterseiten (Find-Stack): Edge-Swipe = Zurück, nicht Menü.
-            let edgeOpenEnabled = screen != .result
-                && (screen != .find || findDestination == .hub)
-                && (menuProgress < 0.02 || isEdgeOpeningMenu)
-            // Header inkl. Safe Area freilassen — sonst blockiert der Edge-Pan den Hamburger.
-            let edgeExcludedTop = safeTop + Theme.Chrome.headerHeight
-            ZStack(alignment: .leading) {
-                Color.black.opacity(0.55 * Double(menuProgress))
-                    .ignoresSafeArea()
-                    .onTapGesture { setMenuOpen(false) }
-                    .allowsHitTesting(menuProgress > 0.05)
-                    // Nur Dimmer zum Zuwischen — nicht das Panel (sonst fressen Gesten die Menü-Taps).
-                    .gesture(menuCloseDragGesture(panelWidth: panelWidth))
-
-                sideMenuPanel
-                    .padding(.top, safeTop)
-                    .frame(width: panelWidth)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .background(Theme.card.ignoresSafeArea())
-                    // Gleicher Progress wie die Wordmark — nur X, gleiche Y.
-                    .offset(x: -panelWidth * (1 - menuProgress))
-                    .allowsHitTesting(menuProgress > 0.5)
-
-                // UIKit-Edge-Pan unterhalb des Headers; schmale Hit-Breite.
-                MenuLeftEdgeOpenBridge(
-                    isEnabled: edgeOpenEnabled,
-                    edgeWidth: 44,
-                    excludedTop: edgeExcludedTop,
-                    onBegan: {
-                        isEdgeOpeningMenu = true
-                        beginMenuDrag()
-                    },
-                    onChanged: { translationX in
-                        updateMenuDrag(translationWidth: translationX, panelWidth: panelWidth)
-                    },
-                    onEnded: { translationX, velocityX in
-                        endMenuDrag(
-                            translationWidth: translationX,
-                            predictedWidth: translationX + velocityX * 0.18,
-                            panelWidth: panelWidth,
-                            velocityX: velocityX
-                        )
-                    }
-                )
-                .frame(width: 44)
-                .frame(maxHeight: .infinity, alignment: .leading)
-                .allowsHitTesting(edgeOpenEnabled)
-                .accessibilityLabel("Menü aufziehen")
-            }
-        }
-        .ignoresSafeArea()
-    }
-
-    private func menuCloseDragGesture(panelWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 10, coordinateSpace: .local)
-            .onChanged { value in
-                guard menuProgress > 0.05 || menuDragStartProgress != nil else { return }
-                let horizontal = abs(value.translation.width)
-                let vertical = abs(value.translation.height)
-                guard horizontal > vertical * 0.7 else { return }
-                updateMenuDrag(translationWidth: value.translation.width, panelWidth: panelWidth)
-            }
-            .onEnded { value in
-                guard menuDragStartProgress != nil || menuProgress > 0.05 else { return }
-                endMenuDrag(
-                    translationWidth: value.translation.width,
-                    predictedWidth: value.predictedEndTranslation.width,
-                    panelWidth: panelWidth,
-                    velocityX: 0
-                )
-            }
-    }
-
-    private var sideMenuPanel: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                // Wordmark-Overlay sitzt mittig in der Drawer-Breite auf derselben Header-Y.
-                Color.clear.frame(width: 44, height: 44)
-                Spacer(minLength: 0)
-                Button {
-                    setMenuOpen(false)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.textMuted)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Menü schließen")
-            }
-            .frame(height: Theme.Chrome.headerHeight)
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.bottom, Theme.Space.md)
-
-            VStack(spacing: Theme.Space.sm) {
-                sideNavPrimaryRow(
-                    title: "Prüfen",
-                    subtitle: AppFeatureFlags.firmwareLabVisible
-                        ? "Auslesen · Firmware · Berichte"
-                        : "Auslesen · Bewertung · Berichte",
-                    systemImage: "checkmark.shield",
-                    selected: screen == .investigate || screen == .overview || screen == .home || screen == .result
-                ) {
-                    navigateFromMenu(to: .investigate)
-                }
-                if AppFeatureFlags.findenTabVisible {
-                    sideNavPrimaryRow(
-                        title: "E-Scooter finden",
-                        subtitle: "Radar · Gerätewächter · Signalfinder",
-                        systemImage: "location.magnifyingglass",
-                        selected: screen == .find
-                    ) {
-                        navigateFromMenu(to: .find)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-
-            Text("Weitere Bereiche")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textMuted)
-                .padding(.horizontal, Theme.Space.xl)
-                .padding(.top, Theme.Space.xl)
-                .padding(.bottom, Theme.Space.sm)
-
-            VStack(spacing: 2) {
-                sideNavSecondaryRow(
-                    title: "Wissensbasis",
-                    systemImage: "questionmark.circle"
-                ) {
-                    openFAQFromMenu()
-                }
-                sideNavSecondaryRow(
-                    title: "Einstellungen",
-                    systemImage: "gearshape"
-                ) {
-                    openSettingsFromMenu()
-                }
-            }
-            .padding(.horizontal, 12)
-
-            Spacer(minLength: Theme.Space.md)
-
-            if ble.isConnectedToScooter {
-                Button(role: .destructive) {
-                    performIntentionalDisconnect(navigateHome: true)
-                } label: {
-                    Label("Trennen", systemImage: "xmark.circle")
-                        .font(Theme.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Theme.Space.page)
-                        .padding(.vertical, Theme.Space.sm)
-                }
-                .foregroundStyle(Theme.danger)
-            }
-
-            AppCopyrightFooter()
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.Space.page)
-                .padding(.bottom, 24)
-        }
-        .preferredColorScheme(.dark)
-    }
-
-    private func openFAQFromMenu() {
-        setMenuOpen(false)
-        showFAQ = true
-    }
-
-    private func openSettingsFromMenu() {
-        setMenuOpen(false)
-        showSettings = true
-    }
-
-    private func sideNavPrimaryRow(
-        title: String,
-        subtitle: String,
-        systemImage: String,
-        selected: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: Theme.Space.md) {
-                Image(systemName: systemImage)
-                    .font(.body.weight(.semibold))
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title)
-                        .font(selected ? Theme.buttonSecondary : Theme.cardTitle)
-                        .foregroundStyle(selected ? Theme.ink : Theme.textTitle)
-                    Text(verbatim: subtitle)
-                        .font(Theme.meta)
-                        .foregroundStyle(selected ? Theme.ink.opacity(0.72) : Theme.textMuted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-                Spacer(minLength: 0)
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(selected ? Theme.accent : Theme.surfaceSecondary)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title). \(subtitle)")
-    }
-
-    private func sideNavSecondaryRow(
-        title: String,
-        systemImage: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: Theme.Space.md) {
-                Image(systemName: systemImage)
-                    .font(.subheadline.weight(.medium))
-                    .frame(width: 20)
-                    .foregroundStyle(Theme.textMuted)
-                Text(verbatim: title)
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 
     private func generalTab(for screen: AppScreen) -> GeneralTab {
@@ -2505,7 +2197,7 @@ struct ContentView: View {
         case .find: return .finden
         case .investigate, .result: return .pruefen
         case .overview: return .akten
-        case .pedelec: return .mehr
+        case .mehr, .pedelec: return .mehr
         }
     }
 
@@ -2529,8 +2221,7 @@ struct ContentView: View {
         case .akten:
             navigateFromMenu(to: .overview)
         case .mehr:
-            setMenuOpen(false)
-            showSettings = true
+            navigateFromMenu(to: .mehr)
         }
     }
 
@@ -2625,7 +2316,6 @@ struct ContentView: View {
     }
 
     private func navigateFromMenu(to target: AppScreen) {
-        setMenuOpen(false)
         let apply = {
             switch target {
             case .investigate:
@@ -2657,6 +2347,12 @@ struct ContentView: View {
                     ui50Nav.openClassicShellWhileConnected()
                 }
                 screen = .result
+            case .mehr:
+                if screen == .result { persistCurrentSession() }
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
+                screen = .mehr
             case .find:
                 guard AppFeatureFlags.findenTabVisible else {
                     screen = .home
@@ -2715,7 +2411,6 @@ struct ContentView: View {
         guard AppFeatureFlags.firmwareLabVisible else { return }
         let rec = investigationStore.create(title: "Firmwareanalyse", progress: .selectFirmware)
         activeFirmwareInvestigationId = rec.id
-        setMenuOpen(false)
         openFirmwareForensicsHub(mode: .fileOnly)
     }
 

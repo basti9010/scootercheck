@@ -1,7 +1,10 @@
 import SwiftUI
 
-/// Globale App-Einstellungen — erreichbar über das linke Menü.
+/// Globale App-Einstellungen — über Tab „Mehr“ oder Sheet.
 struct SettingsView: View {
+    /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
+    var embeddedInNavigation: Bool = false
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthSessionStore
     @ObservedObject private var settings = AppSettings.shared
@@ -10,84 +13,98 @@ struct SettingsView: View {
     @State private var clearPairingToast: String?
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
+        Group {
+            if embeddedInNavigation {
+                settingsChrome
+                    .navigationTitle("Einstellungen")
+                    .navigationBarTitleDisplayMode(.inline)
+            } else {
+                NavigationStack {
+                    settingsChrome
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            AppChromeSheetHeader { dismiss() }
+                        }
+                }
+            }
+        }
+    }
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+    private var settingsChrome: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+                    if !embeddedInNavigation {
                         PageTitle(text: "Einstellungen")
-
-                        displaySection
-                        auslesenSection
-                        if AppFeatureFlags.anyFindModuleEnabled {
-                            findenSection
-                        }
-                        if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
-                            firmwareAnalyseSection
-                        }
-                        privacySection
-                        if auth.isAdmin {
-                            administrationSection
-                        }
-                        accountSection
-                        aboutSection
-
-                        AppCopyrightFooter()
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, Theme.Space.xxl)
                     }
-                    .scootPagePadding()
-                    .padding(.top, Theme.Space.sm)
+
+                    displaySection
+                    auslesenSection
+                    if AppFeatureFlags.anyFindModuleEnabled {
+                        findenSection
+                    }
+                    if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
+                        firmwareAnalyseSection
+                    }
+                    privacySection
+                    if auth.isAdmin {
+                        administrationSection
+                    }
+                    accountSection
+                    aboutSection
+
+                    AppCopyrightFooter()
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, Theme.Space.xxl)
                 }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                AppChromeSheetHeader { dismiss() }
-            }
-            .confirmationDialog(
-                "Enc2-Passwörter löschen?",
-                isPresented: $showClearPairingConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Löschen", role: .destructive) {
-                    let removed = BleClient.clearAllStoredPairingPasswords()
-                    pairingPasswordCount = BleClient.storedPairingPasswordCount()
-                    clearPairingToast = removed == 0
-                        ? "Keine Passwörter gespeichert"
-                        : (removed == 1
-                            ? "1 Pairing-Passwort gelöscht"
-                            : "\(removed) Pairing-Passwörter gelöscht")
-                }
-                Button("Abbrechen", role: .cancel) {}
-            } message: {
-                Text("Beim nächsten Auslesen verlangt der Scooter wieder die Power-Taste. Nur App-Daten — kein iOS-Bluetooth-Bond.")
-            }
-            .overlay(alignment: .bottom) {
-                if let clearPairingToast {
-                    Text(clearPairingToast)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Theme.accent.opacity(0.95))
-                        .clipShape(Capsule())
-                        .padding(.bottom, 24)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .allowsHitTesting(false)
-                }
-            }
-            .preferredColorScheme(.dark)
-            .onAppear {
+        }
+        .confirmationDialog(
+            "Enc2-Passwörter löschen?",
+            isPresented: $showClearPairingConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Löschen", role: .destructive) {
+                let removed = BleClient.clearAllStoredPairingPasswords()
                 pairingPasswordCount = BleClient.storedPairingPasswordCount()
+                clearPairingToast = removed == 0
+                    ? "Keine Passwörter gespeichert"
+                    : (removed == 1
+                        ? "1 Pairing-Passwort gelöscht"
+                        : "\(removed) Pairing-Passwörter gelöscht")
             }
-            .onChange(of: clearPairingToast) { message in
-                guard message != nil else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_800_000_000)
-                    withAnimation(.easeIn(duration: 0.2)) {
-                        clearPairingToast = nil
-                    }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Beim nächsten Auslesen verlangt der Scooter wieder die Power-Taste. Nur App-Daten — kein iOS-Bluetooth-Bond.")
+        }
+        .overlay(alignment: .bottom) {
+            if let clearPairingToast {
+                Text(clearPairingToast)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.accent.opacity(0.95))
+                    .clipShape(Capsule())
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            pairingPasswordCount = BleClient.storedPairingPasswordCount()
+        }
+        .onChange(of: clearPairingToast) { message in
+            guard message != nil else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                withAnimation(.easeIn(duration: 0.2)) {
+                    clearPairingToast = nil
                 }
             }
         }

@@ -7,13 +7,14 @@ enum Theme {
 
     /// App-Hintergrund ~#12171C
     static let bg = Color(red: 0.071, green: 0.090, blue: 0.110)
-    /// Surface / Card — etwas flacher als zuvor
-    static let card = Color(red: 0.115, green: 0.138, blue: 0.165)
+    /// Surface / Card ~#1D232A
+    static let card = Color(red: 0.114, green: 0.137, blue: 0.165)
     static let surfaceSecondary = Color.white.opacity(0.055)
     /// Mint ~#6BDBC2
     static let accent = Color(red: 0.42, green: 0.86, blue: 0.76)
 
-    static let textPrimary = Color(red: 0.961, green: 0.965, blue: 0.969)
+    /// Primärtext ~#F4F7FA
+    static let textPrimary = Color(red: 0.957, green: 0.969, blue: 0.980)
     static let textTitle = Color(red: 0.941, green: 0.949, blue: 0.953)
     static let textBody = Color(red: 0.788, green: 0.808, blue: 0.820)
     static let textSecondary = Color(red: 0.561, green: 0.588, blue: 0.612)
@@ -38,10 +39,10 @@ enum Theme {
         .system(size: size * textScale, weight: weight)
     }
 
-    /// App-Header Wordmark — Marke (nur leicht skaliert)
-    static var brandWordmark: Font { scaled(22, weight: .semibold) }
-    /// Seitenüberschrift — klar, nicht übergroß
-    static var pageTitle: Font { scaled(21, weight: .semibold) }
+    /// App-Header Wordmark — 24 pt semibold
+    static var brandWordmark: Font { scaled(24, weight: .semibold) }
+    /// Seitenüberschrift — 18 pt medium
+    static var pageTitle: Font { scaled(18, weight: .medium) }
     /// Abschnittsüberschrift
     static var sectionTitle: Font { scaled(16, weight: .semibold) }
     /// Kartentitel

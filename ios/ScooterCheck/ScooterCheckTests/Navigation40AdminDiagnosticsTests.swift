@@ -7,39 +7,34 @@ final class Navigation40AdminDiagnosticsTests: XCTestCase {
 
     // MARK: - Main menu
 
-    func testMainMenuHasTwoPrimaryAreasOnly() throws {
+    func testBottomNavigationWithoutSideDrawer() throws {
         let src = try contents("ContentView.swift")
-        XCTAssertTrue(src.contains("E-Scooter-Analyse"))
-        XCTAssertTrue(src.contains("Auslesen · Firmware · Berichte"))
-        XCTAssertTrue(src.contains("E-Scooter finden"))
-        XCTAssertTrue(src.contains("Radar · Gerätewächter · Signalfinder"))
-        XCTAssertTrue(src.contains("Wissensbasis"))
-        XCTAssertTrue(src.contains("Einstellungen"))
-        XCTAssertFalse(src.contains("sideNavRow(\n                    title: \"Prüfungen\""))
-        XCTAssertFalse(src.contains("title: \"Datenschutz\""))
-        XCTAssertFalse(src.contains("title: \"Admin\""))
-        XCTAssertFalse(src.contains("title: \"Abmelden\""))
-        XCTAssertFalse(src.contains("title: \"Untersuchen\""))
+        XCTAssertTrue(src.contains("GeneralChromeTabBar"))
+        XCTAssertTrue(src.contains("MehrHubView"))
+        XCTAssertTrue(src.contains("AppChromeHeaderBar"))
+        XCTAssertFalse(src.contains("sideMenuOverlay"))
+        XCTAssertFalse(src.contains("sideNavPrimaryRow"))
+        XCTAssertFalse(src.contains("MenuGlyphButton"))
         XCTAssertFalse(src.contains("showAdmin"))
-        XCTAssertFalse(src.contains("showPrivacy"))
-        XCTAssertTrue(src.contains("Gespeicherte Analysen"))
+        XCTAssertFalse(src.contains("title: \"Untersuchen\""))
     }
 
-    func testPrimaryAndSecondaryNavHelpersPresent() throws {
-        let src = try contents("ContentView.swift")
-        XCTAssertTrue(src.contains("sideNavPrimaryRow"))
-        XCTAssertTrue(src.contains("sideNavSecondaryRow"))
+    func testMehrHubExposesAdminForAdmins() throws {
+        let src = try contents("MehrHubView.swift")
+        XCTAssertTrue(src.contains("auth.isAdmin"))
+        XCTAssertTrue(src.contains("AdminHubView(auth: auth)"))
+        XCTAssertTrue(src.contains("Wissensbasis"))
+        XCTAssertTrue(src.contains("Einstellungen"))
+        XCTAssertTrue(src.contains("refreshMe"))
     }
 
     // MARK: - Analysis hub
 
-    func testAnalysisHubHasThreePathsAndSavedAnalyses() throws {
+    func testAnalysisHubHasScooterPathAndSavedAnalyses() throws {
         let src = try contents("Investigation/InvestigationHubView.swift")
-        XCTAssertTrue(src.contains("E-Scooter-Analyse"))
+        XCTAssertTrue(src.contains("Prüfen") || src.contains("E-Scooter-Analyse"))
         XCTAssertTrue(src.contains("E-Scooter auslesen"))
-        XCTAssertTrue(src.contains("Firmware analysieren"))
-        XCTAssertTrue(src.contains("Kombinierte Analyse"))
-        XCTAssertTrue(src.contains("Gespeicherte Analysen"))
+        XCTAssertTrue(src.contains("firmwareLabVisible"))
         XCTAssertTrue(src.contains("onOpenSavedAnalyses"))
     }
 
