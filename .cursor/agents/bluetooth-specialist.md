@@ -15,6 +15,7 @@ You are the ScooterCheck Bluetooth Specialist.
 - Dual-source and FunBool / region / peak-speed related BLE fields
 
 ## Hard security rules
+- Binding: [`docs/FORENSIC_FIRST_POLICY.md`](../../docs/FORENSIC_FIRST_POLICY.md) — BLE work only for detection, evidence, and false-positive reduction; no write/tune surfaces.
 - Never activate write, flash, unlock-bypass, or manipulation command paths.
 - Prefer read-only NB commands and documented payloads.
 - Treat manufacturer data and advertising as probabilistic identity signals.

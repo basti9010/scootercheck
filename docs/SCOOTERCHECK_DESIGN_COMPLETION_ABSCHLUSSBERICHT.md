@@ -11,6 +11,8 @@
 
 Freigegebene Designabweichungen D1/D2/D8 geschlossen; D3/D4 Home+Live und Analyse/Akten/Firmware-Chrome weitgehend umgesetzt; D5/D6 owner-seitig offen; echte XCUIApplication-Simulator-Matrix noch nicht erfüllt (ImageRenderer-Pfad vorhanden, Gate `REAL_IOS_SIMULATOR_SCREENSHOTS_CREATED=BLOCKED`).
 
+**Binding policy:** [`docs/FORENSIC_FIRST_POLICY.md`](FORENSIC_FIRST_POLICY.md) — ScooterCheck bleibt Manipulationserkennungs- und Nachweis-Werkzeug, keine universelle Companion-/Tuning-App. Design-Chrome nur mit Untersuchungsnutzen (Audit: `SCOOTERCHECK_DESIGN_COMPLETION_FORENSIC_FIRST_AUDIT.md`).
+
 Kein Merge · kein Deployment · kein TestFlight ohne Owner-Freigabe.
 
 ---

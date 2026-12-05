@@ -8,7 +8,9 @@ Kopiervorlage für Design-Arbeit (Figma / ChatGPT / Designer). Beschreibt **Funk
 
 **ScooterCheck** ist eine native iOS-App für Kontrollkräfte: E-Scooter per Bluetooth finden, Diagnosedaten **nur lesen**, Manipulationen einschätzen und ein **offline speicherbares Protokoll** (PDF + JSON) erzeugen.
 
-**Nicht Ziel:** Limits ändern, Firmware flashen, Unlock-Kombos vorschlagen/ausführen, Tuning verkaufen.
+**Nicht Ziel:** Limits ändern, Firmware flashen, Unlock-Kombos vorschlagen/ausführen, Tuning verkaufen. Keine universelle Lifestyle-/Companion-App.
+
+**Policy:** [`docs/FORENSIC_FIRST_POLICY.md`](FORENSIC_FIRST_POLICY.md) — FORENSIC FIRST. NO FEATURE BLOAT. Jede neue Funktion braucht den Fünf-Kriterien-Gate (Erkennung · Nachweis · Aussagekraft · False-Positive-Schutz · Nutzen/Komplexität).
 
 ---
 
