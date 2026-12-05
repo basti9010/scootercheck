@@ -49,7 +49,6 @@ struct ContentView: View {
     /// Nach Aktivierungs-Scan automatisch Persistenz-Phase (Power-Cycle) anschließen.
     @State private var comparisonChainsPersistenz = false
     @State private var screen: AppScreen = .home
-    @State private var pulse = false
     /// Nach der Auswertung: Kennzeichen/Nutzer erfassen, bevor das Protokoll erscheint.
     @State private var showSubjectPrompt = false
     @State private var pendingUnlockRescanAfterSubject = false
@@ -70,9 +69,6 @@ struct ContentView: View {
     @State private var pendingDevice: ScannedDevice? = nil
     @State private var identifyBusy = false
     @State private var identifyNote: String? = nil
-    /// Kurzer Glow-Boost im Sonar, wenn ein neues BLE-Gerät auftaucht.
-    @State private var sonarDiscoveryFlash = false
-    @State private var lastSonarDeviceCount = 0
     /// Detailansicht für allgemeine BLE-Geräte (kein Scooter-Persistieren).
     @State private var bleDetailDevice: ScannedDevice? = nil
     /// Unbekannte Scooter ohne natives Protokoll → universelle Diagnose (kein Fake-Dump).
@@ -592,11 +588,15 @@ struct ContentView: View {
         }
     }
 
-    /// Startscreen: Wordmark (Overlay), Bluetooth-Status, Verbinden, letzte Fahrzeuge/Untersuchungen.
+    /// Startscreen: kompakter BLE-Status, Verbinden, letzte Fahrzeuge/Untersuchungen.
     private var startLanding: some View {
         VStack(spacing: 22) {
-            StartHeroGraphic()
-                .padding(.top, 12)
+            CompactBluetoothSearchIndicator(
+                isScanning: false,
+                deviceCount: 0,
+                statusHint: homeBluetoothStatusText
+            )
+            .padding(.top, 8)
 
             VStack(spacing: 14) {
                 VStack(spacing: 6) {
@@ -757,52 +757,18 @@ struct ContentView: View {
         }
     }
 
-    /// Kompaktes Such-Sonar — Trefferliste hat Vorrang vor Dekoration.
+    /// Kompakter Bluetooth-Indikator während der Gerätesuche (kein Sonar, keine Transfer-Animation).
     private var devicesSonarStage: some View {
         let scanning = ble.phase == .scanning
         let count = ble.visibleDevices.count
-        // Bei Treffern nur Mini-Status; leer kompakt halten (kein 220-pt-Hero).
-        let graphicSize: CGFloat = count == 0 ? (scanning ? 96 : 72) : 56
-        return VStack(spacing: Theme.Space.sm) {
-            if count == 0 || scanning {
-                PulsingSearchGraphic(
-                    isScanning: scanning,
-                    deviceCount: max(count, scanning ? 3 : 0),
-                    discoveryFlash: sonarDiscoveryFlash,
-                    size: graphicSize
-                )
-            }
-            if scanning {
-                Text(count == 0
-                     ? "Suche nach Geräten…"
-                     : (count == 1
-                        ? "1 Gerät in Reichweite"
-                        : "\(count) Geräte in Reichweite"))
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, count == 0 ? Theme.Space.sm : 0)
-        .onChange(of: ble.visibleDevices.count) { newCount in
-            guard ble.phase == .scanning, newCount > lastSonarDeviceCount else {
-                lastSonarDeviceCount = newCount
-                return
-            }
-            lastSonarDeviceCount = newCount
-            sonarDiscoveryFlash = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                sonarDiscoveryFlash = false
-            }
-        }
-        .onChange(of: ble.phase) { phase in
-            if phase != .scanning {
-                sonarDiscoveryFlash = false
-            } else {
-                lastSonarDeviceCount = ble.visibleDevices.count
-            }
-        }
+        return CompactBluetoothSearchIndicator(
+            isScanning: scanning,
+            deviceCount: count,
+            statusHint: scanning
+                ? (count == 0 ? "Suche nach Geräten…" : nil)
+                : nil
+        )
+        .padding(.vertical, Theme.Space.xs)
     }
 
     private var searchEmptyCopy: some View {
@@ -829,23 +795,37 @@ struct ContentView: View {
         .padding(.top, Theme.Space.xs)
     }
 
+    /// Transfer-Animation nur bei echter Fahrzeugauslese (`dumpProgressTotal` gesetzt).
+    private var isVehicleDumpTransfer: Bool {
+        ble.phase == .dumping && ble.dumpProgressTotal != nil
+    }
+
     private var connectingCard: some View {
-        VStack(spacing: 18) {
-            SonarRadarView(
-                isScanning: false,
-                blipCount: 3,
-                size: 148,
-                style: .search,
-                discoveryFlash: pulse
-            )
-            .onAppear {
-                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-                    pulse = true
-                }
+        let bars = ScooterTransferProgressMapper.bars(
+            phase: ble.phase,
+            dumpCurrent: ble.dumpProgressCurrent,
+            dumpTotal: ble.dumpProgressTotal
+        )
+        return VStack(spacing: 14) {
+            if isVehicleDumpTransfer {
+                ScooterDataTransferView(
+                    ecuProgress: bars.ecu,
+                    vehicleProgress: bars.vehicle,
+                    batteryProgress: bars.battery,
+                    isTransferring: true,
+                    statusText: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage,
+                    height: 196
+                )
+            } else {
+                CompactBluetoothSearchIndicator(
+                    isScanning: false,
+                    deviceCount: 0,
+                    statusHint: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+                )
+                Text(connectTitle)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
             }
-            Text(connectTitle)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
             if ble.phase == .waitingButton {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "power").font(.title3)
@@ -857,9 +837,6 @@ struct ContentView: View {
                 .background(Theme.warn)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            Text(ble.statusMessage)
-                .font(.footnote)
-                .foregroundStyle(Theme.muted)
             if ble.detectedStack != .unknown {
                 Text("Stack: \(ble.detectedStack.label)")
                     .font(.caption.weight(.semibold))
@@ -867,7 +844,7 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
+        .padding(.vertical, 16)
     }
 
     private var connectTitle: String {
