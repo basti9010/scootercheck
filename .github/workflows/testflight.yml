@@ -72,6 +72,8 @@ on:
       - cursor/testflight-rc-quality-b100
       # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
       - cursor/release-stabilize-tf-b100
+      # ScooterCheck 5.1 — Core Stabilization & Full Audit (internal TF RC)
+      - cursor/full-audit-core-stabilize-b100
     paths:
       - "ios/ScooterCheck/**"
       - ".github/workflows/testflight.yml"
@@ -98,7 +100,7 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
       MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck Internal RC: Auth + Navigation Rescue + Quality/Report 4.0 (#117,#124–#138). Login, Admin, Untersuchen-Hub, Quality Engine. Kein App-Store-Release.' }}"
+      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck 5.1 Internal RC (#171): Core Stabilization — Nav Home|Prüfen|Akten|Mehr, Admin unter Mehr, Finden/FW-Lab aus, Fahrzeugbilder Lenker rechts, Akten-Hierarchie. Kein App-Store-Release.' }}"
 
     steps:
       - name: Checkout
