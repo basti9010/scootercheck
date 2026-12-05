@@ -344,20 +344,29 @@ struct ContentView: View {
             EmptyView()
         } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
             // Classic Untersuchung/Ergebnis pinned — keep vehicle tabs to return to Live without disconnect.
-            VehicleChromeTabBar(
-                selection: Binding(
-                    get: { ui50Nav.vehicleTab },
-                    set: { tab in
-                        ui50Nav.resumeVehicleHost(tab: tab)
-                    }
+            // Critical: result Speichern/Export overflow must remain reachable above the vehicle tabs.
+            VStack(spacing: 0) {
+                if showsResultActionChrome {
+                    resultActionPanel
+                }
+                VehicleChromeTabBar(
+                    selection: Binding(
+                        get: { ui50Nav.vehicleTab },
+                        set: { tab in
+                            ui50Nav.resumeVehicleHost(tab: tab)
+                        }
+                    )
                 )
-            )
+            }
         } else if AppFeatureFlags.ui50AdaptiveNavigation {
             VStack(spacing: 0) {
                 if !ui50Nav.isVehicleChrome {
                     // Keep legacy primary actions on Home scan surfaces.
                     if screen == .home, !showsStartLanding {
                         bottomBar
+                    } else if showsResultActionChrome {
+                        // General chrome + Ergebnis: restore M2 Speichern/Overflow (was orphaned under UI 5.0).
+                        resultActionPanel
                     }
                 }
                 GeneralChromeTabBar(
@@ -370,6 +379,11 @@ struct ContentView: View {
         } else {
             bottomBar
         }
+    }
+
+    /// Ergebnis-Aktionsleiste is required whenever `.result` is visible outside VehicleChromeHost.
+    private var showsResultActionChrome: Bool {
+        screen == .result && result != nil
     }
 
     @ViewBuilder

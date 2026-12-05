@@ -353,6 +353,23 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         XCTAssertNotNil(nav.session.peripheralId)
     }
 
+    /// TF readiness: Speichern/Export overflow must not be orphaned under UI 5.0 adaptive bottom chrome.
+    func testUi50BottomChromeWiresResultActionPanel() throws {
+        let root = URL(fileURLWithPath: #file)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck")
+        let url = root.appendingPathComponent("ContentView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("private var showsResultActionChrome: Bool"))
+        XCTAssertTrue(source.contains("screen == .result && result != nil"))
+        // Gate both classic-shell (vehicle tabs) and general-chrome paths.
+        let gateHits = source.components(separatedBy: "if showsResultActionChrome").count - 1
+        let elseGateHits = source.components(separatedBy: "else if showsResultActionChrome").count - 1
+        XCTAssertGreaterThanOrEqual(gateHits + elseGateHits, 2)
+        XCTAssertTrue(source.contains("resultActionPanel"))
+    }
+
     @MainActor
     func testResumeVehicleHostClearsClassicPin() {
         let nav = AppNavigationCoordinator()
