@@ -1,0 +1,97 @@
+import XCTest
+@testable import ScooterCheck
+
+/// Regression gates for FULL AUDIT / Core Diagnostics Stabilization (P0).
+final class FullAuditCoreStabilizeTests: XCTestCase {
+
+    // MARK: - Navigation / chrome source contracts
+
+    func testContentViewHasTrennenAndNoSideMenu() throws {
+        let src = try contents("ContentView.swift")
+        XCTAssertTrue(src.contains("performIntentionalDisconnect"))
+        XCTAssertTrue(src.contains("Trennen"))
+        XCTAssertFalse(src.contains("sideMenuOverlay"))
+        XCTAssertFalse(src.contains("Hamburger"))
+        // Active scan maps to Prüfen tab, not Home.
+        XCTAssertTrue(src.contains("showsStartLanding ? .home : .pruefen"))
+        // Classic shell uses General tabs (not VehicleChromeTabBar while suppressVehicleHost).
+        XCTAssertTrue(src.contains("ui50Nav.suppressVehicleHost"))
+        XCTAssertTrue(src.contains("GeneralChromeTabBar("))
+        // Persist failures must announce / block leave.
+        XCTAssertTrue(src.contains("persistCurrentSession(announce: true)"))
+        XCTAssertTrue(src.contains("guard persistCurrentSession(announce: true) else { return }"))
+    }
+
+    func testVehicleChromeHostExposesDisconnect() throws {
+        let src = try contents("VehicleIntelligence/VehicleChromeHost.swift")
+        XCTAssertTrue(src.contains("onDisconnect"))
+        XCTAssertTrue(src.contains("Trennen"))
+        XCTAssertTrue(src.contains("confirmationDialog"))
+    }
+
+    func testAdminViewsRequireAdminGate() throws {
+        let src = try contents("Auth/AdminViews.swift")
+        XCTAssertTrue(src.contains("auth.requireAdmin()"))
+        XCTAssertTrue(src.contains("requireServerAuth()"))
+    }
+
+    // MARK: - Evidence / Tracks
+
+    func testWebappFwRegexDoesNotMatchLoneXSuffix() {
+        // "1.2.3_X" previously matched via lone X — must not inflate evidence.
+        XCTAssertFalse(
+            TrackClassifier.matchesFwRegex("1.2.3_X", regex: TrackClassifier.webappFwRegex)
+        )
+        XCTAssertTrue(
+            TrackClassifier.matchesFwRegex("1.2.3_XFW", regex: TrackClassifier.webappFwRegex)
+        )
+        XCTAssertTrue(
+            TrackClassifier.matchesFwRegex("1.2.3_WEB", regex: TrackClassifier.webappFwRegex)
+        )
+    }
+
+    func testSerialRegionRequiresKnownF3Prefixes() {
+        XCTAssertEqual(TrackClassifier.serialRegion(for: "1EFHE2515C0440"), .de)
+        XCTAssertEqual(TrackClassifier.serialRegion(for: "1EFCE2515C0440"), .de)
+        // Generic 1EF… without H/C must stay unknown (no speculative DE).
+        XCTAssertEqual(TrackClassifier.serialRegion(for: "1EFZZ2515C0440"), .unknown)
+    }
+
+    func testFeatureFlagsKeepFindenAndFirmwareOff() {
+        XCTAssertFalse(AppFeatureFlags.findenTabVisible)
+        XCTAssertFalse(AppFeatureFlags.firmwareLabVisible)
+        XCTAssertFalse(AppFeatureFlags.radarMapEnabled)
+        XCTAssertEqual(
+            AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
+            ["home", "pruefen", "akten", "mehr"]
+        )
+    }
+
+    func testBluetoothUsageStringsAreDiagnosticsOnly() throws {
+        let plistURL = sourceRoot()
+            .appendingPathComponent("Info.plist")
+        let data = try Data(contentsOf: plistURL)
+        let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        let always = plist?["NSBluetoothAlwaysUsageDescription"] as? String ?? ""
+        XCTAssertTrue(always.localizedCaseInsensitiveContains("Diagnosedaten")
+            || always.localizedCaseInsensitiveContains("auszulesen"))
+        XCTAssertFalse(always.localizedCaseInsensitiveContains("Wächter"))
+        XCTAssertFalse(always.localizedCaseInsensitiveContains("Radar"))
+        // Disabled Finden APIs may remain linked — keys must still exist.
+        XCTAssertNotNil(plist?["NSLocationWhenInUseUsageDescription"])
+        XCTAssertNotNil(plist?["NSCameraUsageDescription"])
+    }
+
+    // MARK: - Helpers
+
+    private func contents(_ relative: String) throws -> String {
+        try String(contentsOf: sourceRoot().appendingPathComponent(relative), encoding: .utf8)
+    }
+
+    private func sourceRoot() -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck")
+    }
+}

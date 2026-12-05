@@ -184,6 +184,10 @@ struct ContentView: View {
         }
         .onChange(of: ble.phase) { phase in
             syncUi50SessionFromBle(phase: phase)
+            // Home↔Prüfen-Tab folgt Landing vs. aktiver Suche, auch ohne screen-Wechsel.
+            if AppFeatureFlags.ui50AdaptiveNavigation, screen == .home, !ui50Nav.isVehicleChrome {
+                ui50Nav.selectGeneral(generalTab(for: .home))
+            }
         }
         .onChange(of: ble.liveTelemetry) { snap in
             guard AppFeatureFlags.ui50AdaptiveNavigation else { return }
@@ -308,7 +312,8 @@ struct ContentView: View {
                     result: result,
                     profile: profile,
                     onOpenResult: { openClassicResultFromVehicleMode() },
-                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() }
+                    onOpenInvestigate: { openClassicInvestigateFromVehicleMode() },
+                    onDisconnect: { performIntentionalDisconnect(navigateHome: true) }
                 )
                 .transition(.opacity)
             } else {
@@ -340,13 +345,12 @@ struct ContentView: View {
             // VehicleChromeHost owns its own tab bar.
             EmptyView()
         } else if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome, ui50Nav.suppressVehicleHost {
-            // Classic Untersuchung/Ergebnis pinned — keep vehicle tabs to return to Live without disconnect.
-            VehicleChromeTabBar(
+            // Classic shell (Akten/Mehr/Ergebnis/Prüfen): General-Tabs müssen zum Inhalt passen.
+            // Live bleibt über Home/Prüfen → Vehicle-Host erreichbar.
+            GeneralChromeTabBar(
                 selection: Binding(
-                    get: { ui50Nav.vehicleTab },
-                    set: { tab in
-                        ui50Nav.resumeVehicleHost(tab: tab)
-                    }
+                    get: { generalTab(for: screen) },
+                    set: { applyGeneralTab($0) }
                 )
             )
         } else if AppFeatureFlags.ui50AdaptiveNavigation {
@@ -2172,28 +2176,47 @@ struct ContentView: View {
 
     // MARK: - App chrome (kein Side-Drawer)
 
-    /// Zentraler Header: Wordmark links; auf Ergebnis optional Schließen rechts.
+    /// Zentraler Header: Wordmark links; Ergebnis schließen / Trennen rechts.
     private var appChromeHeader: some View {
         AppChromeHeaderBar {
-            if screen == .result {
-                Button {
-                    persistCurrentSession()
-                    goToOverview()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+            HStack(spacing: Theme.Space.sm) {
+                if ble.isConnectedToScooter, !ui50Nav.presentsVehicleHost {
+                    Button {
+                        performIntentionalDisconnect(navigateHome: true)
+                    } label: {
+                        Text("Trennen")
+                            .font(Theme.buttonSecondary)
+                            .foregroundStyle(Theme.danger)
+                            .padding(.horizontal, 8)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Verbindung trennen")
                 }
-                .accessibilityLabel("Prüfbericht schließen")
+                if screen == .result {
+                    Button {
+                        // P0 DATA-01: nur bei erfolgreichem Speichern verlassen.
+                        if persistCurrentSession(announce: true) {
+                            goToOverview()
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Prüfbericht schließen")
+                }
             }
         }
     }
 
     private func generalTab(for screen: AppScreen) -> GeneralTab {
         switch screen {
-        case .home: return .home
+        case .home:
+            // Idle-Landing = Home; aktive Auslese-/Such-UI gehört zu Prüfen (IA).
+            return showsStartLanding ? .home : .pruefen
         case .find: return .finden
         case .investigate, .result: return .pruefen
         case .overview: return .akten
@@ -2217,6 +2240,11 @@ struct ContentView: View {
             }
             navigateFromMenu(to: .find)
         case .pruefen:
+            // Prüfen-Hub; Auslesen startet von dort (oder Fortsetzen aktiver Suche).
+            if screen == .home, !showsStartLanding {
+                // Bereits in der Auslese-Oberfläche — Tab nur synchron halten.
+                return
+            }
             navigateFromMenu(to: .investigate)
         case .akten:
             navigateFromMenu(to: .overview)
@@ -2317,15 +2345,17 @@ struct ContentView: View {
 
     private func navigateFromMenu(to target: AppScreen) {
         let apply = {
+            // P0 DATA-01: Ergebnis nur verlassen, wenn Persistenz gelingt.
+            if screen == .result, target != .result {
+                guard persistCurrentSession(announce: true) else { return }
+            }
             switch target {
             case .investigate:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
                 screen = .investigate
             case .home:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     // Home while connected → resume Live host (session stays).
                     ui50Nav.resumeVehicleHost(tab: .live)
@@ -2336,7 +2366,6 @@ struct ContentView: View {
                     ble.startScan()
                 }
             case .overview:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
@@ -2348,7 +2377,6 @@ struct ContentView: View {
                 }
                 screen = .result
             case .mehr:
-                if screen == .result { persistCurrentSession() }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
                     ui50Nav.openClassicShellWhileConnected()
                 }
@@ -2358,7 +2386,6 @@ struct ContentView: View {
                     screen = .home
                     return
                 }
-                if screen == .result { persistCurrentSession() }
                 // Finder nutzt Scan-only — aktive Diagnoseverbindung trennen.
                 if ble.isConnectedToScooter {
                     ui50IntentionalDisconnect = true
@@ -2379,7 +2406,6 @@ struct ContentView: View {
                     screen = .home
                     return
                 }
-                if screen == .result { persistCurrentSession() }
                 if ble.isConnectedToScooter {
                     ui50IntentionalDisconnect = true
                     if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {

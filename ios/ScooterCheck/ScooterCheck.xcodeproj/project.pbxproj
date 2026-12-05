@@ -34,13 +34,14 @@
 		A100000000000000000000A8 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000A8 /* AppSettings.swift */; };
 		A100000000000000000000B4 /* AppFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B4 /* AppFeatureFlags.swift */; };
 		A100000000000000000000A9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000A9 /* SettingsView.swift */; };
-		A100000000000000000000C1 /* MehrHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C1 /* MehrHubView.swift */; };
+		A1000000000000000000F0A1 /* MehrHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A1 /* MehrHubView.swift */; };
 		A100000000000000000000B0 /* PedelecEvaluationCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B0 /* PedelecEvaluationCore.swift */; };
 		A100000000000000000000B1 /* PedelecEvaluationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B1 /* PedelecEvaluationView.swift */; };
 		A100000000000000000000B2 /* PedelecEvaluationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B2 /* PedelecEvaluationTests.swift */; };
 		A100000000000000000000B3 /* PedelecReadoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B3 /* PedelecReadoutView.swift */; };
-		A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B5 /* AppFeatureFlagsTests.swift */;
-		A100000000000000000000C2 /* NavCleanupAdminRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C2 /* NavCleanupAdminRestoreTests.swift */; }; };
+		A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B5 /* AppFeatureFlagsTests.swift */; };
+		A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */; };
+		A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */; };
 		A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */; };
 		A10000000000000000000038 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000039 /* PrivacyContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* PrivacyContentTests.swift */; };
@@ -168,7 +169,7 @@
 		A100000000000000000000AA /* BLECapabilityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AA /* BLECapabilityModels.swift */; };
 		A100000000000000000000AB /* BLECapabilityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AB /* BLECapabilityService.swift */; };
 		A100000000000000000000C1 /* BLECentralCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C1 /* BLECentralCoordinator.swift */; };
-		A100000000000000000000C2 /* Enc2SessionLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C2 /* Enc2SessionLifecycle.swift */; };
+		A1000000000000000000E2C2 /* Enc2SessionLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */; };
 		A100000000000000000000D1 /* BLECentralCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000D1 /* BLECentralCoordinatorTests.swift */; };
 		A100000000000000000000D2 /* Enc2SessionLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000D2 /* Enc2SessionLifecycleTests.swift */; };
 		A100000000000000000000AC /* BLECapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AC /* BLECapabilityTests.swift */; };
@@ -278,13 +279,14 @@
 		B100000000000000000000A8 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		B100000000000000000000B4 /* AppFeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureFlags.swift; sourceTree = "<group>"; };
 		B100000000000000000000A9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		B100000000000000000000C1 /* MehrHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MehrHubView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A1 /* MehrHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MehrHubView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B0 /* PedelecEvaluationCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecEvaluationCore.swift; sourceTree = "<group>"; };
 		B100000000000000000000B1 /* PedelecEvaluationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecEvaluationView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B2 /* PedelecEvaluationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedelecEvaluationTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B3 /* PedelecReadoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecReadoutView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B5 /* AppFeatureFlagsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureFlagsTests.swift; sourceTree = "<group>"; };
-		B100000000000000000000C2 /* NavCleanupAdminRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavCleanupAdminRestoreTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavCleanupAdminRestoreTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullAuditCoreStabilizeTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolRawDumpPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B10000000000000000000039 /* PrivacyContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyContentTests.swift; sourceTree = "<group>"; };
@@ -402,7 +404,7 @@
 		B100000000000000000000AA /* BLECapabilityModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECapabilityModels.swift; sourceTree = "<group>"; };
 		B100000000000000000000AB /* BLECapabilityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECapabilityService.swift; sourceTree = "<group>"; };
 		B100000000000000000000C1 /* BLECentralCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECentralCoordinator.swift; sourceTree = "<group>"; };
-		B100000000000000000000C2 /* Enc2SessionLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycle.swift; sourceTree = "<group>"; };
+		B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycle.swift; sourceTree = "<group>"; };
 		B100000000000000000000D1 /* BLECentralCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECentralCoordinatorTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000D2 /* Enc2SessionLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycleTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000AC /* BLECapabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECapabilityTests.swift; sourceTree = "<group>"; };
@@ -546,7 +548,7 @@
 				B100000000000000000000A8 /* AppSettings.swift */,
 				B100000000000000000000B4 /* AppFeatureFlags.swift */,
 				B100000000000000000000A9 /* SettingsView.swift */,
-				B100000000000000000000C1 /* MehrHubView.swift */,
+				B1000000000000000000F0A1 /* MehrHubView.swift */,
 				B100000000000000000000B0 /* PedelecEvaluationCore.swift */,
 				B100000000000000000000B1 /* PedelecEvaluationView.swift */,
 				B100000000000000000000B3 /* PedelecReadoutView.swift */,
@@ -758,7 +760,8 @@
 				B1000000000000000000002B /* FAQCatalogTests.swift */,
 				B100000000000000000000B2 /* PedelecEvaluationTests.swift */,
 				B100000000000000000000B5 /* AppFeatureFlagsTests.swift */,
-				B100000000000000000000C2 /* NavCleanupAdminRestoreTests.swift */,
+				B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */,
+				B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */,
 				B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */,
 				B100000000000000000000D4 /* BleWriteGateTests.swift */,
 				B100000000000000000000D5 /* WriteDisableRegressionTests.swift */,
@@ -844,7 +847,7 @@
 				B1000000000000000000000A /* DiagnosticMap.swift */,
 				B1000000000000000000008B /* LiveTelemetry.swift */,
 				B1000000000000000000C58B /* ShuDeepReadout.swift */,
-				B100000000000000000000C2 /* Enc2SessionLifecycle.swift */,
+				B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */,
 				B1000000000000000000000B /* BleClient.swift */,
 				B100000000000000000000C4 /* BleWriteGate.swift */,
 			);
@@ -993,7 +996,7 @@
 				A100000000000000000000A8 /* AppSettings.swift in Sources */,
 				A100000000000000000000B4 /* AppFeatureFlags.swift in Sources */,
 				A100000000000000000000A9 /* SettingsView.swift in Sources */,
-				A100000000000000000000C1 /* MehrHubView.swift in Sources */,
+				A1000000000000000000F0A1 /* MehrHubView.swift in Sources */,
 				A100000000000000000000B0 /* PedelecEvaluationCore.swift in Sources */,
 				A100000000000000000000B1 /* PedelecEvaluationView.swift in Sources */,
 				A100000000000000000000B3 /* PedelecReadoutView.swift in Sources */,
@@ -1109,7 +1112,7 @@
 				A1000000000000000000000A /* DiagnosticMap.swift in Sources */,
 				A1000000000000000000008B /* LiveTelemetry.swift in Sources */,
 				A1000000000000000000C58B /* ShuDeepReadout.swift in Sources */,
-				A100000000000000000000C2 /* Enc2SessionLifecycle.swift in Sources */,
+				A1000000000000000000E2C2 /* Enc2SessionLifecycle.swift in Sources */,
 				A1000000000000000000000B /* BleClient.swift in Sources */,
 				A100000000000000000000C4 /* BleWriteGate.swift in Sources */,
 				A1000000000000000000000F /* XiaomiProtocol.swift in Sources */,
@@ -1149,7 +1152,8 @@
 				A1000000000000000000002B /* FAQCatalogTests.swift in Sources */,
 				A100000000000000000000B2 /* PedelecEvaluationTests.swift in Sources */,
 				A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */,
-				A100000000000000000000C2 /* NavCleanupAdminRestoreTests.swift in Sources */,
+				A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */,
+				A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */,
 				A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */,
 				A100000000000000000000D4 /* BleWriteGateTests.swift in Sources */,
 				A100000000000000000000D5 /* WriteDisableRegressionTests.swift in Sources */,

@@ -13,8 +13,11 @@ struct VehicleChromeHost: View {
     let profile: ScooterProfile
     var onOpenResult: () -> Void = {}
     var onOpenInvestigate: () -> Void = {}
+    /// User-initiated BLE disconnect (Trennen) — restores general chrome.
+    var onDisconnect: (() -> Void)? = nil
 
     @State private var detailsSegment: DetailsSegment = .battery
+    @State private var confirmDisconnect = false
 
     private enum DetailsSegment: String, CaseIterable, Identifiable {
         case battery
@@ -30,6 +33,25 @@ struct VehicleChromeHost: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let onDisconnect {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button {
+                        confirmDisconnect = true
+                    } label: {
+                        Text("Trennen")
+                            .font(Theme.buttonSecondary)
+                            .foregroundStyle(Theme.danger)
+                            .padding(.horizontal, Theme.Space.md)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Verbindung trennen")
+                }
+                .padding(.horizontal, Theme.Space.page)
+                .padding(.top, Theme.Space.xs)
+            }
+
             if navigation.interruptState != .none {
                 ConnectionInterruptedBanner {
                     navigation.offerReconnect()
@@ -78,6 +100,18 @@ struct VehicleChromeHost: View {
             )
         }
         .background(Theme.bg.ignoresSafeArea())
+        .confirmationDialog(
+            "Verbindung trennen?",
+            isPresented: $confirmDisconnect,
+            titleVisibility: .visible
+        ) {
+            Button("Trennen", role: .destructive) {
+                onDisconnect?()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Bluetooth-Verbindung zum Fahrzeug wird beendet. Offene Messwerte bleiben in Akten, sofern gespeichert.")
+        }
         .onAppear {
             expertStore.rebuild(from: reading, profile: profile)
         }
