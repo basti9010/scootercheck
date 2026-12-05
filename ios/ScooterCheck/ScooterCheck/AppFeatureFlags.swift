@@ -2,6 +2,7 @@ import Foundation
 
 /// Kompilierzeit-Schalter für Produktmodule.
 /// Deaktivierte Module bleiben im Quellcode, sind aber nicht in der produktiven UI erreichbar.
+/// ScooterCheck 5.1 internal TestFlight RC — Core Stabilization (#171).
 enum AppFeatureFlags {
     // MARK: - Bestehende Schalter
 
