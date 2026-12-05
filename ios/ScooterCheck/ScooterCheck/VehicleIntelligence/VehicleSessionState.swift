@@ -10,6 +10,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
     case home
     case finden
     case pruefen
+    case fahrzeuge
     case akten
     case mehr
 
@@ -20,6 +21,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .home: return "Home"
         case .finden: return "Finden"
         case .pruefen: return "Prüfen"
+        case .fahrzeuge: return "Fahrzeuge"
         case .akten: return "Akten"
         case .mehr: return "Mehr"
         }
@@ -30,6 +32,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .home: return "house"
         case .finden: return "dot.radiowaves.left.and.right"
         case .pruefen: return "checkmark.shield"
+        case .fahrzeuge: return "bicycle"
         case .akten: return "folder"
         case .mehr: return "ellipsis.circle"
         }

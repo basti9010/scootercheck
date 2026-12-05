@@ -85,6 +85,7 @@ struct ContentView: View {
         case home
         case result
         case overview
+        case fahrzeuge
         case find
         case pedelec
         case investigate
@@ -419,6 +420,9 @@ struct ContentView: View {
                 onOpen: { openHistoryEntry($0) }
             )
             .transition(.opacity)
+        } else if screen == .fahrzeuge {
+            FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
+                .transition(.opacity)
         } else if screen == .result {
             resultNavigationStack
                 .transition(.opacity)
@@ -455,7 +459,7 @@ struct ContentView: View {
                     errorBanner(err)
                 }
                 switch screen {
-                case .overview, .find, .pedelec, .investigate, .result, .mehr:
+                case .overview, .fahrzeuge, .find, .pedelec, .investigate, .result, .mehr:
                     EmptyView()
                 case .home:
                     if isBusyPhase {
@@ -701,7 +705,7 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
                 Button("Alle anzeigen") {
-                    navigateFromMenu(to: .overview)
+                    navigateFromMenu(to: .fahrzeuge)
                 }
                 .font(Theme.buttonSecondary)
                 .foregroundStyle(Theme.accent)
@@ -713,8 +717,9 @@ struct ContentView: View {
                         openHistoryEntry(entry)
                     } label: {
                         HStack(alignment: .center, spacing: Theme.Space.md) {
-                            ScooterModelThumbnail(
-                                assetName: ScooterThumbnailAsset.name(for: entry.profile),
+                            VehicleHeroThumbnail(
+                                vehicle: DocumentedVehicle.fromSingleEntry(entry),
+                                entries: [entry],
                                 preset: .akten
                             )
                             VStack(alignment: .leading, spacing: 3) {
@@ -1379,7 +1384,8 @@ struct ContentView: View {
     private var bottomBar: some View {
         Group {
             // find/pedelec/investigate: kein Bottom-Chrome — sonst leerer Material-Streifen (grauer Fleck)
-            if showsStartLanding || screen == .find || screen == .pedelec || screen == .investigate {
+            if showsStartLanding || screen == .find || screen == .pedelec || screen == .investigate
+                || screen == .fahrzeuge {
                 EmptyView()
             } else if screen == .result, result != nil {
                 resultActionPanel
@@ -1529,7 +1535,7 @@ struct ContentView: View {
 
     private var primaryEnabled: Bool {
         switch screen {
-        case .overview, .find, .pedelec, .investigate, .mehr: return true
+        case .overview, .fahrzeuge, .find, .pedelec, .investigate, .mehr: return true
         case .result: return result != nil
         case .home:
             if isBusyPhase || busy { return ble.phase == .scanning }
@@ -1550,7 +1556,7 @@ struct ContentView: View {
             startNewCheck()
         case .result:
             persistCurrentSession()
-        case .find, .pedelec, .investigate, .mehr:
+        case .fahrzeuge, .find, .pedelec, .investigate, .mehr:
             break
         case .home:
             if ble.phase == .scanning {
@@ -2225,6 +2231,7 @@ struct ContentView: View {
             return .pruefen
         case .find: return AppFeatureFlags.findenTabVisible ? .finden : .pruefen
         case .overview: return .akten
+        case .fahrzeuge: return .fahrzeuge
         case .mehr, .pedelec: return .mehr
         }
     }
@@ -2251,6 +2258,8 @@ struct ContentView: View {
                 return
             }
             navigateFromMenu(to: .home)
+        case .fahrzeuge:
+            navigateFromMenu(to: .fahrzeuge)
         case .akten:
             navigateFromMenu(to: .overview)
         case .mehr:
@@ -2376,6 +2385,11 @@ struct ContentView: View {
                     ui50Nav.openClassicShellWhileConnected()
                 }
                 goToOverview()
+            case .fahrzeuge:
+                if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
+                    ui50Nav.openClassicShellWhileConnected()
+                }
+                screen = .fahrzeuge
             case .result:
                 guard result != nil else { return }
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {

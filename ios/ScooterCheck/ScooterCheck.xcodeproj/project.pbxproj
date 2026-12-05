@@ -54,6 +54,11 @@
 		A1000000000000000000F0E8 /* AktenDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E8 /* AktenDetailView.swift */; };
 		A1000000000000000000F0E9 /* AktenArchiveStore+History.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */; };
 		A1000000000000000000F0EA /* AktenArchiveViewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */; };
+		A1000000000000000000F0EB /* VehicleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EB /* VehicleCatalog.swift */; };
+		A1000000000000000000F0EC /* VehicleDisplayImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EC /* VehicleDisplayImage.swift */; };
+		A1000000000000000000F0ED /* FahrzeugeOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */; };
+		A1000000000000000000F0EE /* VehicleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EE /* VehicleDetailView.swift */; };
+		A1000000000000000000F0EF /* VehicleCatalogSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */; };
 		A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */; };
 		A10000000000000000000038 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000039 /* PrivacyContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* PrivacyContentTests.swift */; };
@@ -311,6 +316,11 @@
 		B1000000000000000000F0E8 /* AktenDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenDetailView.swift; sourceTree = "<group>"; };
 		B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AktenArchiveStore+History.swift"; sourceTree = "<group>"; };
 		B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenArchiveViewerTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EB /* VehicleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCatalog.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EC /* VehicleDisplayImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleDisplayImage.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FahrzeugeOverviewView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EE /* VehicleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleDetailView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCatalogSearchTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolRawDumpPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B10000000000000000000039 /* PrivacyContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyContentTests.swift; sourceTree = "<group>"; };
@@ -763,6 +773,10 @@
 				B1000000000000000000F0E7 /* AktenRawDataViewer.swift */,
 				B1000000000000000000F0E8 /* AktenDetailView.swift */,
 				B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */,
+				B1000000000000000000F0EB /* VehicleCatalog.swift */,
+				B1000000000000000000F0EC /* VehicleDisplayImage.swift */,
+				B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */,
+				B1000000000000000000F0EE /* VehicleDetailView.swift */,
 			);
 			path = History;
 			sourceTree = "<group>";
@@ -798,6 +812,7 @@
 				B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */,
 				B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */,
 				B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */,
+				B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */,
 				B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */,
 				B100000000000000000000D4 /* BleWriteGateTests.swift */,
 				B100000000000000000000D5 /* WriteDisableRegressionTests.swift */,
@@ -1149,6 +1164,10 @@
 				A1000000000000000000F0E7 /* AktenRawDataViewer.swift in Sources */,
 				A1000000000000000000F0E8 /* AktenDetailView.swift in Sources */,
 				A1000000000000000000F0E9 /* AktenArchiveStore+History.swift in Sources */,
+				A1000000000000000000F0EB /* VehicleCatalog.swift in Sources */,
+				A1000000000000000000F0EC /* VehicleDisplayImage.swift in Sources */,
+				A1000000000000000000F0ED /* FahrzeugeOverviewView.swift in Sources */,
+				A1000000000000000000F0EE /* VehicleDetailView.swift in Sources */,
 				A10000000000000000000008 /* Crypto.swift in Sources */,
 				A10000000000000000000009 /* Protocol.swift in Sources */,
 				A1000000000000000000000A /* DiagnosticMap.swift in Sources */,
@@ -1202,6 +1221,7 @@
 				A1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift in Sources */,
 				A1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift in Sources */,
 				A1000000000000000000F0EA /* AktenArchiveViewerTests.swift in Sources */,
+				A1000000000000000000F0EF /* VehicleCatalogSearchTests.swift in Sources */,
 				A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */,
 				A100000000000000000000D4 /* BleWriteGateTests.swift in Sources */,
 				A100000000000000000000D5 /* WriteDisableRegressionTests.swift in Sources */,

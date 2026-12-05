@@ -12,10 +12,10 @@ final class NavCleanupAdminRestoreTests: XCTestCase {
         XCTAssertTrue(src.contains("Text(\"Check\").foregroundStyle(Theme.accent)"))
     }
 
-    func testVisibleTabsArePruefenAktenMehr() {
+    func testVisibleTabsArePruefenFahrzeugeAktenMehr() {
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["pruefen", "akten", "mehr"]
+            ["pruefen", "fahrzeuge", "akten", "mehr"]
         )
     }
 
