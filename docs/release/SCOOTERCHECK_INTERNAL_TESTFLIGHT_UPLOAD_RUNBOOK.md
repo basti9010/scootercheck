@@ -1,6 +1,6 @@
 # Internal TestFlight upload runbook (verified IPA)
 
-**Status:** ready for Owner Freigabe — **no upload until explicit Owner start**  
+**Status:** Cursor-orchestrated after Freigabe. Owner does not Enable / dispatch / enter inputs / fetch logs.  
 **Codemagic:** not used  
 **External beta:** forbidden (`distribute_external: false`)
 
@@ -28,34 +28,28 @@ This IPA already passed full `sc_verify_signed_ipa` in Preflight #3. The TestFli
 
 - **Use embedded** `9.261205.1434` from the verified IPA (do not rebuild).
 - Workflow probes ASC `latest_testflight_build_number` for marketing `1.0.0` and fails only on exact string collision.
-- If ASC rejects the dotted build as duplicate/invalid, stop and request a new Signed Preflight with a fresh unused CFBundleVersion (new SHA) — do not weaken checks.
+- If ASC rejects the dotted build as duplicate/invalid, stop — new Signed Preflight with a fresh unused CFBundleVersion (new SHA). Do not weaken checks. No uncontrolled retries.
 
-## Preconditions (Owner)
+## Cursor path after Freigabe (preferred)
 
-1. Workflow **TestFlight** was previously `disabled_manually` to stop legacy push uploads.  
-   **Re-enable** it for manual `workflow_dispatch` only (push triggers are already removed in YAML).  
-   Actions → TestFlight → Enable workflow.
-2. Environment **`testflight-release`** exists with required reviewers (already created).
-3. Explicit Freigabe to run upload (this document is not Freigabe).
+1. Enable workflow **TestFlight** if `disabled_manually` (YAML remains `workflow_dispatch` only).
+2. Dispatch on `main` with exact inputs below (`confirm_upload=UPLOAD`).
+3. Approve Environment **`testflight-release`** through the pending-deployment API when the active token is an allowed Required Reviewer (`current_user_can_approve`). Do **not** remove Required Reviewers.
+4. Monitor the run; verify `sha256_match=PASS`, `distribute_external=false`, upload success.
+5. Report when internal build `9.261205.1434` is installable. No external groups / public links / App Store release.
 
-## Exact manual steps
+Ask Owner only if Freigabe is missing/ambiguous, approval API is denied, or a required secret/permission is missing.
 
-1. Open Actions → **TestFlight** → **Run workflow** (branch: `main`).
-2. Inputs:
+## Dispatch inputs
 
 ```text
 release_sha=b79439bc26a8152ad0708db3af4a6cbe96f3e488
 preflight_run_id=47531240826
 expected_ipa_sha256=73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35
 preflight_artifact_name=ScooterCheck-signed-preflight-b79439b
-changelog=ScooterCheck internal TestFlight RC b79439b (Preflight #3)
+changelog=ScooterCheck 5.0 – Internal TestFlight Release
 confirm_upload=UPLOAD
 ```
-
-3. Approve **`testflight-release`** environment review when prompted.
-4. Wait for job **Verify pinned IPA & upload internal TestFlight**.
-5. Confirm logs: `sha256_match=PASS`, `distribute_external=false`, upload success.
-6. App Store Connect → TestFlight → internal build `9.261205.1434` → install on iPhone (Internal Testing / App Store Connect users). **Do not** enable external groups in this release.
 
 ## Absolute bans
 
@@ -65,6 +59,7 @@ confirm_upload=UPLOAD
 - No Hetzner deploy
 - No product code changes in this path
 - No cert/secret rotation without separate incident
+- No blind re-upload
 
 ## Pins (unchanged)
 
