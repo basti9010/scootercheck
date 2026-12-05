@@ -23,8 +23,7 @@ struct FAQView: View {
         Group {
             if embeddedInNavigation {
                 faqChrome
-                    .navigationTitle("FAQ & Wissensbasis")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .scootCompactNavigationBar("FAQ & Wissensbasis")
             } else {
                 NavigationStack {
                     faqChrome

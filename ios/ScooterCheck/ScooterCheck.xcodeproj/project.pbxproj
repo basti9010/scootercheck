@@ -47,6 +47,7 @@
 		A1000000000000000000F0E1 /* GlobalUICompactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */; };
 		A1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */; };
 		A1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */; };
+		A1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */; };
 		A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */; };
 		A10000000000000000000038 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000039 /* PrivacyContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* PrivacyContentTests.swift */; };
@@ -297,6 +298,7 @@
 		B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalUICompactionTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterThumbnailQualityTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDiagnosticsUnificationTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactNavigationHeaderTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolRawDumpPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B10000000000000000000039 /* PrivacyContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyContentTests.swift; sourceTree = "<group>"; };
@@ -777,6 +779,7 @@
 				B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */,
 				B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */,
 				B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */,
+				B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */,
 				B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */,
 				B100000000000000000000D4 /* BleWriteGateTests.swift */,
 				B100000000000000000000D5 /* WriteDisableRegressionTests.swift */,
@@ -1174,6 +1177,7 @@
 				A1000000000000000000F0E1 /* GlobalUICompactionTests.swift in Sources */,
 				A1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift in Sources */,
 				A1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift in Sources */,
+				A1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift in Sources */,
 				A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */,
 				A100000000000000000000D4 /* BleWriteGateTests.swift in Sources */,
 				A100000000000000000000D5 /* WriteDisableRegressionTests.swift in Sources */,

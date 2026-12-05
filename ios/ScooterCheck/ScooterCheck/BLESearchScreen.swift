@@ -682,15 +682,13 @@ struct BLESearchScreen: View {
                 .padding(Theme.Space.xl)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Optionen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Optionen")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") {
+                    ScootToolbarCloseButton(title: "Fertig") {
                         engine.saveARSettings()
                         showOptions = false
                     }
-                    .foregroundStyle(Theme.accent)
                 }
             }
             .preferredColorScheme(.dark)

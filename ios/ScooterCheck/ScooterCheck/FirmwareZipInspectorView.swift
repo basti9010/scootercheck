@@ -44,12 +44,10 @@ struct FirmwareZipInspectorView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Firmware-ZIP")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Firmware-ZIP")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton { dismiss() }
                 }
             }
             .preferredColorScheme(.dark)

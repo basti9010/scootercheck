@@ -85,11 +85,13 @@ struct FirmwareForensicsAnalysisView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(combinesWithReadout ? "Mit Auslese" : "Datei allein")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar(combinesWithReadout ? "Mit Auslese" : "Datei allein")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    ScootToolbarCloseButton(title: onBackToHub == nil ? "Schließen" : "Zurück") {
+                    ScootToolbarCloseButton(
+                        title: onBackToHub == nil ? "Schließen" : "Zurück",
+                        systemName: onBackToHub == nil ? "xmark" : "chevron.left"
+                    ) {
                         pollTask?.cancel()
                         if let onBackToHub {
                             onBackToHub()

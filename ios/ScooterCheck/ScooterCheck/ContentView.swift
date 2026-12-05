@@ -1031,17 +1031,15 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("Zuordnung")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Zuordnung")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    ScootNavIconButton(
+                        systemName: "chevron.left",
+                        accessibilityLabel: "Zurück zur Prüfungsübersicht"
+                    ) {
                         abortSubjectPromptToOverview()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.body.weight(.semibold))
                     }
-                    .accessibilityLabel("Zurück zur Prüfungsübersicht")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Weiter zum Protokoll") { finishSubjectPrompt() }
@@ -1486,16 +1484,12 @@ struct ContentView: View {
                         .disabled(busy)
                     } label: {
                         Image(systemName: "ellipsis.circle")
-                            .font(.system(size: Theme.Icon.function, weight: .medium))
+                            .font(.system(size: Theme.Icon.nav, weight: .medium))
                             .foregroundStyle(Theme.accent)
-                            .frame(width: Theme.Control.buttonMinHeight, height: Theme.Control.buttonMinHeight)
-                            .background(Theme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
-                            )
+                            .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Weitere Aktionen")
                     .disabled(busy && isComparisonFlowActive)
                 }
@@ -1763,8 +1757,7 @@ struct ContentView: View {
                     Text("Identifizieren verbindet kurz und löst Piep/Blinken aus (falls das Modell das unterstützt). Die Verbindung bleibt für „Auslesen starten“.")
                 }
             }
-            .navigationTitle("Profil bestätigen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Profil bestätigen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen") {
@@ -2197,19 +2190,15 @@ struct ContentView: View {
                     .accessibilityLabel("Verbindung trennen")
                 }
                 if screen == .result {
-                    Button {
+                    ScootNavIconButton(
+                        systemName: "xmark",
+                        accessibilityLabel: "Prüfbericht schließen"
+                    ) {
                         // P0 DATA-01: nur bei erfolgreichem Speichern verlassen.
                         if persistCurrentSession(announce: true) {
                             goToOverview()
                         }
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: Theme.Icon.headerAction, weight: .medium))
-                            .foregroundStyle(Theme.accent)
-                            .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
-                            .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Prüfbericht schließen")
                 }
             }
         }

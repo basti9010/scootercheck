@@ -287,8 +287,7 @@ struct InvestigationDetailView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Untersuchung")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Untersuchung")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     ScootToolbarCloseButton(action: onClose)
