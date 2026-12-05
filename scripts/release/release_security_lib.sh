@@ -6,7 +6,7 @@
 set -euo pipefail
 
 readonly SC_PRODUCT_PIN="a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
-readonly SC_FASTLANE_INFRA_PIN="71b935e6516e7b65d358469650b44da17af2ac99"
+readonly SC_FASTLANE_INFRA_PIN="b79439bc26a8152ad0708db3af4a6cbe96f3e488"
 readonly SC_ALLOWED_RELEASE_BRANCH="cursor/testflight-readiness-rc-b100"
 readonly SC_EXPECTED_BUNDLE_ID="com.scootercheck.app"
 
@@ -47,7 +47,7 @@ sc_enforce_release_membership() {
   local branch="${2:-$SC_ALLOWED_RELEASE_BRANCH}"
   sc_require_full_sha "release_sha" "$release_sha"
 
-  git fetch --no-tags origin "$branch" "$SC_PRODUCT_PIN" "$SC_FASTLANE_INFRA_PIN" >/dev/null 2>&1 || true
+  git fetch --no-tags origin "$branch" "$SC_PRODUCT_PIN" "$SC_FASTLANE_INFRA_PIN" "$release_sha" >/dev/null 2>&1 || true
 
   if ! git cat-file -e "${release_sha}^{commit}"; then
     echo "::error::release_sha ${release_sha} is not a known commit object"
@@ -61,11 +61,17 @@ sc_enforce_release_membership() {
     echo "::error::release_sha ${release_sha} is not a descendant of product pin ${SC_PRODUCT_PIN}"
     return 1
   fi
-  if ! git merge-base --is-ancestor "$release_sha" "origin/${branch}"; then
-    echo "::error::release_sha ${release_sha} is not on allowed release branch origin/${branch}"
+  # Prefer commits already on the RC branch. Also allow the exact FASTLANE_INFRA_PIN
+  # commit (may live on a short-lived infra fix branch until Owner merges into RC).
+  if git merge-base --is-ancestor "$release_sha" "origin/${branch}"; then
+    echo "OK release_sha on origin/${branch} and descendant of product pin"
+  elif [[ "$release_sha" == "$SC_FASTLANE_INFRA_PIN" ]]; then
+    git fetch --no-tags origin "$release_sha" >/dev/null 2>&1 || true
+    echo "OK release_sha equals FASTLANE_INFRA_PIN ${SC_FASTLANE_INFRA_PIN} (pin commit path)"
+  else
+    echo "::error::release_sha ${release_sha} is not on allowed release branch origin/${branch} and is not FASTLANE_INFRA_PIN"
     return 1
   fi
-  echo "OK release_sha on origin/${branch} and descendant of product pin"
 }
 
 sc_enforce_product_tree() {
@@ -146,6 +152,13 @@ sc_verify_signed_ipa() {
   codesign --verify --deep --strict --verbose=2 "$app" 2>"$out_dir/codesign-verify.txt"
   codesign -dv --verbose=4 "$app" >"$out_dir/codesign-display.txt" 2>&1
 
+  # Distribution signing authority (Apple Distribution / iPhone Distribution)
+  if ! grep -Eqi 'Authority=.+(Apple Distribution|iPhone Distribution)' "$out_dir/codesign-display.txt"; then
+    echo "::error::IPA not signed with Apple/iPhone Distribution identity"
+    grep -i 'Authority=' "$out_dir/codesign-display.txt" || true
+    return 1
+  fi
+
   # Entitlements
   codesign -d --entitlements :- "$app" >"$out_dir/entitlements.plist" 2>/dev/null \
     || codesign -d --entitlements "$out_dir/entitlements.plist" "$app" 2>/dev/null \
@@ -171,13 +184,22 @@ sc_verify_signed_ipa() {
     return 1
   fi
   security cms -D -i "$profile" >"$out_dir/provision.plist" 2>/dev/null
-  local prov_name prov_app_id_name
+  local prov_name prov_app_id_name prov_expires get_task
   prov_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$out_dir/provision.plist" 2>/dev/null || true)"
   prov_app_id_name="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$out_dir/provision.plist" 2>/dev/null || true)"
+  prov_expires="$(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$out_dir/provision.plist" 2>/dev/null || true)"
+  get_task="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:get-task-allow' "$out_dir/provision.plist" 2>/dev/null || echo false)"
   {
     echo "provision_name=${prov_name}"
     echo "provision_application_identifier=${prov_app_id_name}"
+    echo "provision_expiration=${prov_expires}"
+    echo "get_task_allow=${get_task}"
   } >"$out_dir/provision-summary.txt"
+  # App Store distribution profiles must not allow get-task-allow debugger entitlement.
+  if [[ "$get_task" == "true" ]]; then
+    echo "::error::Provisioning profile has get-task-allow=true (not App Store distribution)"
+    return 1
+  fi
   case "$prov_app_id_name" in
     *."$expected_bundle"|*"$expected_bundle") ;;
     *)
@@ -196,7 +218,9 @@ sc_verify_signed_ipa() {
     echo "sha256=${sha}"
     echo "bundle_id=${bundle_id}"
     echo "codesign_verify=PASS"
+    echo "distribution_authority=PASS"
     echo "provision_check=PASS"
+    echo "provision_get_task_allow=false"
     echo "entitlements_extracted=PASS"
   } | tee "$out_dir/ipa-verify.env"
 

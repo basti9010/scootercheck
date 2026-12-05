@@ -131,7 +131,7 @@ Forbidden alternatives: routing TestFlight through `production`, removing `envir
 2. Create Environment **`testflight-release`** with Required reviewer `basti9010` (`production` untouched)
 3. Decide default branch: restore **`main`** (A) or separate default-branch infra landing (B)
 4. Explicit Freigabe to merge **#155 only** (not #154)
-5. After merge + default-branch correctness: run Signed Preflight with full SHA `71b935e6516e7b65d358469650b44da17af2ac99`
+5. After merge + default-branch correctness: run Signed Preflight with full SHA `b79439bc26a8152ad0708db3af4a6cbe96f3e488`
 6. Separate Freigabe before any TestFlight upload
 
 ## Absolute bans observed this run
