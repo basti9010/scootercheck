@@ -69,8 +69,9 @@ struct DocumentedVehicle: Identifiable, Equatable, Hashable, Sendable {
 
 // MARK: - Build / identity
 
-@MainActor
 enum VehicleCatalog {
+    /// Katalogaufbau berührt `ProtocolHistoryStore` → MainActor.
+    @MainActor
     static func build(
         from entries: [ProtocolHistoryStore.Entry],
         loadSession: ((UUID) -> CheckSession?)? = nil
@@ -178,13 +179,14 @@ enum VehicleCatalog {
         let family = profile.family
 
         var plate: String?
-        var vin: String?
+        var vinValue: String?
         for entry in sorted.reversed() {
             if let session = loadSession(entry.id) {
                 let subject = session.subject.sanitized()
                 if plate == nil, let p = subject.licensePlate { plate = p }
-                if vin == nil, let v = vin(from: session.reading) ?? vin(from: session.result?.reading) {
-                    vin = v
+                if vinValue == nil,
+                   let v = Self.vin(from: session.reading) ?? Self.vin(from: session.result?.reading) {
+                    vinValue = v
                 }
             }
         }
@@ -201,7 +203,7 @@ enum VehicleCatalog {
             subjectSummary: latest.subjectSummary,
             licensePlate: plate,
             serial: latest.serialDisplay,
-            vin: vin,
+            vin: vinValue,
             lastVerdict: latest.verdict,
             investigationCount: sorted.count,
             lastInvestigatedAt: latest.createdAt,
@@ -301,7 +303,7 @@ enum VehicleSearch {
     ) -> Bool {
         let terms = normalize(query)
         guard !terms.isEmpty else { return true }
-        let haystack = normalize(haystackText(for: vehicle, entries: entries, loadSession: loadSession))
+        let haystack = haystackText(for: vehicle, entries: entries, loadSession: loadSession)
         let compactHaystack = haystack
             .replacingOccurrences(of: "-", with: "")
             .replacingOccurrences(of: " ", with: "")
