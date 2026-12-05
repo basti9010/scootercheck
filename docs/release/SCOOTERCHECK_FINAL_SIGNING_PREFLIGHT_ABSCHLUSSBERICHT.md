@@ -66,9 +66,12 @@ Volle TF-Matrix bleibt Referenz: `SCOOTERCHECK_TESTFLIGHT_QUALITY_GATES.json`.
 
 | Peer | Verdict |
 |------|---------|
-| BLE / WriteGate | **UNCHANGED** (blob SHA documented) |
+| BLE / WriteGate | **UNCHANGED** (`39d71401…772e6`) |
+| Firmware / Backend client | **UNCHANGED** vs pin |
+| Forensic / evidence / export | **UNCHANGED** vs pin |
 | UI / Assets | **UNCHANGED** vs pin |
-| iOS signed-preflight workflow | `codemagic.yaml#ios-signed-preflight` definiert (**kein** publishing) — Ausführung / IPA **nicht** als verified nachgewiesen |
+| QA upload-lock | **PASS** — no TF/ASC/fastlane beta started; Codemagic `testflight` still armed if started |
+| iOS signed-preflight workflow | `ios-signed-preflight` defined (**no** publishing) — IPA execution **NOT_RUN** / **NOT_VERIFIED** |
 
 ---
 
