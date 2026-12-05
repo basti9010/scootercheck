@@ -17,8 +17,6 @@ struct ProtocolHistoryOverviewView: View {
 
     @State private var shareItems: [Any] = []
     @State private var showShare = false
-    @State private var pendingDeleteIds: Set<UUID> = []
-    @State private var showDeleteConfirm = false
     @State private var toast: String?
 
     private var visibleEntries: [ProtocolHistoryStore.Entry] {
@@ -52,24 +50,6 @@ struct ProtocolHistoryOverviewView: View {
                         ? "ScooterCheck Prüfberichte"
                         : "ScooterCheck Prüfbericht"
                 )
-            }
-            .confirmationDialog(
-                pendingDeleteIds.count <= 1 ? "Prüfung löschen?" : "Prüfungen löschen?",
-                isPresented: $showDeleteConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Löschen", role: .destructive) {
-                    confirmDelete()
-                }
-                Button("Abbrechen", role: .cancel) {
-                    pendingDeleteIds = []
-                }
-            } message: {
-                if pendingDeleteIds.count <= 1 {
-                    Text("Diese Prüfung wird dauerhaft gelöscht.")
-                } else {
-                    Text("Die \(pendingDeleteIds.count) ausgewählten Prüfungen werden dauerhaft gelöscht.")
-                }
             }
             .overlay(alignment: .bottom) {
                 if let toast {
@@ -227,7 +207,7 @@ struct ProtocolHistoryOverviewView: View {
         // Trailing swipeActions: first declared sits at the trailing edge (rechts).
         // Gewünschte Sicht links→rechts: Öffnen · Teilen · Archiv/Restore · Löschen
         Button(role: .destructive) {
-            requestDelete(ids: Set([entry.id]))
+            delete(ids: Set([entry.id]))
         } label: {
             Label("Löschen", systemImage: "trash")
         }
@@ -397,7 +377,7 @@ struct ProtocolHistoryOverviewView: View {
                 tint: Theme.danger,
                 enabled: !selectedIds.isEmpty
             ) {
-                requestDelete(ids: selectedIds)
+                delete(ids: selectedIds)
             }
         }
     }
@@ -480,21 +460,16 @@ struct ProtocolHistoryOverviewView: View {
         )
     }
 
-    private func requestDelete(ids: Set<UUID>) {
+    /// Sofort löschen — Swipe/Aktionsleiste sind die Bestätigung; kein zweites Dialog.
+    private func delete(ids: Set<UUID>) {
         guard !ids.isEmpty else { return }
-        pendingDeleteIds = ids
-        showDeleteConfirm = true
-    }
-
-    private func confirmDelete() {
-        let ids = pendingDeleteIds
-        pendingDeleteIds = []
-        guard !ids.isEmpty else { return }
+        let count = ids.count
         withAnimation(.easeInOut(duration: 0.22)) {
             history.delete(ids: ids)
             selectedIds.subtract(ids)
             if selectedIds.isEmpty { selecting = false }
         }
+        presentToast(count == 1 ? "Prüfung gelöscht" : "\(count) Prüfungen gelöscht")
     }
 
     private func presentToast(_ message: String) {
