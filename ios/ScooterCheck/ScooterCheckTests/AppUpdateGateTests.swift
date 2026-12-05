@@ -49,6 +49,23 @@ final class AppUpdateGateTests: XCTestCase {
             .appendingPathComponent("ScooterCheck/Auth/AppUpdateChecker.swift")
         let src = try String(contentsOf: url, encoding: .utf8)
         XCTAssertTrue(src.contains("/client/update"))
-        XCTAssertTrue(src.contains("update_required") == false || src.contains("AppUpdateCheckResponse"))
+        XCTAssertTrue(src.contains("AppUpdateCheckResponse"))
+    }
+
+    func testSoftFailuresAllowAppStart() {
+        XCTAssertTrue(AppUpdateCheckError.httpStatus(404).allowsAppStart)
+        XCTAssertTrue(AppUpdateCheckError.network("offline").allowsAppStart)
+        XCTAssertTrue(AppUpdateCheckError.decode.allowsAppStart)
+    }
+
+    func testGateFailsOpenOnCheckError() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck/Auth/AppUpdateGateView.swift")
+        let src = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(src.contains("Soft-Fail"))
+        XCTAssertFalse(src.contains("checkFailed"))
+        XCTAssertFalse(src.contains("Ohne erfolgreiche Prüfung darf ScooterCheck nicht starten"))
     }
 }

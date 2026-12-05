@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Blockiert den App-Start bis die Update-Prüfung erfolgreich und kein Pflicht-Update offen ist.
+/// Prüft auf Pflicht-Updates. Sperrt nur bei positivem Server-Bescheid (`update_required`).
+/// Offline, 404 (Endpoint noch nicht deployed) und sonstige Prüffehlschläge → App startet trotzdem
+/// (TestFlight / lokale Diagnostik ohne Internet).
 struct AppUpdateGateView<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -20,17 +22,15 @@ struct AppUpdateGateView<Content: View>: View {
                 content()
             case .updateRequired(let response):
                 blockingUpdateView(response)
-            case .checkFailed(let message):
-                blockingFailureView(message)
             }
         }
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
-        .task { await runCheck() }
+        .task { await runCheck(showProgress: true) }
         .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
-            // Bei Rückkehr aus TestFlight erneut prüfen.
-            Task { await runCheck() }
+            // Nach TestFlight-Update erneut prüfen — ohne Start-Flash bei Soft-Fail.
+            Task { await runCheck(showProgress: false) }
         }
     }
 
@@ -68,51 +68,13 @@ struct AppUpdateGateView<Content: View>: View {
             .padding(.horizontal, 28)
 
             Button("Erneut prüfen") {
-                Task { await runCheck() }
+                Task { await runCheck(showProgress: true) }
             }
             .buttonStyle(.bordered)
             .tint(Theme.accent)
             Spacer()
             AppCopyrightFooter()
                 .padding(.bottom, 16)
-        }
-        .frame(maxWidth: .infinity)
-        .background(Theme.bg.ignoresSafeArea())
-    }
-
-    private func blockingFailureView(_ message: String) -> some View {
-        VStack(spacing: 20) {
-            Spacer()
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 40, weight: .medium))
-                .foregroundStyle(Theme.warn)
-            Text("Update-Prüfung nicht möglich")
-                .font(Theme.sectionTitle)
-                .foregroundStyle(Theme.textPrimary)
-            Text(message)
-                .font(Theme.body)
-                .foregroundStyle(Theme.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 28)
-            Text("Ohne erfolgreiche Prüfung darf ScooterCheck nicht starten.")
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textMuted)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 28)
-            Button {
-                Task { await runCheck() }
-            } label: {
-                Text("Erneut versuchen")
-                    .font(Theme.button)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: Theme.Control.buttonMinHeight)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.ink)
-            .background(Theme.accent)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
-            .padding(.horizontal, 28)
-            Spacer()
         }
         .frame(maxWidth: .infinity)
         .background(Theme.bg.ignoresSafeArea())
@@ -138,10 +100,12 @@ struct AppUpdateGateView<Content: View>: View {
     }
 
     @MainActor
-    private func runCheck() async {
+    private func runCheck(showProgress: Bool) async {
         checkTask?.cancel()
         let task = Task { @MainActor in
-            state = .checking
+            if showProgress {
+                state = .checking
+            }
             do {
                 let response = try await AppUpdateChecker.check()
                 if Task.isCancelled { return }
@@ -152,9 +116,13 @@ struct AppUpdateGateView<Content: View>: View {
                 }
             } catch {
                 if Task.isCancelled { return }
-                let message = (error as? LocalizedError)?.errorDescription
-                    ?? "Update-Prüfung fehlgeschlagen. Bitte erneut versuchen."
-                state = .checkFailed(message)
+                // Soft-Fail: kein Internet, 404, Timeout, Decode — App trotzdem starten.
+                // Harte Sperre nur bei erfolgreicher Antwort mit update_required.
+                if case .updateRequired = state {
+                    // Bleibt gesperrt, bis ein erfolgreicher Check ohne Pflicht-Update kommt.
+                    return
+                }
+                state = .ready
             }
         }
         checkTask = task
