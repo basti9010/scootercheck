@@ -48,10 +48,12 @@ changelog=ScooterCheck internal TestFlight RC b79439b (Preflight #3)
 confirm_upload=UPLOAD
 ```
 
-3. Approve **`testflight-release`** environment review when prompted.
-4. Wait for job **Verify pinned IPA & upload internal TestFlight**.
-5. Confirm logs: `sha256_match=PASS`, `distribute_external=false`, upload success.
-6. App Store Connect → TestFlight → internal build `9.261205.1434` → install on iPhone (Internal Testing / App Store Connect users). **Do not** enable external groups in this release.
+## After dispatch (Owner personal gate + validation)
+
+1. Approve **`testflight-release`** environment review when prompted (Owner only).
+2. Wait for job **Verify pinned IPA & upload internal TestFlight**.
+3. Confirm logs: `sha256_match=PASS`, `distribute_external=false`, upload success.
+4. App Store Connect → TestFlight → internal build `9.261205.1434` → install on iPhone (Internal Testing / App Store Connect users). **Do not** enable external groups in this release.
 
 ## Absolute bans
 
