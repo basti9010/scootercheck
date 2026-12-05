@@ -191,26 +191,42 @@ struct MenuGlyphButton: View {
     }
 }
 
+/// iOS-16-Basis: Inline-Title + dunkle Toolbar (ohne Back-Button-Mode).
+private struct ScootCompactNavigationBarBase: ViewModifier {
+    let title: String
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+}
+
+/// iOS 17+: zusätzliches `.navigationBarBackButtonDisplayMode(.minimal)`.
+/// Eigener `@available`-Typ, damit der Compiler den API-Call nicht gegen Deployment 16 prüft.
+@available(iOS 17.0, *)
+private struct ScootCompactNavigationBariOS17: ViewModifier {
+    let title: String
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(ScootCompactNavigationBarBase(title: title))
+            .navigationBarBackButtonDisplayMode(.minimal)
+    }
+}
+
 extension View {
     /// Einheitliche Inline-Navigation für gepushte Unterseiten (System-Zurück bleibt für Swipe-Geste).
     /// `navigationBarBackButtonDisplayMode` erst ab iOS 17 — Deployment Target bleibt 16.
     @ViewBuilder
     func scootCompactNavigationBar(_ title: String) -> some View {
         if #available(iOS 17.0, *) {
-            self
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationBarBackButtonDisplayMode(.minimal)
-                .toolbarBackground(Theme.bg, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+            self.modifier(ScootCompactNavigationBariOS17(title: title))
         } else {
-            self
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(Theme.bg, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+            self.modifier(ScootCompactNavigationBarBase(title: title))
         }
     }
 }
