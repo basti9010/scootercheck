@@ -666,9 +666,10 @@ private struct BinaryDataStreamCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            // 2.8: sichtbare Ziffernhöhe ≈ 1,6 % der Szenenbreite (Cap 2 %).
-            // Bei 1774 px → ~28 px. Keine weitere Multiplikation.
-            let digitSize = min(size.width * 0.02, size.width * 0.016)
+            // 2.8: sichtbare Ziffernhöhe Ziel 1,4–1,8 % der Szenenbreite (Cap 2 %).
+            // Font etwas über Ziel, weil Glyph-Höhe < Point-Size (CI-Messung).
+            // Bei 1774 px → Font ~35 / sichtbar ~28 px.
+            let digitSize = size.width * 0.0195
             var occupied: [CGPoint] = []
 
             for (pathIndex, path) in paths.enumerated() {
