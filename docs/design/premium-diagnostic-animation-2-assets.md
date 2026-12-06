@@ -1,65 +1,58 @@
-# Premium Diagnostic Animation 2.1 — Asset-Spezifikation
+# Premium Diagnostic Animation 2.2 — Asset-Spezifikation
 
 Stand: 2026-12-06 (Europe/Berlin)
 
-**Freigabestatus:** technisch verbessert, **keine visuelle Freigabe**.  
-Verbindlicher Qualitätsstandard: ursprüngliche fotorealistische PNG-Referenz (Designfreigabe).
+**Freigabestatus:** technisch weiterentwickelt, **keine visuelle Freigabe**.  
+Verbindlicher Qualitätsstandard: ursprüngliche fotorealistische PNG-Referenz.
+
+Die Cutaway-Elektronik ist eine **illustrative** Diagnosedarstellung — keine exakte F3-Pro-Teardown-Dokumentation, keine Pinbelegungen, keine Reparaturanleitung.
 
 ## Eingebundene Catalog-Assets (provisorisch)
 
 | Asset | Catalog | Rolle | Status |
 |---|---|---|---|
-| Unified Studio-Szene | `diag_unified_scene` | Ebene 1+2+5: Scooter + Phone, gemeinsame Beleuchtung | **Provisorisch** (generiert, 2048×1152) |
-| PCB-Leuchtmaske | `diag_pcb_glow_mask` | Ebene 3: Glow nur auf Bauteilen/Traces | **Provisorisch** |
-| Phone-Bezel (RGBA) | `diag_phone_bezel` | Fallback / Einzelasset, transparenter Hintergrund | **Provisorisch** |
-| Scooter Cutaway | `diag_scooter_f3_cutaway` | Fallback-Einzelasset | **Provisorisch** |
+| Unified Studio-Szene | `diag_unified_scene` | Ebene 1+2+5, 3072×1728 (hochskaliert aus Generierung) | **Provisorisch** |
+| Komponenten-Glow-Maske | `diag_pcb_glow_mask` | Controller/BMS-Impulse, kein Vollakku-Grün | **Provisorisch** |
+| Phone-Bezel RGBA | `diag_phone_bezel` | Fallback | **Provisorisch** |
+| Scooter Cutaway | `diag_scooter_f3_cutaway` | Fallback | **Provisorisch** |
 
-Native Displayinhalte (Wordmark, Steuergeräte / Fahrzeugdaten / Batteriedaten, Balken) werden **nicht** gerastert.
+Native Displayinhalte bleiben ungerastert (SwiftUI).
 
 ## Fehlende finale Lieferungen (Design)
 
-Provisorische Assets **gelten nicht** als freigegeben. Für visuelle Freigabe benötigt:
-
 ### 1. `diag_unified_scene@3x` (Final, Pflicht)
 
-- Eine **einzige** CGI-/Studio-Komposition: F3-Pro-Seitenprofil (Lenker rechts) + Smartphone frontal
-- Identische Beleuchtung, Perspektive, Farbtemperatur, Bodenreflexion
-- Cutaway-Platinen **in** das Trittbrett integriert (schematisch, nicht exakte Doku)
-- Phone-Screen **leer** (reines Schwarz) für native Overlay-Insets
-- Keine Binary-Ziffern, keine UI-Texte, keine Drittlogos
-- RGBA oder opaker Studio-Hintergrund `#12171C`
-- Mindestbreite **3072 px** (ohne Hochskalierung)
+- Native Ausgangsauflösung ≥ **3072 px** Breite (**ohne** Hochskalierung)
+- F3-Pro-Seitenprofil, Lenker/Vorderrad rechts
+- Partieller Cutaway: länglicher Hauptakku horizontal im Deck, ein Controller-Modul, BMS an Batterie, wenige Kabel, Hubmotor-Andeutung
+- Weniger Komponenten, glaubwürdigere Proportionen
+- Phone leer (Screen schwarz), gleiche Studiobeleuchtung
+- Keine Binary-Ziffern, keine UI, keine Drittlogos
+- Hintergrund `#12171C`
 
 ### 2. `diag_pcb_glow_mask@3x` (Final, Pflicht)
 
-- Alpha-only / Mint-Glow **ausschließlich** auf Chips & Leiterbahnen
-- Gleiche Pixelausrichtung wie Cutaway in der Unified Scene
-- Keine großen freischwebenden Kreise
+- Alpha/Mint nur auf Controller-Chips + BMS + dünne Traces
+- **Keine** vollständige Akku-Einfärbung
+- Pixelgenau zum Cutaway der Unified Scene
 - Breite ≥ **2048 px**
 
-### 3. Optional `diag_phone_bezel@3x`
+### 3. Optional `diag_component_masks`
 
-- Nur falls Phone separat komponiert wird
-- Transparenter Hintergrund, schmale Ränder, leerer Screen
-- Höhe ≥ **2400 px**
+- Separate Alpha-Masken: `battery`, `controller`, `bms` für präzisere Impulse
 
-## Native Architektur (unverändert fachlich)
+## Native Architektur 2.2
 
-1. Unified Scene  
-2. Platinen (in Scene)  
-3. `PCBChipGlowLayer` (Maske + Chip-Pulse + Trace-Sweep)  
-4. Binärstrom (3 enge Bézier-Bahnen, ~4,0 s, größere Ziffern)  
-5. Phone-Gehäuse (in Scene)  
-6. Native Fortschritts-UI im Screen-Rect  
-
-Zustände: `IDLE | SCANNING | CONNECTING | READING | COMPLETED | ERROR`  
-Produktiv: nur `ScooterTransferProgressMapper`. Demo-Loop ausdrücklich mit Badge `DEMO 15s`.
+- `DiagnosticSceneSpace`: aspect-fit, gemeinsames Koordinatensystem für Scene/Masken/Strom/Display
+- Kein `scaledToFill` für die Studiografik
+- DEMO-Zyklus **20 s** (Badge `DEMO`)
+- Binärstrom ~**4,5 s**, COMPLETED blendet Strom aus
+- Fortschritt: echte **0 % = leer** (kein Mindest-pt)
 
 ## Nicht erlaubt
 
-- GIF in der App  
+- GIF / WebView / Video als Ersatzanimation  
 - Freischwebende Glow-Kreise  
-- Verstreute Binary-Ziffern außerhalb der Bahnen  
-- Schwarzer Rechteck-Hintergrund hinter dem Phone  
-- Erfundene Fortschrittswerte im produktiven Betrieb  
-- Merge / TestFlight vor visueller Freigabe
+- Erfundene Fortschrittswerte produktiv  
+- Merge / TestFlight vor visueller Freigabe  
+- Provisorische Assets als „final freigegeben“ deklarieren  

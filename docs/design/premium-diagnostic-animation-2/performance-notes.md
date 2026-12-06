@@ -1,8 +1,8 @@
-# Performance / Abnahme 2.1
+# Performance / Abnahme 2.2
 
-- Unified Scene ~0.9 MB (2048×1152)
-- PCB glow mask ~0.9 MB
-- Phone bezel ~0.1 MB (RGBA)
-- TimelineView 60 Hz nur bei aktiver Szene; gestoppt bei Reduce Motion / Hintergrund
-- iOS-Simulator-Snapshots: XCTest `testRenderDiagnosticCardSnapshotsForCI` → CI-Artifact `diag-snapshots/`
-- Visuelle Freigabe ausstehend; PNG-Referenz bleibt Maßstab
+- Unified Scene ~1.3 MB @ 3072×1728 (provisorisch hochskaliert)
+- Glow mask ~0.4 MB
+- DiagnosticSceneSpace aspect-fit — Overlays bleiben ausgerichtet
+- TimelineView 60 Hz nur aktiv; COMPLETED blendet Stream aus
+- CI Snapshots: idle/reading/reading_zero/completed/error/demo + iPhone sizes
+- Visuelle Freigabe ausstehend
