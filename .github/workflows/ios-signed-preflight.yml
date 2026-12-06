@@ -48,6 +48,7 @@ jobs:
       - name: Checkout workflow scripts (default-branch infra ref)
         uses: actions/checkout@v4
         with:
+          ref: main
           path: workflow-src
 
       - name: Validate release_sha format + build number (env only)

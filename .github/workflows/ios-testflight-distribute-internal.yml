@@ -71,6 +71,7 @@ jobs:
       - name: Checkout workflow scripts (default-branch infra ref)
         uses: actions/checkout@v4
         with:
+          ref: main
           path: workflow-src
 
       - name: Checkout Fastlane pin (gems context)
