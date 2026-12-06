@@ -162,10 +162,14 @@ struct ContentView: View {
         .tint(Theme.accent)
         .onAppear {
             applyAuslesenDefaultsFromSettings()
-            BLEWatchService.shared.attach(ble: ble)
-            BLERadarService.shared.attach(ble: ble)
+            configureFindBackgroundServices()
             if AppFeatureFlags.ui50AdaptiveNavigation {
                 syncUi50SessionFromBle(phase: ble.phase)
+            }
+            // Falls Restzustand auf Finden zeigt, obwohl Modul aus: zurück auf Home.
+            if screen == .find, !AppFeatureFlags.findenTabVisible {
+                screen = .home
+                findDestination = .hub
             }
         }
         .onChange(of: showSettings) { open in
@@ -174,11 +178,17 @@ struct ContentView: View {
             }
         }
         .onChange(of: scenePhase) { phase in
-            BLEWatchService.shared.setForeground(phase == .active)
-            BLERadarService.shared.setForeground(phase == .active)
+            if AppFeatureFlags.geraetewaechterEnabled {
+                BLEWatchService.shared.setForeground(phase == .active)
+            }
+            if AppFeatureFlags.scooterRadarEnabled {
+                BLERadarService.shared.setForeground(phase == .active)
+            }
             if phase == .active {
-                Task { await BLENotificationService.shared.refreshAuthorization() }
-                if BLERadarSessionStore.shared.sessionRequested {
+                if AppFeatureFlags.anyFindModuleEnabled {
+                    Task { await BLENotificationService.shared.refreshAuthorization() }
+                }
+                if AppFeatureFlags.scooterRadarEnabled, BLERadarSessionStore.shared.sessionRequested {
                     BLERadarService.shared.startSession(enableRadar: true)
                     ble.ensureRadarScanRunning(preferBackgroundFilter: false)
                 }
@@ -248,18 +258,22 @@ struct ContentView: View {
                         universalDiagnosisDevice = nil
                         prepareProfileConfirm(for: selected)
                     },
-                    onSignalSearch: {
-                        universalDiagnosisDevice = nil
-                        findDestination = .signalFinder
-                        screen = .find
-                    },
-                    onWatch: {
-                        BLEWatchService.shared.enableWatcher(
-                            for: device,
-                            isKnownScooter: false
-                        )
-                        universalDiagnosisDevice = nil
-                    }
+                    onSignalSearch: AppFeatureFlags.signalFinderEnabled && AppFeatureFlags.findenTabVisible
+                        ? {
+                            universalDiagnosisDevice = nil
+                            findDestination = .signalFinder
+                            screen = .find
+                        }
+                        : nil,
+                    onWatch: AppFeatureFlags.geraetewaechterEnabled
+                        ? {
+                            BLEWatchService.shared.enableWatcher(
+                                for: device,
+                                isKnownScooter: false
+                            )
+                            universalDiagnosisDevice = nil
+                        }
+                        : nil
                 )
             }
             .shareIntegrityPack(
@@ -373,8 +387,14 @@ struct ContentView: View {
         if screen == .investigate {
             InvestigationHubView(
                 onScooterOnly: { startScooterOnlyFromHub() },
-                onFirmwareOnly: { startFirmwareOnlyFromHub() },
-                onCombined: { startCombinedFromHub() },
+                onFirmwareOnly: {
+                    guard AppFeatureFlags.firmwareLabVisible else { return }
+                    startFirmwareOnlyFromHub()
+                },
+                onCombined: {
+                    guard AppFeatureFlags.firmwareLabVisible else { return }
+                    startCombinedFromHub()
+                },
                 onOpenSavedAnalyses: { navigateFromMenu(to: .overview) },
                 onOpenInvestigation: { rec in
                     investigationDetailId = rec.id
@@ -382,7 +402,7 @@ struct ContentView: View {
                 }
             )
             .transition(.opacity)
-        } else if screen == .find {
+        } else if screen == .find, AppFeatureFlags.findenTabVisible {
             ScooterFindHubView(ble: ble, destination: $findDestination)
                 .transition(.opacity)
         } else if screen == .pedelec, AppFeatureFlags.pedelecAuslesenVisible {
@@ -511,6 +531,7 @@ struct ContentView: View {
             InvestigationDetailView(
                 recordId: id,
                 onAppendFirmware: { rec in
+                    guard AppFeatureFlags.firmwareLabVisible else { return }
                     showInvestigationDetail = false
                     activeFirmwareInvestigationId = rec.id
                     firmwareHubVehicleContext = nil
@@ -540,9 +561,11 @@ struct ContentView: View {
     }
 
     private func handleDeepLink(_ url: URL) {
+        guard AppFeatureFlags.anyFindModuleEnabled else { return }
         guard let link = BLEDeepLink.parse(url) else { return }
         switch link {
         case .watch(let targetId):
+            guard AppFeatureFlags.geraetewaechterEnabled, AppFeatureFlags.findenTabVisible else { return }
             if ble.isConnectedToScooter { ble.disconnect() }
             findDestination = .watch
             screen = .find
@@ -552,11 +575,13 @@ struct ContentView: View {
             }
             BLEWatchService.shared.updateBackgroundScanIfNeeded()
         case .radar:
+            guard AppFeatureFlags.scooterRadarEnabled, AppFeatureFlags.findenTabVisible else { return }
             if ble.isConnectedToScooter { ble.disconnect() }
             findDestination = .radar
             screen = .find
             if ble.phase != .scanning { ble.startScan() }
         case .find:
+            guard AppFeatureFlags.findenTabVisible else { return }
             if ble.isConnectedToScooter { ble.disconnect() }
             findDestination = .hub
             screen = .find
@@ -571,7 +596,7 @@ struct ContentView: View {
         }
     }
 
-    /// Startscreen laut Mockup: Hero, Statuskarte, Primär/Sekundär-Aktion.
+    /// Startscreen: Wordmark (Overlay), Bluetooth-Status, Verbinden, letzte Fahrzeuge/Untersuchungen.
     private var startLanding: some View {
         VStack(spacing: 22) {
             StartHeroGraphic()
@@ -582,36 +607,120 @@ struct ContentView: View {
                     Text("Kein Scooter verbunden")
                         .font(Theme.sectionTitle)
                         .foregroundStyle(Theme.textPrimary)
-                    Text(ble.statusMessage.isEmpty ? "Bereit zum Scan" : ble.statusMessage)
+                    Text(homeBluetoothStatusText)
                         .font(Theme.body)
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
                 }
 
                 ScootPrimaryButton(
-                    title: "Scooter suchen",
-                    systemImage: "magnifyingglass",
+                    title: "Fahrzeug verbinden",
+                    systemImage: "antenna.radiowaves.left.and.right",
                     enabled: primaryEnabled,
                     busy: busy
                 ) {
                     primaryAction()
                 }
-
-                ScootSecondaryButton(
-                    title: "Gespeicherte Analysen",
-                    systemImage: "doc.text",
-                    showsChevron: true
-                ) {
-                    screen = .overview
-                }
             }
             .scootCard()
+
+            if !homeRecentVehicles.isEmpty {
+                homeRecentSection(
+                    title: "Letzte Fahrzeuge",
+                    rows: homeRecentVehicles
+                ) { entry in
+                    navigateFromMenu(to: .overview)
+                    // Öffnet Akten; Nutzer wählt den Eintrag in der Liste.
+                    _ = entry
+                }
+            }
+
+            if !homeRecentInvestigations.isEmpty {
+                homeRecentSection(
+                    title: "Letzte Untersuchungen",
+                    rows: homeRecentInvestigations.map { ($0.id, $0.title, $0.resumeSubtitle) }
+                ) { id in
+                    investigationDetailId = id
+                    showInvestigationDetail = true
+                }
+            }
 
             AppCopyrightFooter()
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
+    }
+
+    private var homeBluetoothStatusText: String {
+        if !ble.statusMessage.isEmpty { return ble.statusMessage }
+        switch ble.phase {
+        case .idle: return "Bluetooth bereit"
+        case .scanning: return "Suche aktiv"
+        default: return "Bluetooth aktiv"
+        }
+    }
+
+    private var homeRecentVehicles: [(id: String, title: String, subtitle: String)] {
+        history.entries
+            .filter { ScooterVerification.qualifiesAsKnownScooter($0) }
+            .prefix(4)
+            .map { entry in
+                let title = entry.scanListAlias
+                    ?? entry.knownLabel
+                    ?? entry.subjectSummary
+                    ?? "Bekanntes Fahrzeug"
+                let subtitle = Self.homeDateFormatter.string(from: entry.createdAt)
+                return (entry.id.uuidString, title, subtitle)
+            }
+    }
+
+    private var homeRecentInvestigations: [InvestigationRecord] {
+        Array(investigationStore.records.prefix(4))
+    }
+
+    private static let homeDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f
+    }()
+
+    private func homeRecentSection(
+        title: String,
+        rows: [(id: String, title: String, subtitle: String)],
+        action: @escaping (String) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text(title)
+                .font(Theme.sectionTitle)
+                .foregroundStyle(Theme.textPrimary)
+            VStack(spacing: Theme.Space.listGap) {
+                ForEach(rows, id: \.id) { row in
+                    Button {
+                        action(row.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(row.title)
+                                .font(Theme.cardTitle)
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                            Text(row.subtitle)
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(2)
+                        }
+                        .padding(Theme.Space.cardPadding)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var devicesSearchHeader: some View {
@@ -2251,20 +2360,24 @@ struct ContentView: View {
 
             VStack(spacing: Theme.Space.sm) {
                 sideNavPrimaryRow(
-                    title: "E-Scooter-Analyse",
-                    subtitle: "Auslesen · Firmware · Berichte",
-                    systemImage: "magnifyingglass.circle",
+                    title: "Prüfen",
+                    subtitle: AppFeatureFlags.firmwareLabVisible
+                        ? "Auslesen · Firmware · Berichte"
+                        : "Auslesen · Bewertung · Berichte",
+                    systemImage: "checkmark.shield",
                     selected: screen == .investigate || screen == .overview || screen == .home || screen == .result
                 ) {
                     navigateFromMenu(to: .investigate)
                 }
-                sideNavPrimaryRow(
-                    title: "E-Scooter finden",
-                    subtitle: "Radar · Gerätewächter · Signalfinder",
-                    systemImage: "location.magnifyingglass",
-                    selected: screen == .find
-                ) {
-                    navigateFromMenu(to: .find)
+                if AppFeatureFlags.findenTabVisible {
+                    sideNavPrimaryRow(
+                        title: "E-Scooter finden",
+                        subtitle: "Radar · Gerätewächter · Signalfinder",
+                        systemImage: "location.magnifyingglass",
+                        selected: screen == .find
+                    ) {
+                        navigateFromMenu(to: .find)
+                    }
                 }
             }
             .padding(.horizontal, 12)
@@ -2397,11 +2510,19 @@ struct ContentView: View {
     }
 
     private func applyGeneralTab(_ tab: GeneralTab) {
-        ui50Nav.selectGeneral(tab)
-        switch tab {
+        let effective: GeneralTab = {
+            if tab == .finden, !AppFeatureFlags.findenTabVisible { return .home }
+            return tab
+        }()
+        ui50Nav.selectGeneral(effective)
+        switch effective {
         case .home:
             navigateFromMenu(to: .home)
         case .finden:
+            guard AppFeatureFlags.findenTabVisible else {
+                navigateFromMenu(to: .home)
+                return
+            }
             navigateFromMenu(to: .find)
         case .pruefen:
             navigateFromMenu(to: .investigate)
@@ -2410,6 +2531,27 @@ struct ContentView: View {
         case .mehr:
             setMenuOpen(false)
             showSettings = true
+        }
+    }
+
+    /// Find-/Radar-/Wächter-Dienste nur bei aktivem Feature-Flag anbinden; sonst hart stoppen.
+    private func configureFindBackgroundServices() {
+        if AppFeatureFlags.geraetewaechterEnabled {
+            BLEWatchService.shared.attach(ble: ble)
+        } else {
+            // Keine neuen Hintergrund-Scans; bestehende Wächter bleiben in Store, laufen aber nicht.
+            BLEWatchService.shared.setForeground(false)
+            BLEWatchService.shared.updateBackgroundScanIfNeeded()
+        }
+
+        if AppFeatureFlags.scooterRadarEnabled {
+            BLERadarService.shared.attach(ble: ble)
+        } else {
+            BLERadarService.shared.endSession()
+        }
+
+        if !AppFeatureFlags.radarMapEnabled {
+            RadarMapRecorder.shared.endMapSession()
         }
     }
 
@@ -2516,6 +2658,10 @@ struct ContentView: View {
                 }
                 screen = .result
             case .find:
+                guard AppFeatureFlags.findenTabVisible else {
+                    screen = .home
+                    return
+                }
                 if screen == .result { persistCurrentSession() }
                 // Finder nutzt Scan-only — aktive Diagnoseverbindung trennen.
                 if ble.isConnectedToScooter {
@@ -2566,6 +2712,7 @@ struct ContentView: View {
     }
 
     private func startFirmwareOnlyFromHub() {
+        guard AppFeatureFlags.firmwareLabVisible else { return }
         let rec = investigationStore.create(title: "Firmwareanalyse", progress: .selectFirmware)
         activeFirmwareInvestigationId = rec.id
         setMenuOpen(false)
@@ -2573,6 +2720,7 @@ struct ContentView: View {
     }
 
     private func openFirmwareForensicsHub(mode: FirmwareForensicsMode?) {
+        guard AppFeatureFlags.firmwareLabVisible else { return }
         firmwareHubInitialMode = mode
         firmwareHubVehicleContext = nil
         showFirmwareForensicsHub = true
@@ -2595,6 +2743,7 @@ struct ContentView: View {
     }
 
     private func startCombinedFromHub() {
+        guard AppFeatureFlags.firmwareLabVisible else { return }
         let candidates = availableReadoutCandidates()
         _ = investigationStore.create(title: "Kombinierte Untersuchung", progress: .selectScooter)
         if candidates.isEmpty {

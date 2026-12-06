@@ -104,11 +104,19 @@ struct GeneralChromeTabBar: View {
 
     var body: some View {
         AdaptiveTabBar(
-            tabs: Array(GeneralTab.allCases),
+            tabs: AppFeatureFlags.visibleGeneralTabs,
             selection: $selection,
             title: { $0.title },
             systemImage: { $0.systemImage }
         )
+        .onAppear { clampSelectionIfNeeded() }
+        .onChange(of: selection) { _ in clampSelectionIfNeeded() }
+    }
+
+    private func clampSelectionIfNeeded() {
+        let allowed = AppFeatureFlags.visibleGeneralTabs
+        guard !allowed.contains(selection), let first = allowed.first else { return }
+        selection = first
     }
 }
 

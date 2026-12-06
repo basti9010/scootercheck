@@ -371,13 +371,21 @@ final class BLEWatchService: ObservableObject {
 
     func updateBackgroundScanIfNeeded() {
         guard let ble else { return }
-        if BLERadarSessionStore.shared.sessionRequested {
+        // Core-Diagnostics-Refocus: keine Hintergrund-Scans für deaktivierte Module.
+        if !AppFeatureFlags.geraetewaechterEnabled, !AppFeatureFlags.scooterRadarEnabled {
+            if ble.phase == .scanning, ble.watchScanOnly || ble.radarScanActive {
+                ble.stopWatchScanIfIdle()
+                ble.stopRadarScanIfIdle()
+            }
+            return
+        }
+        if AppFeatureFlags.scooterRadarEnabled, BLERadarSessionStore.shared.sessionRequested {
             ble.ensureRadarScanRunning(
                 preferBackgroundFilter: BLERadarService.shared.isInBackground
             )
             return
         }
-        if hasActiveWatchers {
+        if AppFeatureFlags.geraetewaechterEnabled, hasActiveWatchers {
             ble.ensureWatchScanRunning()
         } else if ble.phase == .scanning, ble.watchScanOnly {
             ble.stopWatchScanIfIdle()
@@ -393,6 +401,7 @@ final class BLEWatchService: ObservableObject {
         minClass: BLESignalClass = .weak,
         cooldown: Int = 900
     ) {
+        guard AppFeatureFlags.geraetewaechterEnabled else { return }
         var target = store.target(forDeviceId: device.id) ?? BLEWatchTarget(
             deviceId: device.id,
             deviceName: device.bleListDisplayName,
@@ -730,6 +739,10 @@ final class BLERadarService: ObservableObject {
 
     /// Startet oder setzt eine dauerhafte Radar-Session fort (überlebt Navigation).
     func startSession(enableRadar: Bool = false) {
+        guard AppFeatureFlags.scooterRadarEnabled else {
+            endSession()
+            return
+        }
         sessionActive = true
         if enableRadar {
             setEnabled(true)
