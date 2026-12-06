@@ -1,7 +1,7 @@
 import XCTest
 @testable import ScooterCheck
 
-/// Regression gates for freigegebene Datenübertragungs-Animation (ScooterCheck 5.1).
+/// Regression gates for Premium Diagnostic Animation 2.0.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -74,17 +74,47 @@ final class ScooterDataTransferViewTests: XCTestCase {
         }
     }
 
+    // MARK: - Animation state mapping
+
+    func testAnimationStateFromBlePhases() {
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .idle, isVehicleDump: false), .idle)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .scanning, isVehicleDump: false), .scanning)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .connecting, isVehicleDump: false), .connecting)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .dumping, isVehicleDump: true), .reading)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .dumping, isVehicleDump: false), .connecting)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .done, isVehicleDump: true), .completed)
+        XCTAssertEqual(DiagnosticAnimationState.from(phase: .failed, isVehicleDump: false), .error)
+    }
+
+    func testDesignPreviewRampTiming() {
+        XCTAssertEqual(DesignPreviewProgress.ecu(0), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(2.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(5), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(3), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(6), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(7), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(12), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(14), 1, accuracy: 0.001)
+    }
+
     // MARK: - Integration contracts (source)
 
-    func testTransferViewFileExistsAndUsesNativeCanvas() throws {
+    func testTransferViewUsesPhotorealLayersNotGif() throws {
         let src = try contents("ScooterDataTransferView.swift")
         XCTAssertTrue(src.contains("struct ScooterDataTransferView"))
         XCTAssertTrue(src.contains("TimelineView"))
         XCTAssertTrue(src.contains("Canvas"))
         XCTAssertTrue(src.contains("accessibilityReduceMotion"))
         XCTAssertTrue(src.contains("scenePhase"))
+        XCTAssertTrue(src.contains("diag_scooter_f3_cutaway"))
+        XCTAssertTrue(src.contains("diag_phone_bezel"))
+        XCTAssertTrue(src.contains("PCBGlowOverlay"))
+        XCTAssertTrue(src.contains("DiagnosticAnimationState"))
+        XCTAssertTrue(src.contains("designPreviewLoop"))
         XCTAssertFalse(src.contains("WKWebView"))
         XCTAssertFalse(src.lowercased().contains(".gif"))
+        // Keine stilisierten Vektor-Scooter-Pfade mehr als Hauptgrafik
+        XCTAssertFalse(src.contains("stylizedScooter"))
         // Freigegebene Labels / Farben
         XCTAssertTrue(src.contains("Steuergeräte"))
         XCTAssertTrue(src.contains("Fahrzeugdaten"))
@@ -95,13 +125,27 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
     }
 
-    func testContentViewReplacesSonarWithTransferDuringDump() throws {
+    func testPhotorealAssetsExistInCatalog() throws {
+        let assets = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck/Assets.xcassets")
+        for name in ["diag_scooter_f3_cutaway", "diag_phone_bezel"] {
+            let png = assets
+                .appendingPathComponent("\(name).imageset")
+                .appendingPathComponent("\(name).png")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: png.path), name)
+        }
+    }
+
+    func testContentViewWiresAnimationStates() throws {
         let src = try contents("ContentView.swift")
         XCTAssertTrue(src.contains("ScooterDataTransferView("))
+        XCTAssertTrue(src.contains("animationState:"))
+        XCTAssertTrue(src.contains("DiagnosticAnimationState.from"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator("))
         XCTAssertTrue(src.contains("isVehicleDumpTransfer"))
         XCTAssertTrue(src.contains("dumpProgressTotal"))
-        // Sonar nicht mehr im Connecting-/Such-Pfad
         XCTAssertFalse(src.contains("SonarRadarView("))
         XCTAssertFalse(src.contains("PulsingSearchGraphic("))
         XCTAssertFalse(src.contains("StartHeroGraphic("))
