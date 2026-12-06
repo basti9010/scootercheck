@@ -1,8 +1,9 @@
-# Performance / Abnahme 2.4
+# Performance / Abnahme 2.5
 
-- Owner Design-Lock: `diag24_owner_approved_reference.jpg` (1774×887, Aspekt 2:1)
-- Scene/Mask aus Referenz abgeleitet — **nicht** hochskaliert
-- Zwei parallele Datenbahnen, Digit-Travel 5 s, Chip-Pulse ~2,7 s
-- DEMO 20 s laut Brief; produktiv nur Mapper-Fortschritt
-- CI Snapshots via ImageRenderer
-- Visuelle Freigabe ausstehend — kein Merge / kein TestFlight
+- Owner Design-Lock unverändert verbindlich
+- Rechter Chip: `diag_right_chip_glow_mask` (primärer Pulse ~2,65 s Envelope)
+- Digits ~50 % kleiner, 5–7/Bahn, Arc-Length, Kollisionsfilter
+- Labels ohne Auslassungspunkte (`titleSize = innerW / 8.05`)
+- Clean Scene ohne eingebrannte Ziffern (Retusche-Qualität prüfen)
+- CI ImageRenderer-Snapshots; Video nur falls macOS-Runner verfügbar
+- Kein Merge / TestFlight vor visueller Freigabe
