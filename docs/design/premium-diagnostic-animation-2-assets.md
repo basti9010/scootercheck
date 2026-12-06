@@ -61,6 +61,7 @@ Native Displayinhalte bleiben ungerastert (SwiftUI).
 
 - `DiagnosticSceneSpace`: aspect-fit, gemeinsames Koordinatensystem für Scene/Masken/Strom/Display
 - Kein `scaledToFill` für die Studiografik
+- Scene-Anker + Phone-Fraktionen laut UI/UX-Brief 2.2 (`phoneScreen` 0.725×0.155×0.160×0.690; Karten je 0.238 H)
 - DEMO-Zyklus **20 s** (Badge `DEMO`)
 - Binärstrom ~**4,5 s**, COMPLETED blendet Strom aus
 - Fortschritt: echte **0 % = leer** (kein Mindest-pt)

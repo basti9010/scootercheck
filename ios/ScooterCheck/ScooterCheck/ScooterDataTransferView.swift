@@ -21,23 +21,23 @@ struct ScooterDataTransferView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// Normierte Anker relativ zur Unified-Scene (3072×1728 Aspekt 16:9).
-    /// Illustrative Komponenten — keine exakte F3-Pro-Teardown-Dokumentation.
+    /// Anker aus UI/UX-Brief 2.2; Komponenten illustrativ (keine Teardown-Doku).
     private enum Layout {
         static let sceneAspect: CGFloat = 16.0 / 9.0
-        /// Cutaway-Fenster (Batterie + Controller + BMS).
-        static let cutaway = CGRect(x: 0.22, y: 0.48, width: 0.34, height: 0.28)
-        /// Steuergerät / Controller-Hotspot.
-        static let controller = CGRect(x: 0.30, y: 0.50, width: 0.10, height: 0.14)
-        /// BMS nahe Batterie.
-        static let bms = CGRect(x: 0.42, y: 0.56, width: 0.08, height: 0.10)
-        /// Batterie-Hauptvolumen (nur dezente Impulse, keine Vollfärbung).
-        static let battery = CGRect(x: 0.36, y: 0.58, width: 0.18, height: 0.10)
+        /// Cutaway-Hülle / Strom-Ursprungszone.
+        static let cutaway = CGRect(x: 0.175, y: 0.620, width: 0.265, height: 0.145)
+        /// Batterie-Hauptvolumen (länglich im Deck).
+        static let battery = CGRect(x: 0.185, y: 0.655, width: 0.155, height: 0.085)
+        /// BMS am Packende.
+        static let bms = CGRect(x: 0.325, y: 0.650, width: 0.035, height: 0.055)
+        /// Steuergerät / Controller-Modul.
+        static let controller = CGRect(x: 0.355, y: 0.645, width: 0.075, height: 0.095)
         /// Datenstrom-Ursprung an sichtbarer Elektronik.
-        static let streamOrigin = CGPoint(x: 0.40, y: 0.58)
+        static let streamOrigin = CGPoint(x: 0.30, y: 0.69)
         /// Smartphone-Displayfläche für native UI.
-        static let screen = CGRect(x: 0.695, y: 0.12, width: 0.210, height: 0.76)
-        /// Empfangspunkt im Display.
-        static let receive = CGPoint(x: 0.78, y: 0.40)
+        static let screen = CGRect(x: 0.725, y: 0.155, width: 0.160, height: 0.690)
+        /// Empfangspunkt im Display (links-mitte).
+        static let receive = CGPoint(x: 0.745, y: 0.42)
     }
 
     private var resolvedState: DiagnosticAnimationState {
@@ -216,14 +216,18 @@ struct ScooterDataTransferView: View {
         let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
         let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
 
-        let padX = max(6, screenSize.width * 0.07)
-        let padTop = max(8, screenSize.height * 0.055)
-        let padBottom = max(8, screenSize.height * 0.05)
-        let wordmarkSize = max(11, min(18, screenSize.width * 0.118))
-        let rowSpacing = max(6, screenSize.height * 0.025)
-        let titleSize = max(8, min(12, screenSize.width * 0.078))
-        let barHeight = max(5, min(9, screenSize.height * 0.022))
-        let cardPadV = max(5, screenSize.height * 0.012)
+        // Phone-Layout-Fraktionen (UI/UX 2.2) — Summe ≈ 1.0, kein Spacer-Loch.
+        let padX = screenSize.width * 0.070
+        let padTop = screenSize.height * 0.055
+        let padBottom = screenSize.height * 0.055
+        let wordmarkH = screenSize.height * 0.090
+        let gapAfterWordmark = screenSize.height * 0.030
+        let cardH = screenSize.height * 0.238
+        let cardGap = screenSize.height * 0.028
+        let wordmarkSize = max(11, min(18, wordmarkH * 0.72))
+        let titleSize = max(8, min(12, cardH * 0.22))
+        let barHeight = max(5, min(9, screenSize.height * 0.0345))
+        let cardPadV = cardH * 0.140
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -235,42 +239,43 @@ struct ScooterDataTransferView: View {
             .font(.system(size: wordmarkSize, weight: .bold))
             .minimumScaleFactor(0.7)
             .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, max(8, screenSize.height * 0.03))
+            .frame(maxWidth: .infinity, maxHeight: wordmarkH, alignment: .leading)
 
-            // Drei gleichmäßig verteilte Statuskarten — Displayhöhe nutzen, kein Spacer-Loch
-            VStack(spacing: rowSpacing) {
-                transferRow(
-                    title: "Steuergeräte",
-                    systemImage: "cpu",
-                    value: ecu,
-                    titleSize: titleSize,
-                    barHeight: barHeight,
-                    cardPadV: cardPadV
-                )
-                .frame(maxHeight: .infinity)
+            Color.clear.frame(height: gapAfterWordmark)
 
-                transferRow(
-                    title: "Fahrzeugdaten",
-                    systemImage: "cylinder.split.1x2",
-                    value: vehicle,
-                    titleSize: titleSize,
-                    barHeight: barHeight,
-                    cardPadV: cardPadV
-                )
-                .frame(maxHeight: .infinity)
+            transferRow(
+                title: "Steuergeräte",
+                systemImage: "cpu",
+                value: ecu,
+                titleSize: titleSize,
+                barHeight: barHeight,
+                cardPadV: cardPadV
+            )
+            .frame(height: cardH)
 
-                transferRow(
-                    title: "Batteriedaten",
-                    systemImage: "battery.100",
-                    value: battery,
-                    titleSize: titleSize,
-                    barHeight: barHeight,
-                    cardPadV: cardPadV
-                )
-                .frame(maxHeight: .infinity)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Color.clear.frame(height: cardGap)
+
+            transferRow(
+                title: "Fahrzeugdaten",
+                systemImage: "cylinder.split.1x2",
+                value: vehicle,
+                titleSize: titleSize,
+                barHeight: barHeight,
+                cardPadV: cardPadV
+            )
+            .frame(height: cardH)
+
+            Color.clear.frame(height: cardGap)
+
+            transferRow(
+                title: "Batteriedaten",
+                systemImage: "battery.100",
+                value: battery,
+                titleSize: titleSize,
+                barHeight: barHeight,
+                cardPadV: cardPadV
+            )
+            .frame(height: cardH)
         }
         .padding(.horizontal, padX)
         .padding(.top, padTop)
