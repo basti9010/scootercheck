@@ -147,13 +147,13 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.8 — präzise Overlay-Geometrie auf Design-Lock Scene 2.6
+        // 2.9 — Micro-Polish auf Design-Lock Scene 2.6
         XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
-        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.8"))
-        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.39177"))
+        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.9"))
+        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.39177, y: 0.755355)"))
         XCTAssertTrue(src.contains("receive = CGPoint(x: 0.760992"))
         XCTAssertTrue(src.contains("phoneContent"))
         XCTAssertTrue(src.contains("diag_right_module_glow_mask"))
@@ -162,12 +162,16 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("arcLengthSamples"))
         XCTAssertTrue(src.contains("0.021"))
         XCTAssertTrue(src.contains("streamPathsLocal"))
+        XCTAssertTrue(src.contains("aspectRatio(Layout.sceneAspect"))
+        XCTAssertTrue(src.contains("qaGlowEnvelope"))
+        XCTAssertTrue(src.contains("forcedEnvelope"))
+        XCTAssertTrue(src.contains("colorMultiply"))
         XCTAssertTrue(src.contains("PhoneReceiveGlowLayer"))
         XCTAssertTrue(src.contains("PhoneDesign"))
         XCTAssertTrue(src.contains("phoneDisplayDesign"))
         XCTAssertTrue(src.contains("scaleEffect"))
         XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.16"))
-        XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.82"))
+        XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.88"))
         XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))
@@ -288,6 +292,26 @@ final class ScooterDataTransferViewTests: XCTestCase {
             .background(Color.black)
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
+            if let image = renderer.uiImage, let data = image.pngData() {
+                try data.write(to: dir.appendingPathComponent("diag_snapshot_\(label).png"))
+            }
+        }
+
+        // Modul-Glow min / max (native Detailaufnahmen)
+        for (label, env) in [("glow_min", 0.05), ("glow_max", 1.0)] {
+            let view = ScooterDataTransferView(
+                ecuProgress: 1.0,
+                vehicleProgress: 0.5,
+                batteryProgress: 0.2,
+                isTransferring: true,
+                animationState: .reading,
+                height: 220,
+                qaGlowEnvelope: env
+            )
+            .frame(width: 390, height: 260)
+            .background(Color.black)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
             if let image = renderer.uiImage, let data = image.pngData() {
                 try data.write(to: dir.appendingPathComponent("diag_snapshot_\(label).png"))
             }
