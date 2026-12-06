@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.4.
+/// Regression gates for Premium Diagnostic Animation 2.5.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -147,7 +147,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.4 — Owner Design-Lock
+        // 2.5 — Chip-Aktivierung + kleinere Digits + volle Labels
         XCTAssertTrue(src.contains("clipShape(RoundedRectangle"))
         XCTAssertTrue(src.contains("screenInsetX"))
         XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
@@ -155,9 +155,14 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
-        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.4"))
+        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.5"))
         XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.431"))
         XCTAssertTrue(src.contains("receive = CGPoint(x: 0.740"))
+        XCTAssertTrue(src.contains("rightChip"))
+        XCTAssertTrue(src.contains("diag_right_chip_glow_mask"))
+        XCTAssertTrue(src.contains("arcLengthSamples"))
+        XCTAssertTrue(src.contains("0.042")) // kleinere Digit-Skalierung
+        XCTAssertTrue(src.contains("allowsTightening"))
     }
 
     func testPhotorealAssetsExistInCatalog() throws {
@@ -165,7 +170,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/Assets.xcassets")
-        for name in ["diag_unified_scene", "diag_pcb_glow_mask", "diag_phone_bezel", "diag_scooter_f3_cutaway"] {
+        for name in ["diag_unified_scene", "diag_pcb_glow_mask", "diag_right_chip_glow_mask", "diag_phone_bezel", "diag_scooter_f3_cutaway"] {
             let png = assets
                 .appendingPathComponent("\(name).imageset")
                 .appendingPathComponent("\(name).png")
