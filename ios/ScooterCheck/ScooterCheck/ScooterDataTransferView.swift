@@ -643,9 +643,9 @@ private struct ComponentGlowLayer: View {
                 .blendMode(.plusLighter)
 
             Image("diag_right_module_glow_mask")
+                .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .renderingMode(.template)
                 .foregroundStyle(Color(hex: 0x6BDBC2).opacity(0.35 + 0.55 * modEnv))
                 .opacity(intensity)
                 .blendMode(.screen)
