@@ -142,7 +142,8 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("Steuergeräte"))
         XCTAssertTrue(src.contains("Fahrzeugdaten"))
         XCTAssertTrue(src.contains("Batteriedaten"))
-        XCTAssertTrue(src.contains("0x12171C"))
+        // Letterbox-Fill 0x12171C entfernt (2.9: reines 2:1 ohne dunkle Balken).
+        XCTAssertFalse(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
