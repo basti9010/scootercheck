@@ -4,12 +4,13 @@ import UIKit
 // MARK: - Branding
 
 struct Wordmark: View {
-    /// Optional override; default = App-Header Semibold ~23 pt.
+    /// Optional override; default = App-Header 24 pt semibold.
     var size: Font = Theme.brandWordmark
     var body: some View {
         HStack(spacing: 0) {
-            Text("Scooter").foregroundStyle(Theme.accent)
-            Text("Check").foregroundStyle(Theme.textPrimary)
+            // Scooter = Weiß, Check = Mint #6BDBC2
+            Text("Scooter").foregroundStyle(Theme.textPrimary)
+            Text("Check").foregroundStyle(Theme.accent)
         }
         .font(size)
         .lineLimit(1)
@@ -19,78 +20,57 @@ struct Wordmark: View {
     }
 }
 
-/// Einzige animierte App-Wordmark-Instanz: Display-Mitte ↔ Drawer-Mitte.
-/// Full-Screen-Overlay über dem Drawer; Y = SafeArea + Header-Mitte (nie Statusleiste).
-struct FloatingAppBrandWordmark: View {
-    /// 0 = horizontal mittig im App-Header, 1 = mittig in der Drawer-Breite.
-    var menuProgress: CGFloat
-
-    var body: some View {
-        GeometryReader { geo in
-            let panelWidth = Theme.Chrome.drawerPanelWidth(screenWidth: geo.size.width)
-            let closedX = geo.size.width * 0.5
-            let openX = panelWidth * 0.5
-            let x = closedX + (openX - closedX) * menuProgress
-            // GeometryReader-Overlays liefern oft safeAreaInsets.top == 0 → UIKit-Fallback.
-            let y = Theme.Chrome.brandCenterY(safeAreaTop: geo.safeAreaInsets.top)
-            Wordmark()
-                .position(x: x, y: y)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-}
-
-/// Fester App-Header unter der Safe Area (68 pt). Wordmark kommt als Overlay darüber.
-struct AppChromeHeaderBar<Leading: View, Trailing: View>: View {
-    @ViewBuilder var leading: () -> Leading
+/// Fester App-Header: Wordmark links bündig, Safe Area über `safeAreaInset`.
+struct AppChromeHeaderBar<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     init(
-        @ViewBuilder leading: @escaping () -> Leading,
-        @ViewBuilder trailing: @escaping () -> Trailing = { Color.clear.frame(width: 44, height: 44) }
+        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
     ) {
-        self.leading = leading
         self.trailing = trailing
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            leading()
-                .frame(width: 44, height: 44)
-            Spacer(minLength: 0)
-            // Platz für die schwebende Wordmark — keine zweite Instanz hier.
-            Color.clear.frame(width: 1, height: 1)
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            Wordmark()
             Spacer(minLength: 0)
             trailing()
-                .frame(width: 44, height: 44)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: Theme.Chrome.headerHeight)
-        .padding(.horizontal, Theme.Space.lg)
+        .padding(.horizontal, Theme.Space.xl)
         .background(Theme.bg)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: Theme.Control.hairline)
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
-/// Sheet-Header mit derselben Headerhöhe und zentrierter Wordmark.
+/// Sheet-Header: Wordmark links, Schließen rechts.
 struct AppChromeSheetHeader: View {
     var closeTitle: String = "Schließen"
     var onClose: () -> Void
 
     var body: some View {
-        ZStack {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
             Wordmark()
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                Button(closeTitle, action: onClose)
-                    .font(Theme.buttonSecondary)
-                    .foregroundStyle(Theme.accent)
-            }
-            .padding(.horizontal, Theme.Space.lg)
+            Spacer(minLength: 0)
+            Button(closeTitle, action: onClose)
+                .font(Theme.buttonSecondary)
+                .foregroundStyle(Theme.accent)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Theme.Chrome.headerHeight)
+        .padding(.horizontal, Theme.Space.xl)
         .background(Theme.bg)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: Theme.Control.hairline)
+        }
     }
 }
 
