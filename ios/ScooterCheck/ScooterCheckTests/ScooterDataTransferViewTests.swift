@@ -1,7 +1,9 @@
 import XCTest
+import SwiftUI
+import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.0.
+/// Regression gates for Premium Diagnostic Animation 2.1.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -106,22 +108,23 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("Canvas"))
         XCTAssertTrue(src.contains("accessibilityReduceMotion"))
         XCTAssertTrue(src.contains("scenePhase"))
-        XCTAssertTrue(src.contains("diag_scooter_f3_cutaway"))
-        XCTAssertTrue(src.contains("diag_phone_bezel"))
-        XCTAssertTrue(src.contains("PCBGlowOverlay"))
+        XCTAssertTrue(src.contains("diag_unified_scene"))
+        XCTAssertTrue(src.contains("diag_pcb_glow_mask"))
+        XCTAssertTrue(src.contains("PCBChipGlowLayer"))
         XCTAssertTrue(src.contains("DiagnosticAnimationState"))
         XCTAssertTrue(src.contains("designPreviewLoop"))
+        XCTAssertTrue(src.contains("DEMO 15s"))
         XCTAssertFalse(src.contains("WKWebView"))
         XCTAssertFalse(src.lowercased().contains(".gif"))
-        // Keine stilisierten Vektor-Scooter-Pfade mehr als Hauptgrafik
         XCTAssertFalse(src.contains("stylizedScooter"))
-        // Freigegebene Labels / Farben
+        // Keine großen freischwebenden Glow-Kreise mehr als Primärtechnik
+        XCTAssertFalse(src.contains("PCBGlowOverlay"))
         XCTAssertTrue(src.contains("Steuergeräte"))
         XCTAssertTrue(src.contains("Fahrzeugdaten"))
         XCTAssertTrue(src.contains("Batteriedaten"))
         XCTAssertTrue(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
-        XCTAssertTrue(src.contains("0x1D232A"))
+        XCTAssertTrue(src.contains("0x2A323A")) // dunkle Balkenspur
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
     }
 
@@ -130,7 +133,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/Assets.xcassets")
-        for name in ["diag_scooter_f3_cutaway", "diag_phone_bezel"] {
+        for name in ["diag_unified_scene", "diag_pcb_glow_mask", "diag_phone_bezel", "diag_scooter_f3_cutaway"] {
             let png = assets
                 .appendingPathComponent("\(name).imageset")
                 .appendingPathComponent("\(name).png")
@@ -157,6 +160,51 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("dumpProgressCurrent"))
         XCTAssertTrue(src.contains("dumpProgressTotal"))
         XCTAssertTrue(src.contains("dumpProgressCurrent = index + 1"))
+    }
+
+    /// Echter Simulator-Render der Diagnosekarte (ImageRenderer) für CI-Artefakte.
+    @MainActor
+    func testRenderDiagnosticCardSnapshotsForCI() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("scootercheck-diag-snapshots", isDirectory: true)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let specs: [(String, DiagnosticAnimationState, Bool, Double?, Double?, Double?)] = [
+            ("idle", .idle, false, nil, nil, nil),
+            ("reading", .reading, false, 1.0, 0.55, 0.25),
+            ("demo", .reading, true, nil, nil, nil)
+        ]
+
+        for (name, state, demo, ecu, veh, bat) in specs {
+            let view = ScooterDataTransferView(
+                ecuProgress: ecu,
+                vehicleProgress: veh,
+                batteryProgress: bat,
+                isTransferring: state == .reading,
+                animationState: state,
+                statusText: demo ? "DEMO 15s Auslesevorschau" : "",
+                height: 220,
+                designPreviewLoop: demo
+            )
+            .frame(width: 390, height: 260)
+            .background(Color.black)
+
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            guard let image = renderer.uiImage, let data = image.pngData() else {
+                XCTFail("ImageRenderer failed for \(name)")
+                continue
+            }
+            let url = dir.appendingPathComponent("diag_snapshot_\(name).png")
+            try data.write(to: url)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), name)
+            print("DIAG_SNAPSHOT \(url.path)")
+        }
+
+        // Marker für CI-Find
+        let marker = dir.appendingPathComponent("READY.txt")
+        try "ok".write(to: marker, atomically: true, encoding: .utf8)
     }
 
     // MARK: - Helpers

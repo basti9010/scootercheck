@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Premium Diagnostic Animation 2.0 — mehrschichtige fotorealistische Fahrzeugdiagnostik.
-/// Keine GIF-Einzelbilder. Native SwiftUI (Canvas / TimelineView / Bézier).
+/// Premium Diagnostic Animation 2.1 — fotorealistische Studiokomposition.
+/// Native SwiftUI (Canvas / TimelineView / Bézier). Keine GIF-Einzelbilder.
 struct ScooterDataTransferView: View {
     /// Drei Balken: Steuergeräte / Fahrzeugdaten / Batteriedaten. `nil` = unbestimmt.
     var ecuProgress: Double?
@@ -19,6 +19,16 @@ struct ScooterDataTransferView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Normierte Layout-Anker der Unified-Studiografik (2048×1152).
+    private enum Layout {
+        /// Cutaway / Platinen-Cluster (Ursprung des Datenstroms).
+        static let pcb = CGRect(x: 0.28, y: 0.52, width: 0.22, height: 0.22)
+        /// Smartphone-Displayfläche für native UI.
+        static let screen = CGRect(x: 0.705, y: 0.14, width: 0.195, height: 0.72)
+        /// Empfangspunkt im Display (Ziel der Bahnen).
+        static let receive = CGPoint(x: 0.78, y: 0.42)
+    }
 
     private var resolvedState: DiagnosticAnimationState {
         if let animationState { return animationState }
@@ -52,10 +62,10 @@ struct ScooterDataTransferView: View {
 
     private var boardGlowIntensity: Double {
         switch resolvedState {
-        case .connecting: return 0.45
+        case .connecting: return 0.55
         case .reading: return 1.0
-        case .completed: return 0.7
-        default: return designPreviewLoop ? 1.0 : 0.15
+        case .completed: return 0.75
+        default: return designPreviewLoop ? 1.0 : 0.2
         }
     }
 
@@ -67,74 +77,90 @@ struct ScooterDataTransferView: View {
                 ZStack {
                     Color(hex: 0x12171C)
 
-                    // Ebene 1+2: fotorealistischer Scooter inkl. Cutaway-Platinen
-                    Image("diag_scooter_f3_cutaway")
+                    // Ebene 1+2+5: einheitliche Studiokomposition (Scooter + Phone)
+                    Image("diag_unified_scene")
                         .resizable()
-                        .scaledToFit()
-                        .frame(width: w * 0.62, height: h * 0.86)
-                        .position(x: w * 0.34, y: h * 0.54)
+                        .scaledToFill()
+                        .frame(width: w, height: h)
+                        .clipped()
                         .accessibilityHidden(true)
 
-                    // Ebene 3: animierte Leuchtmasken über dem Cutaway
-                    if boardGlowActive && animationsAllowed {
-                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
-                            PCBGlowOverlay(
-                                time: timeline.date.timeIntervalSinceReferenceDate,
-                                intensity: boardGlowIntensity
-                            )
-                            .frame(width: w * 0.28, height: h * 0.22)
-                            .position(x: w * 0.30, y: h * 0.58)
+                    // Ebene 3: präzise Platinen-Leuchtmaske (keine freischwebenden Kreise)
+                    if boardGlowActive {
+                        let pcbFrame = rect(Layout.pcb, in: w, h)
+                        if animationsAllowed {
+                            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
+                                PCBChipGlowLayer(
+                                    time: timeline.date.timeIntervalSinceReferenceDate,
+                                    intensity: boardGlowIntensity
+                                )
+                                .frame(width: pcbFrame.width, height: pcbFrame.height)
+                                .position(x: pcbFrame.midX, y: pcbFrame.midY)
+                            }
+                        } else {
+                            PCBChipGlowLayer(time: 0, intensity: boardGlowIntensity * 0.6, staticPose: true)
+                                .frame(width: pcbFrame.width, height: pcbFrame.height)
+                                .position(x: pcbFrame.midX, y: pcbFrame.midY)
                         }
-                    } else if boardGlowActive {
-                        PCBGlowOverlay(time: 0, intensity: boardGlowIntensity * 0.55, staticPose: true)
-                            .frame(width: w * 0.28, height: h * 0.22)
-                            .position(x: w * 0.30, y: h * 0.58)
                     }
 
-                    // Ebene 4: binärer Datenstrom (metaphorisch, keine Fahrzeugdaten)
+                    // Ebene 4: zusammenhängender Binärstrom Platinen → Display
                     if showBinaryStream {
+                        let paths = Self.streamPaths(width: w, height: h)
                         if animateStream {
                             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
                                 BinaryDataStreamCanvas(
                                     time: timeline.date.timeIntervalSinceReferenceDate,
-                                    paths: Self.streamPaths(width: w, height: h)
+                                    paths: paths,
+                                    receivePulseAt: CGPoint(x: w * Layout.receive.x, y: h * Layout.receive.y)
                                 )
                             }
                         } else {
                             BinaryDataStreamCanvas(
                                 time: 0,
-                                paths: Self.streamPaths(width: w, height: h),
-                                staticPose: true
+                                paths: paths,
+                                staticPose: true,
+                                receivePulseAt: CGPoint(x: w * Layout.receive.x, y: h * Layout.receive.y)
                             )
                         }
                     }
 
-                    // Ebene 5+6: Smartphone-Gehäuse + native Displayinhalte
+                    // Ebene 6: native Displayinhalte im Screen-Rect der Studiografik
+                    let screen = rect(Layout.screen, in: w, h)
                     Group {
                         if designPreviewLoop && animationsAllowed {
                             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
-                                phoneStack(previewTime: timeline.date.timeIntervalSinceReferenceDate)
+                                phoneDisplay(previewTime: timeline.date.timeIntervalSinceReferenceDate)
                             }
                         } else {
-                            phoneStack(previewTime: 0)
+                            phoneDisplay(previewTime: 0)
                         }
                     }
-                    .frame(width: min(128, w * 0.30), height: h * 0.90)
-                    .position(x: w * 0.80, y: h * 0.50)
+                    .frame(width: screen.width, height: screen.height)
+                    .position(x: screen.midX, y: screen.midY)
 
                     if resolvedState == .scanning && animationsAllowed {
                         scanningPulse
-                            .position(x: w * 0.80, y: h * 0.12)
+                            .position(x: w * 0.82, y: h * 0.08)
                     }
 
                     if resolvedState == .error {
-                        errorBadge
-                            .position(x: w * 0.5, y: h * 0.12)
+                        errorBadge.position(x: w * 0.5, y: h * 0.08)
                     }
 
                     if resolvedState == .completed {
-                        completedBadge
-                            .position(x: w * 0.5, y: h * 0.10)
+                        completedBadge.position(x: w * 0.5, y: h * 0.08)
+                    }
+
+                    if designPreviewLoop {
+                        Text("DEMO 15s")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(Color(hex: 0x6BDBC2))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(Color.black.opacity(0.55))
+                            .clipShape(Capsule())
+                            .position(x: w * 0.12, y: h * 0.08)
                     }
                 }
             }
@@ -158,59 +184,45 @@ struct ScooterDataTransferView: View {
         .accessibilityValue(statusText.isEmpty ? resolvedState.accessibilityLabel : statusText)
     }
 
-    // MARK: - Phone (Ebene 5 Gehäuse + Ebene 6 native UI)
+    private func rect(_ r: CGRect, in w: CGFloat, _ h: CGFloat) -> CGRect {
+        CGRect(x: r.origin.x * w, y: r.origin.y * h, width: r.width * w, height: r.height * h)
+    }
 
-    private func phoneStack(previewTime: TimeInterval) -> some View {
+    // MARK: - Native phone display (Ebene 6)
+
+    private func phoneDisplay(previewTime: TimeInterval) -> some View {
         let ecu = barValue(ecuProgress, preview: DesignPreviewProgress.ecu(previewTime))
         let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
         let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
-        return ZStack {
-            Image("diag_phone_bezel")
-                .resizable()
-                .scaledToFit()
-                .accessibilityHidden(true)
 
-            // Native Display — scharf, unabhängig von Asset-Auflösung
-            GeometryReader { g in
-                let insetX = g.size.width * 0.10
-                let insetTop = g.size.height * 0.10
-                let insetBottom = g.size.height * 0.08
-                VStack(spacing: 7) {
-                    HStack(spacing: 0) {
-                        Text("Scooter")
-                            .foregroundStyle(Color(hex: 0xF4F7FA))
-                        Text("Check")
-                            .foregroundStyle(Color(hex: 0x6BDBC2))
-                    }
-                    .font(.system(size: max(9, g.size.width * 0.11), weight: .semibold))
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                    .padding(.top, 4)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        transferBar(title: "Steuergeräte", value: ecu)
-                        transferBar(title: "Fahrzeugdaten", value: vehicle)
-                        transferBar(title: "Batteriedaten", value: battery)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, insetX)
-                .padding(.top, insetTop)
-                .padding(.bottom, insetBottom)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: g.size.width * 0.12, style: .continuous)
-                        .fill(Color(hex: 0x1D232A).opacity(0.92))
-                        .padding(.horizontal, g.size.width * 0.06)
-                        .padding(.vertical, g.size.height * 0.05)
-                )
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Text("Scooter")
+                    .foregroundStyle(Color(hex: 0xF4F7FA))
+                Text("Check")
+                    .foregroundStyle(Color(hex: 0x6BDBC2))
             }
+            .font(.system(size: 13, weight: .bold))
+            .minimumScaleFactor(0.75)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 10)
+
+            VStack(spacing: 8) {
+                transferRow(title: "Steuergeräte", systemImage: "cpu", value: ecu)
+                transferRow(title: "Fahrzeugdaten", systemImage: "cylinder.split.1x2", value: vehicle)
+                transferRow(title: "Batteriedaten", systemImage: "battery.100", value: battery)
+            }
+
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 8)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityHidden(true)
     }
 
-    /// IDLE: keine gefüllten Balken. Design-Preview: zeitgesteuert (nur QA).
     private func barValue(_ live: Double?, preview: Double) -> Double? {
         if designPreviewLoop { return preview }
         switch resolvedState {
@@ -219,29 +231,41 @@ struct ScooterDataTransferView: View {
         }
     }
 
-    private func transferBar(title: String, value: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(Color(hex: 0x93A1AE))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+    private func transferRow(title: String, systemImage: String, value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x6BDBC2).opacity(0.9))
+                Text(title)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0xC5D0D8))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
+                    // Inaktive Spur: dunkelgrau (nicht weiß)
                     Capsule()
-                        .fill(Color.white.opacity(0.08))
+                        .fill(Color(hex: 0x2A323A))
                     if let value {
                         Capsule()
                             .fill(Color(hex: 0x6BDBC2))
-                            .frame(width: max(4, g.size.width * min(1, max(0, value))))
+                            .frame(width: max(5, g.size.width * min(1, max(0, value))))
                     } else if resolvedState == .connecting || resolvedState == .scanning || resolvedState == .reading {
                         IndeterminateBarCapsule(active: animationsAllowed)
-                            .frame(width: g.size.width * 0.38)
+                            .frame(width: g.size.width * 0.36)
                     }
                 }
             }
-            .frame(height: 5)
+            .frame(height: 6)
         }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color(hex: 0x141A20).opacity(0.72))
+        )
     }
 
     private var scanningPulse: some View {
@@ -275,28 +299,29 @@ struct ScooterDataTransferView: View {
             .clipShape(Capsule())
     }
 
-    /// Zwei bis drei dezente Bézier-Bahnen von Platinen → Display.
+    /// Zwei bis drei eng benachbarte, geschwungene Bahnen: Platinen → Display.
     private static func streamPaths(width w: CGFloat, height h: CGFloat) -> [BinaryStreamPath] {
-        let start = CGPoint(x: w * 0.42, y: h * 0.54)
-        let end = CGPoint(x: w * 0.68, y: h * 0.42)
+        let origin = CGPoint(x: w * (Layout.pcb.midX + 0.02), y: h * Layout.pcb.midY)
+        let target = CGPoint(x: w * Layout.receive.x, y: h * Layout.receive.y)
+        let spread: CGFloat = h * 0.028
         return [
             BinaryStreamPath(
-                start: start,
-                control1: CGPoint(x: w * 0.50, y: h * 0.28),
-                control2: CGPoint(x: w * 0.60, y: h * 0.34),
-                end: end
+                start: origin,
+                control1: CGPoint(x: w * 0.48, y: h * 0.30),
+                control2: CGPoint(x: w * 0.62, y: h * 0.32),
+                end: target
             ),
             BinaryStreamPath(
-                start: CGPoint(x: start.x, y: start.y + h * 0.04),
-                control1: CGPoint(x: w * 0.52, y: h * 0.48),
-                control2: CGPoint(x: w * 0.62, y: h * 0.50),
-                end: CGPoint(x: end.x, y: end.y + h * 0.08)
+                start: CGPoint(x: origin.x, y: origin.y + spread),
+                control1: CGPoint(x: w * 0.49, y: h * 0.40),
+                control2: CGPoint(x: w * 0.63, y: h * 0.42),
+                end: CGPoint(x: target.x, y: target.y + spread * 0.85)
             ),
             BinaryStreamPath(
-                start: CGPoint(x: start.x - w * 0.02, y: start.y - h * 0.03),
-                control1: CGPoint(x: w * 0.48, y: h * 0.18),
-                control2: CGPoint(x: w * 0.58, y: h * 0.22),
-                end: CGPoint(x: end.x, y: end.y - h * 0.05)
+                start: CGPoint(x: origin.x - w * 0.01, y: origin.y - spread * 0.7),
+                control1: CGPoint(x: w * 0.47, y: h * 0.24),
+                control2: CGPoint(x: w * 0.61, y: h * 0.26),
+                end: CGPoint(x: target.x, y: target.y - spread * 0.7)
             )
         ]
     }
@@ -340,7 +365,7 @@ enum DiagnosticAnimationState: Equatable {
     }
 }
 
-// MARK: - Design-Preview Fortschritt (~15 s Zyklus, nur QA)
+// MARK: - Design-Preview Fortschritt (~15 s Zyklus, nur QA / DEMO)
 
 enum DesignPreviewProgress {
     /// Steuergeräte 0–5 s, Fahrzeugdaten 3–9 s, Batteriedaten 7–12 s, Hold bis 15 s.
@@ -363,59 +388,72 @@ enum DesignPreviewProgress {
     }
 }
 
-// MARK: - PCB glow (Ebene 3)
+// MARK: - PCB chip / trace glow (Ebene 3) — keine großen Kreise
 
-private struct PCBGlowOverlay: View {
+private struct PCBChipGlowLayer: View {
     let time: TimeInterval
     var intensity: Double = 1
     var staticPose: Bool = false
 
+    /// Relative Chip-Hotspots innerhalb der Maske (klein, auf Bauteilen).
+    private let chips: [(CGPoint, CGSize, Double, Double)] = [
+        // center, size, phase, period
+        (CGPoint(x: 0.42, y: 0.48), CGSize(width: 0.16, height: 0.22), 0.0, 2.5),
+        (CGPoint(x: 0.62, y: 0.40), CGSize(width: 0.12, height: 0.16), 0.8, 2.8),
+        (CGPoint(x: 0.28, y: 0.55), CGSize(width: 0.10, height: 0.14), 1.5, 3.0),
+        (CGPoint(x: 0.55, y: 0.62), CGSize(width: 0.09, height: 0.12), 0.4, 2.6),
+        (CGPoint(x: 0.72, y: 0.58), CGSize(width: 0.08, height: 0.10), 1.1, 2.9)
+    ]
+
     var body: some View {
-        Canvas { context, size in
-            let centers: [(CGPoint, Double, Double)] = [
-                (CGPoint(x: size.width * 0.35, y: size.height * 0.45), 0.0, 2.4),
-                (CGPoint(x: size.width * 0.58, y: size.height * 0.40), 0.7, 2.8),
-                (CGPoint(x: size.width * 0.48, y: size.height * 0.62), 1.4, 3.1)
-            ]
-            for (c, phase, period) in centers {
-                let pulse: Double
-                if staticPose {
-                    pulse = 0.55
-                } else {
-                    let u = ((time + phase) / period).truncatingRemainder(dividingBy: 1.0)
-                    // Sanftes Aufleuchten/Abdimmen (Halbperiode sinusförmig)
-                    pulse = 0.35 + 0.65 * (0.5 + 0.5 * sin(u * .pi * 2))
-                }
-                let radius = min(size.width, size.height) * 0.42
-                let rect = CGRect(
-                    x: c.x - radius,
-                    y: c.y - radius,
-                    width: radius * 2,
-                    height: radius * 2
-                )
-                let alpha = pulse * intensity * 0.55
-                context.fill(
-                    Path(ellipseIn: rect),
-                    with: .radialGradient(
-                        Gradient(colors: [
-                            Color(hex: 0x6BDBC2).opacity(alpha),
-                            Color(hex: 0x6BDBC2).opacity(alpha * 0.25),
-                            .clear
-                        ]),
-                        center: c,
-                        startRadius: 0,
-                        endRadius: radius
+        ZStack {
+            Image("diag_pcb_glow_mask")
+                .resizable()
+                .scaledToFit()
+                .opacity(0.35 * intensity)
+                .blendMode(.screen)
+
+            Canvas { context, size in
+                for (center, chipSize, phase, period) in chips {
+                    let pulse: Double
+                    if staticPose {
+                        pulse = 0.55
+                    } else {
+                        let u = ((time + phase) / period).truncatingRemainder(dividingBy: 1.0)
+                        pulse = 0.25 + 0.75 * (0.5 + 0.5 * sin(u * .pi * 2))
+                    }
+                    let rect = CGRect(
+                        x: size.width * (center.x - chipSize.width / 2),
+                        y: size.height * (center.y - chipSize.height / 2),
+                        width: size.width * chipSize.width,
+                        height: size.height * chipSize.height
                     )
-                )
+                    let alpha = pulse * intensity * 0.55
+                    // Kleine Chip-Masken, kein großer Kreis
+                    var path = Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) * 0.18)
+                    context.fill(path, with: .color(Color(hex: 0x6BDBC2).opacity(alpha)))
+
+                    // Dezenter Trace-Impuls entlang horizontaler Leiterbahn
+                    if !staticPose {
+                        let sweep = ((time + phase * 0.5) / (period * 1.2)).truncatingRemainder(dividingBy: 1.0)
+                        let traceY = rect.midY
+                        let traceX = size.width * (0.15 + 0.7 * sweep)
+                        let traceRect = CGRect(x: traceX - 6, y: traceY - 1.2, width: 14, height: 2.4)
+                        context.fill(
+                            Path(roundedRect: traceRect, cornerRadius: 1),
+                            with: .color(Color(hex: 0x6BDBC2).opacity(alpha * 0.7))
+                        )
+                    }
+                }
             }
+            .blendMode(.plusLighter)
         }
-        .blendMode(.plusLighter)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-// MARK: - Binary stream along cubic Bézier (Ebene 4)
+// MARK: - Binary stream (Ebene 4)
 
 private struct BinaryStreamPath {
     let start: CGPoint
@@ -428,10 +466,12 @@ private struct BinaryDataStreamCanvas: View {
     let time: TimeInterval
     let paths: [BinaryStreamPath]
     var staticPose: Bool = false
+    var receivePulseAt: CGPoint? = nil
 
-    /// ~3–4 s Übertragungsdauer pro Ziffer.
-    private let travelDuration: Double = 3.6
-    private let particlesPerPath = 8
+    /// ~3,5–4,5 s Übertragungsdauer pro Ziffer.
+    private let travelDuration: Double = 4.0
+    /// Gleichmäßige Abstände — dichter, zusammenhängender Strom.
+    private let particlesPerPath = 10
 
     var body: some View {
         Canvas { context, _ in
@@ -439,27 +479,36 @@ private struct BinaryDataStreamCanvas: View {
                 var guide = Path()
                 guide.move(to: path.start)
                 guide.addCurve(to: path.end, control1: path.control1, control2: path.control2)
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.12)), lineWidth: 1.2)
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.10)), lineWidth: 1.0)
 
                 for i in 0..<particlesPerPath {
-                    let phase = (Double(i) + Double(pathIndex) * 0.27) / Double(particlesPerPath)
+                    // Gleichmäßiger Phasenversatz entlang der Bahn
+                    let phase = Double(i) / Double(particlesPerPath)
+                    let pathPhase = Double(pathIndex) * 0.08
                     let t: Double
                     if staticPose {
-                        if i % 3 != 0 { continue }
-                        t = phase
+                        t = (phase + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     } else {
-                        t = (time / travelDuration + phase).truncatingRemainder(dividingBy: 1.0)
+                        t = (time / travelDuration + phase + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     }
                     let p = cubicPoint(t: t, p0: path.start, p1: path.control1, p2: path.control2, p3: path.end)
-                    let fadeIn = smoothstep(0, 0.10, t)
-                    let fadeOut = 1 - smoothstep(0.86, 1.0, t)
-                    let alpha = fadeIn * fadeOut * 0.92
-                    let bit = ((i + pathIndex + Int(floor(time * 2))) % 2 == 0) ? "1" : "0"
+                    let fadeIn = smoothstep(0, 0.08, t)
+                    let fadeOut = 1 - smoothstep(0.88, 1.0, t)
+                    let alpha = fadeIn * fadeOut * 0.95
+                    let bit = ((i + pathIndex) % 2 == 0) ? "1" : "0"
 
                     let label = Text(bit)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .foregroundColor(Color(hex: 0x6BDBC2).opacity(alpha))
-                    context.draw(context.resolve(label), at: CGPoint(x: p.x - 3, y: p.y - 6))
+                    context.draw(context.resolve(label), at: CGPoint(x: p.x - 4, y: p.y - 8))
+
+                    // Dezenter Empfangsimpuls am Display
+                    if !staticPose, t > 0.92, let recv = receivePulseAt {
+                        let pulse = smoothstep(0.92, 1.0, t)
+                        let r = 3.0 + 5.0 * pulse
+                        let ring = Path(ellipseIn: CGRect(x: recv.x - r, y: recv.y - r, width: r * 2, height: r * 2))
+                        context.stroke(ring, with: .color(Color(hex: 0x6BDBC2).opacity(0.25 * (1 - pulse))), lineWidth: 1)
+                    }
                 }
             }
         }
@@ -491,7 +540,7 @@ private struct IndeterminateBarCapsule: View {
     var body: some View {
         Capsule()
             .fill(Color(hex: 0x6BDBC2).opacity(0.85))
-            .offset(x: active && phase ? 22 : 0)
+            .offset(x: active && phase ? 18 : 0)
             .animation(
                 active
                     ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true)
@@ -598,9 +647,9 @@ struct ScooterDataTransferView_Previews: PreviewProvider {
             .previewDisplayName("IDLE")
 
             ScooterDataTransferView(
-                ecuProgress: nil,
-                vehicleProgress: nil,
-                batteryProgress: nil,
+                ecuProgress: 1,
+                vehicleProgress: 0.55,
+                batteryProgress: 0.2,
                 isTransferring: true,
                 animationState: .reading,
                 statusText: "Diagnosefelder lesen",
@@ -621,7 +670,7 @@ struct ScooterDataTransferView_Previews: PreviewProvider {
             )
             .padding()
             .background(Color.black)
-            .previewDisplayName("Design Preview 15s")
+            .previewDisplayName("DEMO Preview 15s")
         }
     }
 }
