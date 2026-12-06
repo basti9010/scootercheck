@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.2.
+/// Regression gates for Premium Diagnostic Animation 2.3.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -144,8 +144,18 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
         XCTAssertTrue(src.contains("0x2A323A"))
-        XCTAssertTrue(src.contains("travelDuration: Double = 4.5"))
+        XCTAssertTrue(src.contains("travelDuration: Double = 4.6"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
+        // 2.3 — Displaymaske, Wordmark, kompakte Karten, Studio-Ambient
+        XCTAssertTrue(src.contains("clipShape(RoundedRectangle"))
+        XCTAssertTrue(src.contains("screenInsetX"))
+        XCTAssertTrue(src.contains("screenInsetX: CGFloat = 0.09"))
+        XCTAssertTrue(src.contains("studioAmbient"))
+        XCTAssertTrue(src.contains("HStack(spacing: 0)"))
+        XCTAssertTrue(src.contains("Text(\"Scooter\")"))
+        XCTAssertTrue(src.contains("Text(\"Check\")"))
+        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.3"))
+        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.7175"))
     }
 
     func testPhotorealAssetsExistInCatalog() throws {

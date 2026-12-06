@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Premium Diagnostic Animation 2.2 — fotorealistische Studiokomposition
-/// mit gemeinsamem Koordinatensystem (aspect-fit). Keine GIF-/WebView-Ersatzanimation.
+/// Premium Diagnostic Animation 2.3 — Display-Clipping + zusammenhängender Datenstrom.
+/// Fahrzeug-Cutaway aus 2.2 beibehalten. Keine GIF-/WebView-Ersatzanimation.
 struct ScooterDataTransferView: View {
     /// Drei Balken: Steuergeräte / Fahrzeugdaten / Batteriedaten. `nil` = unbestimmt.
     var ecuProgress: Double?
@@ -21,23 +21,26 @@ struct ScooterDataTransferView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// Normierte Anker relativ zur Unified-Scene (3072×1728 Aspekt 16:9).
-    /// Anker aus UI/UX-Brief 2.2; Komponenten illustrativ (keine Teardown-Doku).
+    /// Screen-Box aus Asset-Messung; Komponenten illustrativ (keine Teardown-Doku).
     private enum Layout {
         static let sceneAspect: CGFloat = 16.0 / 9.0
-        /// Cutaway-Hülle / Strom-Ursprungszone.
-        static let cutaway = CGRect(x: 0.175, y: 0.620, width: 0.265, height: 0.145)
-        /// Batterie-Hauptvolumen (länglich im Deck).
-        static let battery = CGRect(x: 0.185, y: 0.655, width: 0.155, height: 0.085)
-        /// BMS am Packende.
-        static let bms = CGRect(x: 0.325, y: 0.650, width: 0.035, height: 0.055)
-        /// Steuergerät / Controller-Modul.
-        static let controller = CGRect(x: 0.355, y: 0.645, width: 0.075, height: 0.095)
-        /// Datenstrom-Ursprung an sichtbarer Elektronik.
-        static let streamOrigin = CGPoint(x: 0.30, y: 0.69)
-        /// Smartphone-Displayfläche für native UI.
-        static let screen = CGRect(x: 0.725, y: 0.155, width: 0.160, height: 0.690)
-        /// Empfangspunkt im Display (links-mitte).
-        static let receive = CGPoint(x: 0.745, y: 0.42)
+        /// Cutaway um gemessene Mint-Elektronik.
+        static let cutaway = CGRect(x: 0.375, y: 0.550, width: 0.170, height: 0.220)
+        static let battery = CGRect(x: 0.385, y: 0.620, width: 0.140, height: 0.090)
+        static let bms = CGRect(x: 0.480, y: 0.600, width: 0.040, height: 0.055)
+        static let controller = CGRect(x: 0.400, y: 0.565, width: 0.080, height: 0.090)
+        /// Strom-Ursprung = Mint-Centroid der Scene.
+        static let streamOrigin = CGPoint(x: 0.401, y: 0.727)
+        /// Gemessene Displayglas-Bounding-Box (innen, vor Bezel).
+        static let screen = CGRect(x: 0.7197, y: 0.1591, width: 0.1735, height: 0.6956)
+        /// Empfang knapp links vom Glas — Ziffern verschwinden vor dem Display.
+        static let receive = CGPoint(x: 0.7175, y: 0.42)
+        /// Relative Eckenrundung des Displays (Anteil der Screen-Breite).
+        static let screenCornerFraction: CGFloat = 0.16
+        /// Seitlicher Innenabstand der UI innerhalb des Glases (≥ 7–9 %).
+        static let screenInsetX: CGFloat = 0.09
+        static let screenInsetTop: CGFloat = 0.07
+        static let screenInsetBottom: CGFloat = 0.05
     }
 
     private var resolvedState: DiagnosticAnimationState {
@@ -95,6 +98,11 @@ struct ScooterDataTransferView: View {
                         .position(x: space.contentMidX, y: space.contentMidY)
                         .accessibilityHidden(true)
 
+                    // Dezente Studio-Mint-Reflexion unter Scooter / am Phone-Empfang
+                    if boardGlowActive {
+                        studioAmbient(in: space, intensity: boardGlowIntensity)
+                    }
+
                     // Ebene 3: Komponentenbeleuchtung (Controller / BMS / dezente Batterieimpulse)
                     if boardGlowActive {
                         let cutaway = space.map(Layout.cutaway)
@@ -146,8 +154,9 @@ struct ScooterDataTransferView: View {
                         }
                     }
 
-                    // Ebene 6: native Displayinhalte — Displayhöhe voll nutzen
+                    // Ebene 6: native Displayinhalte — pixelgenau im Glas, geclippt
                     let screen = space.map(Layout.screen)
+                    let corner = screen.width * Layout.screenCornerFraction
                     Group {
                         if designPreviewLoop && animationsAllowed {
                             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
@@ -161,6 +170,7 @@ struct ScooterDataTransferView: View {
                         }
                     }
                     .frame(width: screen.width, height: screen.height)
+                    .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                     .position(x: screen.midX, y: screen.midY)
 
                     if resolvedState == .scanning && animationsAllowed {
@@ -216,20 +226,22 @@ struct ScooterDataTransferView: View {
         let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
         let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
 
-        // Phone-Layout-Fraktionen (UI/UX 2.2) — Summe ≈ 1.0, kein Spacer-Loch.
-        let padX = screenSize.width * 0.070
-        let padTop = screenSize.height * 0.055
-        let padBottom = screenSize.height * 0.055
-        let wordmarkH = screenSize.height * 0.090
-        let gapAfterWordmark = screenSize.height * 0.030
-        let cardH = screenSize.height * 0.238
-        let cardGap = screenSize.height * 0.028
-        let wordmarkSize = max(11, min(18, wordmarkH * 0.72))
-        let titleSize = max(8, min(12, cardH * 0.22))
-        let barHeight = max(5, min(9, screenSize.height * 0.0345))
-        let cardPadV = cardH * 0.140
+        // Kompakte Karten innerhalb der Displayglas-Insets — kein künstliches Vollfüllen.
+        let padX = screenSize.width * Layout.screenInsetX
+        let padTop = screenSize.height * Layout.screenInsetTop
+        let padBottom = screenSize.height * Layout.screenInsetBottom
+        let innerW = max(1, screenSize.width - padX * 2)
+        // Wordmark muss in innerW passen (~11 Glyphen, Faktor ≈ 0.62 · size).
+        let wordmarkSize = max(8, min(12, innerW * 0.155))
+        let cardGap = max(4, min(8, screenSize.height * 0.016))
+        let cardH = max(26, min(44, screenSize.height * 0.132))
+        let titleSize = max(7, min(9.5, min(cardH * 0.24, innerW * 0.118)))
+        let barHeight = max(3.5, min(6, cardH * 0.16))
+        let cardPadV = max(3.5, cardH * 0.11)
+        let cardRadius = max(5, cardH * 0.16)
 
-        return VStack(spacing: 0) {
+        return VStack(spacing: cardGap) {
+            // Zusammenhängendes Wordmark, zentriert, gemeinsame Grundlinie
             HStack(spacing: 0) {
                 Text("Scooter")
                     .foregroundStyle(Color(hex: 0xF4F7FA))
@@ -237,11 +249,10 @@ struct ScooterDataTransferView: View {
                     .foregroundStyle(Color(hex: 0x6BDBC2))
             }
             .font(.system(size: wordmarkSize, weight: .bold))
-            .minimumScaleFactor(0.7)
             .lineLimit(1)
-            .frame(maxWidth: .infinity, maxHeight: wordmarkH, alignment: .leading)
-
-            Color.clear.frame(height: gapAfterWordmark)
+            .minimumScaleFactor(0.55)
+            .frame(maxWidth: innerW, alignment: .center)
+            .padding(.bottom, max(2, cardGap * 0.35))
 
             transferRow(
                 title: "Steuergeräte",
@@ -249,11 +260,10 @@ struct ScooterDataTransferView: View {
                 value: ecu,
                 titleSize: titleSize,
                 barHeight: barHeight,
-                cardPadV: cardPadV
+                cardPadV: cardPadV,
+                cornerRadius: cardRadius
             )
             .frame(height: cardH)
-
-            Color.clear.frame(height: cardGap)
 
             transferRow(
                 title: "Fahrzeugdaten",
@@ -261,11 +271,10 @@ struct ScooterDataTransferView: View {
                 value: vehicle,
                 titleSize: titleSize,
                 barHeight: barHeight,
-                cardPadV: cardPadV
+                cardPadV: cardPadV,
+                cornerRadius: cardRadius
             )
             .frame(height: cardH)
-
-            Color.clear.frame(height: cardGap)
 
             transferRow(
                 title: "Batteriedaten",
@@ -273,14 +282,18 @@ struct ScooterDataTransferView: View {
                 value: battery,
                 titleSize: titleSize,
                 barHeight: barHeight,
-                cardPadV: cardPadV
+                cardPadV: cardPadV,
+                cornerRadius: cardRadius
             )
             .frame(height: cardH)
+
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, padX)
         .padding(.top, padTop)
         .padding(.bottom, padBottom)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(width: screenSize.width, height: screenSize.height, alignment: .top)
+        .clipped()
         .accessibilityHidden(true)
     }
 
@@ -298,9 +311,10 @@ struct ScooterDataTransferView: View {
         value: Double?,
         titleSize: CGFloat,
         barHeight: CGFloat,
-        cardPadV: CGFloat
+        cardPadV: CGFloat,
+        cornerRadius: CGFloat
     ) -> some View {
-        VStack(alignment: .leading, spacing: max(3, titleSize * 0.35)) {
+        VStack(alignment: .leading, spacing: max(2, titleSize * 0.28)) {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.system(size: titleSize * 0.95, weight: .semibold))
@@ -309,7 +323,7 @@ struct ScooterDataTransferView: View {
                     .font(.system(size: titleSize, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xF4F7FA).opacity(0.92))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.72)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -332,13 +346,54 @@ struct ScooterDataTransferView: View {
             }
             .frame(height: barHeight)
         }
-        .padding(.horizontal, max(6, titleSize * 0.7))
+        .padding(.horizontal, max(6, titleSize * 0.65))
         .padding(.vertical, cardPadV)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(hex: 0x141A20).opacity(0.78))
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(Color(hex: 0x141A20).opacity(0.82))
         )
+    }
+
+    private func studioAmbient(in space: DiagnosticSceneSpace, intensity: Double) -> some View {
+        let underScooter = space.map(CGPoint(x: 0.36, y: 0.86))
+        let nearPhone = space.map(Layout.receive)
+        return ZStack {
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(hex: 0x6BDBC2).opacity(0.12 * intensity),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: space.content.width * 0.16
+                    )
+                )
+                .frame(width: space.content.width * 0.34, height: space.content.height * 0.10)
+                .position(underScooter)
+                .blendMode(.screen)
+            if showBinaryStream {
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: 0x6BDBC2).opacity(0.10 * intensity),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: space.content.width * 0.08
+                        )
+                    )
+                    .frame(width: space.content.width * 0.14, height: space.content.height * 0.12)
+                    .position(nearPhone)
+                    .blendMode(.screen)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var scanningPulse: some View {
@@ -372,30 +427,31 @@ struct ScooterDataTransferView: View {
             .clipShape(Capsule())
     }
 
-    /// 2–3 enge Bézier-Bahnen in SceneSpace-Koordinaten.
+    /// 2–3 eng benachbarte Bahnen: Elektronik → linker Displayrand (nicht über UI).
     private func streamPaths(in space: DiagnosticSceneSpace) -> [BinaryStreamPath] {
         let origin = space.map(Layout.streamOrigin)
         let target = space.map(Layout.receive)
-        let spread = space.content.height * 0.024
-        let c1a = space.map(CGPoint(x: 0.50, y: 0.30))
-        let c2a = space.map(CGPoint(x: 0.64, y: 0.32))
-        let c1b = space.map(CGPoint(x: 0.51, y: 0.40))
-        let c2b = space.map(CGPoint(x: 0.65, y: 0.42))
-        let c1c = space.map(CGPoint(x: 0.49, y: 0.24))
-        let c2c = space.map(CGPoint(x: 0.63, y: 0.26))
+        let spread = space.content.height * 0.016
+        let c1 = space.map(CGPoint(x: 0.52, y: 0.48))
+        let c2 = space.map(CGPoint(x: 0.64, y: 0.40))
         return [
-            BinaryStreamPath(start: origin, control1: c1a, control2: c2a, end: target),
             BinaryStreamPath(
-                start: CGPoint(x: origin.x, y: origin.y + spread),
-                control1: c1b,
-                control2: c2b,
-                end: CGPoint(x: target.x, y: target.y + spread * 0.85)
+                start: CGPoint(x: origin.x, y: origin.y - spread),
+                control1: CGPoint(x: c1.x, y: c1.y - spread * 1.2),
+                control2: CGPoint(x: c2.x, y: c2.y - spread),
+                end: CGPoint(x: target.x, y: target.y - spread * 0.6)
             ),
             BinaryStreamPath(
-                start: CGPoint(x: origin.x - space.content.width * 0.008, y: origin.y - spread * 0.7),
-                control1: c1c,
-                control2: c2c,
-                end: CGPoint(x: target.x, y: target.y - spread * 0.7)
+                start: origin,
+                control1: c1,
+                control2: c2,
+                end: target
+            ),
+            BinaryStreamPath(
+                start: CGPoint(x: origin.x, y: origin.y + spread),
+                control1: CGPoint(x: c1.x, y: c1.y + spread * 1.1),
+                control2: CGPoint(x: c2.x, y: c2.y + spread),
+                end: CGPoint(x: target.x, y: target.y + spread * 0.6)
             )
         ]
     }
@@ -543,14 +599,14 @@ private struct ComponentGlowLayer: View {
                 .blendMode(.screen)
 
             Canvas { context, size in
-                // Controller — stärkere Impulse
+                // Controller — etwas deutlicher
                 drawModule(
                     context: context,
                     size: size,
                     rect: controller,
                     phase: 0.0,
-                    period: 2.6,
-                    strength: 0.7
+                    period: 2.5,
+                    strength: 0.85
                 )
                 // BMS — versetzt
                 drawModule(
@@ -558,8 +614,8 @@ private struct ComponentGlowLayer: View {
                     size: size,
                     rect: bms,
                     phase: 1.1,
-                    period: 2.9,
-                    strength: 0.55
+                    period: 2.8,
+                    strength: 0.6
                 )
                 // Batterie — nur dezente Kantenimpulse, keine Vollfärbung
                 drawModule(
@@ -567,8 +623,8 @@ private struct ComponentGlowLayer: View {
                     size: size,
                     rect: battery,
                     phase: 1.8,
-                    period: 3.1,
-                    strength: 0.22,
+                    period: 3.0,
+                    strength: 0.18,
                     edgeOnly: true
                 )
             }
@@ -633,8 +689,9 @@ private struct BinaryDataStreamCanvas: View {
     var receivePulseAt: CGPoint? = nil
 
     /// ~4–5 s Übertragungsdauer pro Ziffer.
-    private let travelDuration: Double = 4.5
-    private let particlesPerPath = 11
+    private let travelDuration: Double = 4.6
+    /// Gleichmäßige Abstände — zusammenhängendes Band.
+    private let particlesPerPath = 12
 
     var body: some View {
         Canvas { context, _ in
@@ -642,34 +699,42 @@ private struct BinaryDataStreamCanvas: View {
                 var guide = Path()
                 guide.move(to: path.start)
                 guide.addCurve(to: path.end, control1: path.control1, control2: path.control2)
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.09)), lineWidth: 1.0)
+                // Schmale mintfarbene Lichtspur entlang der Bahn
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.16)), lineWidth: 2.2)
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.07)), lineWidth: 5.0)
 
                 for i in 0..<particlesPerPath {
                     let phase = Double(i) / Double(particlesPerPath)
-                    let pathPhase = Double(pathIndex) * 0.07
+                    let pathPhase = Double(pathIndex) * 0.045
                     let t: Double
                     if staticPose {
                         t = (phase + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     } else {
                         t = (time / travelDuration + phase + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     }
+                    // Vor dem Displayrand vollständig ausblenden
+                    let fadeIn = softstep(0, 0.05, t)
+                    let fadeOut = 1 - softstep(0.72, 0.88, t)
+                    let alpha = fadeIn * fadeOut * 0.96
+                    guard alpha > 0.04 else { continue }
+
                     let p = cubicPoint(t: t, p0: path.start, p1: path.control1, p2: path.control2, p3: path.end)
-                    let fadeIn = smoothstep(0, 0.07, t)
-                    let fadeOut = 1 - smoothstep(0.90, 1.0, t)
-                    let alpha = fadeIn * fadeOut * 0.95
+                    // Hart vor dem Empfangspunkt / Displayglas stoppen
+                    if let recv = receivePulseAt, p.x >= recv.x - 2 { continue }
+
                     let bit = ((i + pathIndex) % 2 == 0) ? "1" : "0"
-
                     let label = Text(bit)
-                        .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 18, weight: .semibold, design: .monospaced))
                         .foregroundColor(Color(hex: 0x6BDBC2).opacity(alpha))
-                    context.draw(context.resolve(label), at: CGPoint(x: p.x - 4, y: p.y - 8))
+                    context.draw(context.resolve(label), at: CGPoint(x: p.x - 5, y: p.y - 9))
+                }
 
-                    if !staticPose, t > 0.93, let recv = receivePulseAt {
-                        let pulse = smoothstep(0.93, 1.0, t)
-                        let r = 2.5 + 4.5 * pulse
-                        let ring = Path(ellipseIn: CGRect(x: recv.x - r, y: recv.y - r, width: r * 2, height: r * 2))
-                        context.stroke(ring, with: .color(Color(hex: 0x6BDBC2).opacity(0.22 * (1 - pulse))), lineWidth: 1)
-                    }
+                // Dezenter Empfangsimpuls am Displayrand (kein freischwebender Kreis über UI)
+                if !staticPose, let recv = receivePulseAt {
+                    let pulse = 0.5 + 0.5 * sin(time * 2.2 + Double(pathIndex))
+                    let r: CGFloat = 2.5 + CGFloat(pulse)
+                    let glow = Path(ellipseIn: CGRect(x: recv.x - r, y: recv.y - r, width: r * 2, height: r * 2))
+                    context.fill(glow, with: .color(Color(hex: 0x6BDBC2).opacity(0.12 * pulse)))
                 }
             }
         }
@@ -688,7 +753,7 @@ private struct BinaryDataStreamCanvas: View {
         return CGPoint(x: x, y: y)
     }
 
-    private func smoothstep(_ e0: Double, _ e1: Double, _ x: Double) -> Double {
+    private func softstep(_ e0: Double, _ e1: Double, _ x: Double) -> Double {
         let t = min(1, max(0, (e1 == e0) ? 0 : (x - e0) / (e1 - e0)))
         return t * t * (3 - 2 * t)
     }

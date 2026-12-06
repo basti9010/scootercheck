@@ -1,13 +1,28 @@
-# Premium Diagnostic Animation 2.2 — Asset-Spezifikation
+# Premium Diagnostic Animation 2.3 — Asset-Spezifikation
 
 Stand: 2026-12-06 (Europe/Berlin)
 
-**Freigabestatus:** technisch weiterentwickelt, **keine visuelle Freigabe**.  
+**Freigabestatus:** technisch weiterentwickelt (Display-Clipping + Datenstrom), **keine visuelle Freigabe**.  
 Verbindlicher Qualitätsstandard: ursprüngliche fotorealistische PNG-Referenz.
 
 Die Cutaway-Elektronik ist eine **illustrative** Diagnosedarstellung — keine exakte F3-Pro-Teardown-Dokumentation, keine Pinbelegungen, keine Reparaturanleitung.
 
 Caption (Assets / QA): **„Schematische Darstellung — keine Werkstatt-/Teardown-Genauigkeit.“**
+
+## 2.3 — Display-Fix & Datenstrom (Änderungen gegenüber 2.2)
+
+Fahrzeug-Cutaway aus 2.2 **beibehalten** (keine erneute Neugestaltung).
+
+| Thema | Umsetzung |
+|---|---|
+| Displayglas-BBox | Gemessen am Asset: `0.7197×0.1591×0.1735×0.6956` |
+| Clipping | `clipShape(RoundedRectangle)` mit `cornerRadius = screen.width × 0.16` + `.clipped()` |
+| Innenabstand | ≥ 7–9 % seitlich (`screenInsetX = 0.09`), Top/Bottom 0.07 / 0.05 |
+| Wordmark | `Scooter` weiß + `Check` mint `#6BDBC2`, `HStack(spacing: 0)`, zentriert, skaliert auf `innerW` |
+| Statuskarten | Kompakt (Höhe max. 44 pt), abgerundet, CPU / DB / Batterie-SF-Symbols |
+| Datenstrom | 3 eng benachbarte Bahnen, ~4,6 s, soft fade + harter Cut vor `receive` (0.7175, links vom Glas) |
+| Platinenlicht | Stärkere Controller-/BMS-Impulse (2,5–3,0 s), Batterie nur Kante |
+| Studio | Dezente Mint-Reflexion unter Scooter + Empfangsschein am Phone |
 
 ## Komponenten-Plausibilität (F-Klasse / Ninebot-Deck-Tendenz)
 
@@ -57,14 +72,25 @@ Native Displayinhalte bleiben ungerastert (SwiftUI).
 
 - Separate Alpha-Masken: `battery`, `controller`, `bms` für präzisere Impulse
 
-## Native Architektur 2.2
+## Native Architektur 2.3
 
 - `DiagnosticSceneSpace`: aspect-fit, gemeinsames Koordinatensystem für Scene/Masken/Strom/Display
 - Kein `scaledToFill` für die Studiografik
-- Scene-Anker + Phone-Fraktionen laut UI/UX-Brief 2.2 (`phoneScreen` 0.725×0.155×0.160×0.690; Karten je 0.238 H)
+- Display-UI ausschließlich innerhalb der Glas-Maske (kein Überstand über den Bezel)
 - DEMO-Zyklus **20 s** (Badge `DEMO`)
-- Binärstrom ~**4,5 s**, COMPLETED blendet Strom aus
-- Fortschritt: echte **0 % = leer** (kein Mindest-pt)
+- Binärstrom ~**4,6 s**, COMPLETED blendet Strom aus; Ziffern enden am linken Glasrand
+- Fortschritt: echte **0 % = leer** (kein Mindest-pt); Quelle `ScooterTransferProgressMapper`
+
+## QA-Artefakte (2.3)
+
+Unter `docs/design/premium-diagnostic-animation-2/`:
+
+- `diag23_full_reading.png` — Gesamtansicht (Layout-Overlay)
+- `diag23_phone_detail.png` — Display-Detail
+- `diag23_stream_detail.png` — Datenstrom-Detail
+- `diag23_vs_png_reference.jpg` — Vergleich zur PNG-Referenz
+
+Native Simulator-Snapshots liefert CI (`diag_snapshot_*.png` via `ImageRenderer`). Layout-Overlays ersetzen die native Bewertung nicht.
 
 ## Nicht erlaubt
 
