@@ -1,0 +1,239 @@
+require "fileutils"
+default_platform(:ios)
+
+BUNDLE_ID = "com.scootercheck.app"
+APP_NAME = "ScooterCheck"
+APP_SKU = "scootercheck-ios"
+MARKETING_VERSION = "1.0.0"
+MATCH_GIT_URL = "https://github.com/basti9010/scootercheck-certs"
+
+platform :ios do
+  desc "Signed Device IPA via Match readonly — NEVER uploads to TestFlight / ASC"
+  lane :signed_preflight do
+    setup_ci if ENV["CI"]
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
+      is_key_content_base64: ENV["APP_STORE_CONNECT_API_KEY_IS_BASE64"] == "true",
+      duration: 1200,
+      in_house: false
+    )
+
+    git_auth = match_git_basic_auth!
+
+    # READ-ONLY — no cert/profile generation, no nuke, no revoke.
+    match(
+      type: "appstore",
+      api_key: api_key,
+      app_identifier: [BUNDLE_ID],
+      team_id: ENV.fetch("APPLE_TEAM_ID"),
+      git_url: MATCH_GIT_URL,
+      git_basic_authorization: git_auth,
+      readonly: true
+    )
+
+    apply_manual_signing!
+
+    increment_version_number(
+      version_number: MARKETING_VERSION,
+      xcodeproj: "ScooterCheck.xcodeproj"
+    )
+
+    build_number = apple_compatible_preflight_build_number!(
+      ENV["PREFLIGHT_BUILD_NUMBER"].to_s.strip
+    )
+    UI.message("Preflight CFBundleVersion=#{build_number} (temporary — not final TF upload number)")
+    increment_build_number(
+      build_number: build_number,
+      xcodeproj: "ScooterCheck.xcodeproj"
+    )
+
+    build_signed_ipa!
+
+    ipa = resolve_built_ipa!
+    UI.success("Signed preflight IPA ready: #{ipa} (#{File.size(ipa)} bytes) — upload NOT performed")
+  end
+
+  # DISABLED for ScooterCheck 5.1+ — use Signed Preflight + verified IPA upload only.
+  # Any call must fail closed (no rebuild/upload outside hardened GHA path).
+  desc "DISABLED — use signed_preflight + GitHub Actions verified upload"
+  lane :beta do
+    UI.user_error!(
+      "lane beta is DISABLED for ScooterCheck 5.1+. " \
+      "Use Signed Preflight (no upload) then the TestFlight workflow " \
+      "(confirm_upload=UPLOAD, SHA-256 continuity, environment testflight-release)."
+    )
+  end
+end
+
+def match_git_basic_auth!
+  match_token = ENV["MATCH_GITHUB_TOKEN"].to_s.strip
+  match_basic = ENV["MATCH_GIT_BASIC_AUTHORIZATION"].to_s.strip
+  if !match_token.empty?
+    Base64.strict_encode64("basti9010:#{match_token}")
+  elsif !match_basic.empty?
+    match_basic
+  else
+    UI.user_error!("MATCH_GITHUB_TOKEN oder MATCH_GIT_BASIC_AUTHORIZATION fehlt")
+  end
+end
+
+def apply_manual_signing!
+  update_code_signing_settings(
+    use_automatic_signing: false,
+    path: "ScooterCheck.xcodeproj",
+    team_id: ENV.fetch("APPLE_TEAM_ID"),
+    bundle_identifier: BUNDLE_ID,
+    code_sign_identity: "iPhone Distribution",
+    profile_name: ENV["sigh_com.scootercheck.app_appstore_profile-name"]
+  )
+end
+
+def project_root!
+  File.expand_path("..", __dir__)
+end
+
+# Prefer gym/build_app lane context; never resolve relative to fastlane/ cwd.
+def resolve_built_ipa!
+  candidates = []
+  from_context = lane_context[SharedValues::IPA_OUTPUT_PATH].to_s.strip
+  candidates << File.expand_path(from_context) unless from_context.empty?
+
+  root = project_root!
+  candidates << File.join(root, "build", "ScooterCheck.ipa")
+  Dir.glob(File.join(root, "build", "*.ipa")).sort.each { |p| candidates << p }
+
+  ipa = candidates.uniq.find { |p| File.file?(p) }
+  unless ipa
+    UI.user_error!("IPA missing after build_app. Tried: #{candidates.uniq.join(', ')}")
+  end
+  ipa
+end
+
+# CFBundleVersion: 1–3 period-separated non-negative integers (Apple).
+def apple_compatible_preflight_build_number!(raw)
+  value = raw.to_s.strip
+  if value.empty?
+    now = Time.now.utc
+    # Three integer components, no leading-zero ambiguity (Apple CFBundleVersion).
+    date_part = (now.year % 100) * 10_000 + now.month * 100 + now.day
+    time_part = now.hour * 100 + now.min
+    value = "9.#{date_part}.#{time_part}"
+  end
+  unless value.match?(/\A\d{1,18}(\.\d{1,18}){0,2}\z/)
+    UI.user_error!("CFBundleVersion '#{value}' is not Apple-compatible (use 1–3 integer components)")
+  end
+  value
+end
+
+def build_signed_ipa!
+  out_dir = File.join(project_root!, "build")
+  FileUtils.mkdir_p(out_dir)
+  build_app(
+    project: "ScooterCheck.xcodeproj",
+    scheme: "ScooterCheck",
+    configuration: "Release",
+    export_method: "app-store",
+    clean: true,
+    destination: "generic/platform=iOS",
+    skip_package_dependencies_resolution: false,
+    output_directory: out_dir,
+    output_name: "ScooterCheck.ipa",
+    export_options: {
+      signingStyle: "manual",
+      provisioningProfiles: {
+        BUNDLE_ID => ENV["sigh_com.scootercheck.app_appstore_profile-name"]
+      }
+    },
+    xcargs: "SUPPORTED_PLATFORMS=iphoneos SUPPORTS_MACCATALYST=NO"
+  )
+end
+
+def connect_token!
+  require "spaceship"
+
+  key_content = ENV.fetch("APP_STORE_CONNECT_API_KEY_P8")
+  key_content = Base64.decode64(key_content) if ENV["APP_STORE_CONNECT_API_KEY_IS_BASE64"] == "true"
+
+  token = Spaceship::ConnectAPI::Token.create(
+    key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+    issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+    key: key_content
+  )
+  Spaceship::ConnectAPI.token = token
+  token
+end
+
+# Create Developer Portal Bundle ID + App Store Connect app so ScooterCheck
+# is independent from TuningScanner (com.tuningscanner).
+def ensure_scootercheck_app!(api_key:)
+  connect_token!
+
+  bundle = Spaceship::ConnectAPI::BundleId.all.find { |b| b.identifier == BUNDLE_ID }
+  if bundle.nil?
+    UI.important("Creating Bundle ID #{BUNDLE_ID}…")
+    bundle = Spaceship::ConnectAPI::BundleId.create(
+      name: "ScooterCheck",
+      identifier: BUNDLE_ID,
+      platform: "IOS"
+    )
+    UI.success("Created Bundle ID #{bundle.identifier}")
+  else
+    UI.success("Bundle ID already exists: #{bundle.identifier}")
+  end
+
+  app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+  if app.nil?
+    UI.important("Creating App Store Connect app #{APP_NAME} (#{BUNDLE_ID})…")
+    begin
+      Spaceship::ConnectAPI::App.create(
+        name: APP_NAME,
+        primary_locale: "de-DE",
+        version_string: MARKETING_VERSION,
+        sku: APP_SKU,
+        bundle_id: BUNDLE_ID,
+        platforms: ["IOS"]
+      )
+      UI.success("Created App Store Connect app #{APP_NAME}")
+    rescue => create_error
+      UI.user_error!(<<~MSG)
+        Bundle-ID #{BUNDLE_ID} existiert, aber die App Store Connect App fehlt.
+        Der API-Key darf Apps nicht anlegen (nur lesen/updaten).
+
+        Bitte einmalig manuell anlegen:
+        1. https://appstoreconnect.apple.com → Meine Apps → (+) Neue App
+        2. Plattformen: iOS
+        3. Name: ScooterCheck
+        4. Sprache: Deutsch (oder primäre Sprache wählen)
+        5. Bundle-ID: #{BUNDLE_ID}  ← bereits angelegt, in der Liste wählen
+        6. SKU: #{APP_SKU}
+        7. Speichern, danach TestFlight-Workflow erneut starten
+
+        API-Detail: #{create_error.message}
+      MSG
+    end
+  else
+    UI.success("App Store Connect app already exists: #{app.name} (#{BUNDLE_ID})")
+  end
+rescue => e
+  UI.user_error!("Could not ensure ScooterCheck Bundle ID: #{e.message}")
+end
+
+def revoke_orphan_distribution_certs!(ids:)
+  connect_token!
+
+  Spaceship::ConnectAPI::Certificate.all.each do |cert|
+    next unless ids.include?(cert.id)
+    UI.important("Revoking orphan certificate #{cert.id} (#{cert.certificate_type})…")
+    begin
+      cert.delete!
+      UI.success("Revoked #{cert.id}")
+    rescue => e
+      UI.important("Revoke #{cert.id} failed: #{e.message}")
+    end
+  end
+rescue => e
+  UI.important("Orphan cert cleanup skipped: #{e.message}")
+end
