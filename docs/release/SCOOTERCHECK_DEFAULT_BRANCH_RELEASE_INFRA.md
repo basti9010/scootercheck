@@ -10,9 +10,9 @@
 
 | Pin | Value |
 |-----|-------|
-| `PRODUCT_PIN` | `a4b33825988f553f01ffc24da8acb9d3d0a42ff2` |
-| `FASTLANE_INFRA_PIN` | `b79439bc26a8152ad0708db3af4a6cbe96f3e488` |
-| `ALLOWED_RELEASE_BRANCH` | `cursor/testflight-readiness-rc-b100` |
+| `PRODUCT_PIN` | `f4ecd2209d188474557de1a7ac1c9987d430c86c` |
+| `FASTLANE_INFRA_PIN` | `f4ecd2209d188474557de1a7ac1c9987d430c86c` |
+| `ALLOWED_RELEASE_BRANCH` | `cursor/scootercheck-51-internal-tf-b100` |
 | `EXPECTED_BUNDLE_ID` | `com.scootercheck.app` |
 
 `product_pin` is **not** a workflow input and cannot be overridden at dispatch time.
@@ -59,14 +59,14 @@ Ohne dieses Environment kann der gehärtete TestFlight-Job nach Merge nicht erfo
 2. **MANDATORY before any upload:** Create Environment `testflight-release` with required reviewers.
 3. Merge **#155 only** into `main` (infra + docs + scripts). Do **not** merge #154 in this step.
 4. Confirm Actions lists **iOS Signed Preflight – No Upload**.
-5. Run signed preflight with `release_sha=b79439bc26a8152ad0708db3af4a6cbe96f3e488` (full 40 hex). Expect IPA artifact + verify env; `upload_status=NOT_EXECUTED`.
+5. Run signed preflight with `release_sha=f4ecd2209d188474557de1a7ac1c9987d430c86c` (full 40 hex). Expect IPA artifact + verify env; `upload_status=NOT_EXECUTED`.
 6. Separate explicit Owner Freigabe required before **TestFlight** dispatch (`confirm_upload=UPLOAD`).
 
 ## Security controls implemented
 
 1. Full 40-char SHA only; exact `HEAD == release_sha` (no prefix match).
 2. Hardcoded `PRODUCT_PIN` (not an input).
-3. Release must be on `origin/cursor/testflight-readiness-rc-b100` and descendant of product pin; Fastlane/Gemfile must match `FASTLANE_INFRA_PIN`.
+3. Release must be on `origin/cursor/scootercheck-51-internal-tf-b100` and descendant of product pin; Fastlane/Gemfile must match `FASTLANE_INFRA_PIN`.
 4. Workflow inputs reach shell only via env vars (no `${{ inputs.* }}` inside `run: |` blocks).
 5. Signing secrets scoped to Fastlane steps only.
 6. Signed preflight verifies codesign, provisioning profile, bundle ID, entitlements extract, SHA-256.

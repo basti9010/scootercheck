@@ -2,66 +2,44 @@
 
 **Status:** Cursor-orchestrated after Freigabe. Owner does not Enable / dispatch / enter inputs / fetch logs.  
 **Codemagic:** not used  
-**External beta:** forbidden (`distribute_external: false`)
+**External beta:** forbidden (`distribute_external: false`)  
+**Release:** ScooterCheck 5.1 internal RC
 
-## Verified Preflight #3 identity
+## Verified Preflight identity (5.1)
 
 | Field | Value |
 |-------|-------|
-| Release SHA | `b79439bc26a8152ad0708db3af4a6cbe96f3e488` |
-| Preflight run | `47531240826` |
-| Artifact | `ScooterCheck-signed-preflight-b79439b` |
-| IPA SHA-256 | `73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35` |
-| Size | `17112932` bytes |
+| Release SHA | `f4ecd2209d188474557de1a7ac1c9987d430c86c` |
+| Preflight run | `(set after Signed Preflight)` |
+| Artifact | `ScooterCheck-signed-preflight-f4ecd22` |
+| IPA SHA-256 | `(set after Signed Preflight)` |
 | CFBundleShortVersionString | `1.0.0` |
-| CFBundleVersion (TF build) | `9.261205.1434` |
+| CFBundleVersion (TF build) | `(set after Signed Preflight)` |
 | Bundle ID | `com.scootercheck.app` |
-| Team ID | `UFB5VA2Q43` |
-| Profile expiry | 2027-08-24 UTC |
-| Signing | Apple Distribution |
+| Signing | Apple Distribution (Match readonly) |
 | get-task-allow | false |
-| beta-reports-active | true |
 
-This IPA already passed full `sc_verify_signed_ipa` in Preflight #3. The TestFlight workflow **re-validates the same bytes** and refuses upload on SHA mismatch (no rebuild → SHA continuity).
+Do **not** reuse ScooterCheck 5.0 IPA `73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35` / build `9.261205.1434`.
 
-## Build number decision
+## Cursor path after Freigabe
 
-- **Use embedded** `9.261205.1434` from the verified IPA (do not rebuild).
-- Workflow probes ASC `latest_testflight_build_number` for marketing `1.0.0` and fails only on exact string collision.
-- If ASC rejects the dotted build as duplicate/invalid, stop — new Signed Preflight with a fresh unused CFBundleVersion (new SHA). Do not weaken checks. No uncontrolled retries.
-
-## Cursor path after Freigabe (preferred)
-
-1. Enable workflow **TestFlight** if `disabled_manually` (YAML remains `workflow_dispatch` only).
-2. Dispatch on `main` with exact inputs below (`confirm_upload=UPLOAD`).
-3. Approve Environment **`testflight-release`** through the pending-deployment API when the active token is an allowed Required Reviewer (`current_user_can_approve`). Do **not** remove Required Reviewers.
-4. Monitor the run; verify `sha256_match=PASS`, `distribute_external=false`, upload success.
-5. Report when internal build `9.261205.1434` is installable. No external groups / public links / App Store release.
-
-Ask Owner only if Freigabe is missing/ambiguous, approval API is denied, or a required secret/permission is missing.
-
-## Dispatch inputs
-
-```text
-release_sha=b79439bc26a8152ad0708db3af4a6cbe96f3e488
-preflight_run_id=47531240826
-expected_ipa_sha256=73a3653054ca4179c67118f42a60287b454f05e131a0eca6f9bc8dffbd157e35
-preflight_artifact_name=ScooterCheck-signed-preflight-b79439b
-changelog=ScooterCheck 5.0 – Internal TestFlight Release
-confirm_upload=UPLOAD
-```
+1. Dispatch **iOS Signed Preflight – No Upload** on pin-updated default-branch tip with `release_sha=f4ecd2209d188474557de1a7ac1c9987d430c86c` and a fresh unused `preflight_build_number`.
+2. After verify PASS, dispatch **TestFlight** with exact Preflight identity (`confirm_upload=UPLOAD`).
+3. Approve Environment **`testflight-release`** when Required Reviewer approval is pending — Owner only for that step.
+4. Optionally **iOS TestFlight Distribute Internal** to group `Tester` if upload did not auto-attach.
+5. Confirm processing + installability. No external groups / public links / App Store release.
 
 ## Absolute bans
 
-- No push/PR/schedule triggers
+- No push/PR/schedule triggers on TestFlight workflow
 - No external TestFlight groups / public link
-- No Codemagic
-- No Hetzner deploy
-- No product code changes in this path
+- No Codemagic / Hetzner / production
+- No rebuild between Preflight and Upload (SHA-256 continuity)
+- No security-gate weakening
 - No cert/secret rotation without separate incident
-- No blind re-upload
 
-## Pins (unchanged)
+## Pins (5.1)
 
-- PRODUCT_PIN `a4b33825988f553f01ffc24da8acb9d3d0a42ff2`
-- FASTLANE_INFRA_PIN `b79439bc26a8152ad0708db3af4a6cbe96f3e488`
+- PRODUCT_PIN `f4ecd2209d188474557de1a7ac1c9987d430c86c`
+- FASTLANE_INFRA_PIN `f4ecd2209d188474557de1a7ac1c9987d430c86c`
+- ALLOWED_RELEASE_BRANCH `cursor/scootercheck-51-internal-tf-b100`
