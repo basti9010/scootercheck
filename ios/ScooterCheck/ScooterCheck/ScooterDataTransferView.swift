@@ -623,25 +623,31 @@ private struct ComponentGlowLayer: View {
                 .opacity((0.40 + 0.58 * chipEnv) * intensity)
                 .blendMode(.screen)
 
+            // Maske hat niedriges Alpha (~42/255) — Brightness/Contrast + Multi-Pass,
+            // damit Min↔Max und der zeitversetzte Puls klar erkennbar bleiben.
             Image("diag_right_module_glow_mask")
                 .resizable()
                 .scaledToFit()
-                .colorMultiply(Color(hex: 0x8FE9D4))
-                .opacity((0.85 + 1.15 * modEnv) * intensity)
+                .colorMultiply(Color(hex: 0x9AF0DC))
+                .brightness(0.25 + 0.45 * modEnv)
+                .contrast(1.35 + 0.45 * modEnv)
+                .opacity(intensity)
                 .blendMode(.screen)
 
             Image("diag_right_module_glow_mask")
                 .resizable()
                 .scaledToFit()
                 .colorMultiply(Color(hex: 0x6BDBC2))
-                .opacity((0.55 + 0.90 * modEnv) * intensity)
+                .brightness(0.15 + 0.35 * modEnv)
+                .opacity(intensity)
                 .blendMode(.plusLighter)
 
             Image("diag_right_module_glow_mask")
                 .resizable()
                 .scaledToFit()
-                .colorMultiply(Color(hex: 0x6BDBC2))
-                .opacity((0.35 + 0.65 * modEnv) * intensity)
+                .renderingMode(.template)
+                .foregroundStyle(Color(hex: 0x6BDBC2).opacity(0.35 + 0.55 * modEnv))
+                .opacity(intensity)
                 .blendMode(.screen)
         }
         .allowsHitTesting(false)
