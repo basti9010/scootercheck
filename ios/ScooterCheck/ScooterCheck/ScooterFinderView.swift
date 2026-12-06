@@ -201,18 +201,22 @@ struct ScooterFinderView: View {
                     diagnosisDevice = nil
                     detailDevice = device
                 },
-                onSignalSearch: {
-                    let selected = device
-                    diagnosisDevice = nil
-                    startFinding(selected)
-                },
-                onWatch: {
-                    BLEWatchService.shared.enableWatcher(
-                        for: device,
-                        isKnownScooter: device.looksLikeScooter
-                    )
-                    diagnosisDevice = nil
-                }
+                onSignalSearch: AppFeatureFlags.signalFinderEnabled
+                    ? {
+                        let selected = device
+                        diagnosisDevice = nil
+                        startFinding(selected)
+                    }
+                    : nil,
+                onWatch: AppFeatureFlags.geraetewaechterEnabled
+                    ? {
+                        BLEWatchService.shared.enableWatcher(
+                            for: device,
+                            isKnownScooter: device.looksLikeScooter
+                        )
+                        diagnosisDevice = nil
+                    }
+                    : nil
             )
         }
     }
@@ -524,7 +528,7 @@ struct ScooterFinderView: View {
 
                 BLERadarControlsCard(radar: radar)
 
-                if onOpenRadarMap != nil {
+                if AppFeatureFlags.radarMapEnabled, onOpenRadarMap != nil {
                     Button {
                         onOpenRadarMap?()
                     } label: {
@@ -671,12 +675,10 @@ struct ScooterFinderView: View {
                 .padding(20)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Hinweise")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Hinweise")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { showInfo = false }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton { showInfo = false }
                 }
             }
             .preferredColorScheme(.dark)
@@ -733,7 +735,9 @@ struct FinderDeviceDetailSheet: View {
                     ScootOutlineButton(title: "Geräteanalyse", systemImage: "magnifyingglass") {
                         showFullAnalysis = true
                     }
-                    BLEWatcherSettingsCard(device: device, isKnownScooter: false)
+                    if AppFeatureFlags.geraetewaechterEnabled {
+                        BLEWatcherSettingsCard(device: device, isKnownScooter: false)
+                    }
                     ScootSecondaryButton(title: "Schließen", systemImage: "xmark") {
                         capability.disconnect(clearCaps: false)
                         onDismiss()
@@ -754,7 +758,7 @@ struct FinderDeviceDetailSheet: View {
             .sheet(isPresented: $showFullAnalysis) {
                 BLEDeviceAnalysisView(
                     device: device,
-                    onSignalSearch: { onStartSearch(false) },
+                    onSignalSearch: AppFeatureFlags.signalFinderEnabled ? { onStartSearch(false) } : nil,
                     onWatch: nil
                 )
             }

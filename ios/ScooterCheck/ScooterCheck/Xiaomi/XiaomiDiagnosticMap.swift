@@ -177,11 +177,12 @@ enum XiaomiDiagnosticMap {
         case "bms_cells":
             let cells = ShuDeepReadout.parseCellMillivolts(data)
             if !cells.isEmpty {
-                if reading.deepStatus == nil { reading.deepStatus = DeepStatusSnapshot() }
-                reading.deepStatus?.cellMillivolts = cells
-                reading.deepStatus?.scooterLockRegisterPresent = reading.safeLockActive != nil
-                    ? true
-                    : reading.deepStatus?.scooterLockRegisterPresent
+                var deep = reading.deepStatus ?? DeepStatusSnapshot()
+                deep.cellMillivolts = cells
+                if reading.safeLockActive != nil {
+                    deep.scooterLockRegisterPresent = true
+                }
+                reading.deepStatus = deep
             }
         default:
             break

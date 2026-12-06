@@ -16,8 +16,12 @@ final class UXRedesign32ConsistencyTests: XCTestCase {
         _ = Theme.caption
         _ = Theme.secondary
         XCTAssertEqual(Theme.Icon.chevron, 12)
+        XCTAssertEqual(Theme.Icon.headerAction, 18)
+        XCTAssertEqual(Theme.Icon.tab, 22)
         XCTAssertEqual(Theme.Control.buttonMinHeight, 44)
         XCTAssertEqual(Theme.Space.page, Theme.Space.xl)
+        XCTAssertGreaterThanOrEqual(Theme.Chrome.TabBar.contentHeight, 54)
+        XCTAssertLessThanOrEqual(Theme.Chrome.TabBar.contentHeight, 58)
     }
 
     func testSpacingSystemIsCentralized() {

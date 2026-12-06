@@ -86,26 +86,32 @@ struct ScooterFindHubView: View {
                 }
 
                 VStack(spacing: Theme.Space.listGap) {
-                    ScootFunctionCard(
-                        title: "E-Scooter-Radar",
-                        subtitle: "Erkennt automatisch E-Scooter in der Nähe · Karte und Einstellungen im Radar.",
-                        systemImage: "dot.radiowaves.left.and.right"
-                    ) {
-                        destination = .radar
+                    if AppFeatureFlags.scooterRadarEnabled {
+                        ScootFunctionCard(
+                            title: "E-Scooter-Radar",
+                            subtitle: "Erkennt automatisch E-Scooter in der Nähe · Karte und Einstellungen im Radar.",
+                            systemImage: "dot.radiowaves.left.and.right"
+                        ) {
+                            destination = .radar
+                        }
                     }
-                    ScootFunctionCard(
-                        title: "Geräte-Wächter",
-                        subtitle: "Benachrichtigt dich, wenn gespeicherte Geräte wieder erkannt werden.",
-                        systemImage: "bell.badge"
-                    ) {
-                        destination = .watch
+                    if AppFeatureFlags.geraetewaechterEnabled {
+                        ScootFunctionCard(
+                            title: "Geräte-Wächter",
+                            subtitle: "Benachrichtigt dich, wenn gespeicherte Geräte wieder erkannt werden.",
+                            systemImage: "bell.badge"
+                        ) {
+                            destination = .watch
+                        }
                     }
-                    ScootFunctionCard(
-                        title: "Signal-Finder",
-                        subtitle: "Untersuche Signalstärken, um dich einem Gerät anzunähern.",
-                        systemImage: "viewfinder"
-                    ) {
-                        destination = .signalFinder
+                    if AppFeatureFlags.signalFinderEnabled {
+                        ScootFunctionCard(
+                            title: "Signal-Finder",
+                            subtitle: "Untersuche Signalstärken, um dich einem Gerät anzunähern.",
+                            systemImage: "viewfinder"
+                        ) {
+                            destination = .signalFinder
+                        }
                     }
                 }
 

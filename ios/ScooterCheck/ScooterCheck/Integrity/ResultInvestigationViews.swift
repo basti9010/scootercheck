@@ -328,8 +328,7 @@ struct ResultFindingsListView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Technische Befunde")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Technische Befunde")
         .preferredColorScheme(.dark)
     }
 }
@@ -386,8 +385,7 @@ struct ResultFindingDetailView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(block.findingId)
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar(block.findingId)
         .preferredColorScheme(.dark)
     }
 
@@ -489,8 +487,7 @@ struct ResultExtendedHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Erweiterte technische Daten")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Erweiterte technische Daten")
         .preferredColorScheme(.dark)
     }
 
@@ -588,8 +585,7 @@ struct ResultKeyValueListView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar(title)
         .preferredColorScheme(.dark)
     }
 }
@@ -610,8 +606,7 @@ struct ResultFactGroupView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(group.rawValue)
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar(group.rawValue)
         .preferredColorScheme(.dark)
     }
 }
@@ -645,8 +640,7 @@ struct ResultDataQualityListView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Datenqualität")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Datenqualität")
         .preferredColorScheme(.dark)
     }
 }
@@ -682,8 +676,7 @@ struct ResultMethodologyView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Methodik & Integrität")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Methodik & Integrität")
         .preferredColorScheme(.dark)
     }
 

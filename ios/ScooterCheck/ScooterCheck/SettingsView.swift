@@ -1,89 +1,113 @@
 import SwiftUI
 
-/// Globale App-Einstellungen — erreichbar über das linke Menü.
+/// Globale App-Einstellungen — über Tab „Mehr“ oder Sheet.
 struct SettingsView: View {
+    /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
+    var embeddedInNavigation: Bool = false
+    /// Schließen bei Overlay-Präsentation (sonst `dismiss` für Sheet/Push).
+    var onClose: (() -> Void)? = nil
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthSessionStore
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var history = ProtocolHistoryStore.shared
     @State private var pairingPasswordCount = BleClient.storedPairingPasswordCount()
     @State private var showClearPairingConfirm = false
     @State private var clearPairingToast: String?
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                        PageTitle(text: "Einstellungen")
-
-                        displaySection
-                        auslesenSection
-                        findenSection
-                        firmwareAnalyseSection
-                        privacySection
-                        if auth.isAdmin {
-                            administrationSection
+        Group {
+            if embeddedInNavigation {
+                settingsChrome
+                    .scootCompactNavigationBar("Einstellungen")
+            } else {
+                NavigationStack {
+                    settingsChrome
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            AppChromeSheetHeader { closeSettings() }
                         }
-                        accountSection
-                        aboutSection
+                }
+            }
+        }
+    }
 
-                        AppCopyrightFooter()
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, Theme.Space.xxl)
+    private var settingsChrome: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+                    if !embeddedInNavigation {
+                        PageTitle(text: "Einstellungen")
                     }
-                    .scootPagePadding()
-                    .padding(.top, Theme.Space.sm)
+
+                    displaySection
+                    untersuchungenBerichteSection
+                    auslesenSection
+                    if AppFeatureFlags.anyFindModuleEnabled {
+                        findenSection
+                    }
+                    if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
+                        firmwareAnalyseSection
+                    }
+                    privacySection
+                    if auth.requireAdmin() {
+                        administrationSection
+                    }
+                    accountSection
+                    aboutSection
+
+                    AppCopyrightFooter()
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, Theme.Space.xxl)
                 }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                AppChromeSheetHeader { dismiss() }
-            }
-            .confirmationDialog(
-                "Enc2-Passwörter löschen?",
-                isPresented: $showClearPairingConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Löschen", role: .destructive) {
-                    let removed = BleClient.clearAllStoredPairingPasswords()
-                    pairingPasswordCount = BleClient.storedPairingPasswordCount()
-                    clearPairingToast = removed == 0
-                        ? "Keine Passwörter gespeichert"
-                        : (removed == 1
-                            ? "1 Pairing-Passwort gelöscht"
-                            : "\(removed) Pairing-Passwörter gelöscht")
-                }
-                Button("Abbrechen", role: .cancel) {}
-            } message: {
-                Text("Beim nächsten Auslesen verlangt der Scooter wieder die Power-Taste. Nur App-Daten — kein iOS-Bluetooth-Bond.")
-            }
-            .overlay(alignment: .bottom) {
-                if let clearPairingToast {
-                    Text(clearPairingToast)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Theme.accent.opacity(0.95))
-                        .clipShape(Capsule())
-                        .padding(.bottom, 24)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .allowsHitTesting(false)
-                }
-            }
-            .preferredColorScheme(.dark)
-            .onAppear {
+        }
+        .confirmationDialog(
+            "Enc2-Passwörter löschen?",
+            isPresented: $showClearPairingConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Löschen", role: .destructive) {
+                let removed = BleClient.clearAllStoredPairingPasswords()
                 pairingPasswordCount = BleClient.storedPairingPasswordCount()
+                clearPairingToast = removed == 0
+                    ? "Keine Passwörter gespeichert"
+                    : (removed == 1
+                        ? "1 Pairing-Passwort gelöscht"
+                        : "\(removed) Pairing-Passwörter gelöscht")
             }
-            .onChange(of: clearPairingToast) { message in
-                guard message != nil else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_800_000_000)
-                    withAnimation(.easeIn(duration: 0.2)) {
-                        clearPairingToast = nil
-                    }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Beim nächsten Auslesen verlangt der Scooter wieder die Power-Taste. Nur App-Daten — kein iOS-Bluetooth-Bond.")
+        }
+        .overlay(alignment: .bottom) {
+            if let clearPairingToast {
+                Text(clearPairingToast)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.accent.opacity(0.95))
+                    .clipShape(Capsule())
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            pairingPasswordCount = BleClient.storedPairingPasswordCount()
+        }
+        .onChange(of: clearPairingToast) { message in
+            guard message != nil else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                withAnimation(.easeIn(duration: 0.2)) {
+                    clearPairingToast = nil
                 }
             }
         }
@@ -99,7 +123,11 @@ struct SettingsView: View {
                 .font(Theme.cardTitle)
                 .foregroundStyle(Theme.textPrimary)
 
-            Text("Gilt für die gesamte App. Feature-Einstellungen (Radar, Karte) bleiben an Ort und Stelle.")
+            Text(
+                AppFeatureFlags.anyFindModuleEnabled
+                    ? "Gilt für die gesamte App. Feature-Einstellungen (Radar, Karte) bleiben an Ort und Stelle."
+                    : "Gilt für die gesamte App (Darstellung und Auslesen-Defaults)."
+            )
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -111,6 +139,88 @@ struct SettingsView: View {
             }
             .padding(.top, Theme.Space.xs)
         }
+    }
+
+    // MARK: - Untersuchungen & Berichte
+
+    private var untersuchungenBerichteSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            sectionLabel("Untersuchungen & Berichte")
+
+            Text("Offline-Archiv unter Application Support. Export und Kopfzeile gelten als Voreinstellung.")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text("Standard-Exportformat")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                Picker("Exportformat", selection: $settings.aktenDefaultExportFormat) {
+                    ForEach(AktenExportFormat.allCases) { fmt in
+                        Text(fmt.title).tag(fmt)
+                    }
+                }
+                .scootSegmented()
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text("Bericht-Kopfzeile (optional)")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                TextField("z. B. Behörde / Dienststelle", text: $settings.reportHeaderText)
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                    .textInputAutocapitalization(.sentences)
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Speicherübersicht")
+                        .font(Theme.secondary)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("\(history.historyEntryCount) Einträge · ca. \(Self.formatBytes(history.approximateHistoryStorageBytes()))")
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+        }
+    }
+
+    private static func formatBytes(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "0 B" }
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useKB, .useMB, .useGB]
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: bytes)
     }
 
     // MARK: - Auslesen
@@ -339,7 +449,7 @@ struct SettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    dismiss()
+                    closeSettings()
                     auth.logout()
                 } label: {
                     Text("Abmelden")
@@ -522,5 +632,13 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                 .stroke(Theme.border, lineWidth: Theme.Control.hairline)
         )
+    }
+
+    fileprivate func closeSettings() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }

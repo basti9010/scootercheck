@@ -1003,8 +1003,9 @@ enum DiagnosticMap {
         case "g2_bms_cells":
             let cells = ShuDeepReadout.parseCellMillivolts(data)
             if !cells.isEmpty {
-                if reading.deepStatus == nil { reading.deepStatus = DeepStatusSnapshot() }
-                reading.deepStatus?.cellMillivolts = cells
+                var deep = reading.deepStatus ?? DeepStatusSnapshot()
+                deep.cellMillivolts = cells
+                reading.deepStatus = deep
             }
 
         case "bms_g3_maxpower":

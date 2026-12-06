@@ -7,6 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1000000000000000000C591 /* DiagnosticQuality.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C591 /* DiagnosticQuality.swift */; };
+		A1000000000000000000C592 /* VehicleCapabilityRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */; };
+		A1000000000000000000C593 /* VehicleSessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C593 /* VehicleSessionState.swift */; };
+		A1000000000000000000C594 /* AppNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C594 /* AppNavigationCoordinator.swift */; };
+		A1000000000000000000C595 /* BatteryIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C595 /* BatteryIntelligence.swift */; };
+		A1000000000000000000C596 /* TelemetryRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C596 /* TelemetryRecorder.swift */; };
+		A1000000000000000000C597 /* DashboardConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C597 /* DashboardConfigurationStore.swift */; };
+		A1000000000000000000C598 /* ExpertInspectorStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C598 /* ExpertInspectorStore.swift */; };
+		A1000000000000000000C599 /* AdaptiveTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C599 /* AdaptiveTabBar.swift */; };
+		A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A0 /* VehicleModeViews.swift */; };
+		A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A1 /* VehicleChromeHost.swift */; };
+		A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */; };
+		A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C5A3 /* FactoryIntelligence.swift */; };
 		A10000000000000000000001 /* ScooterCheckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* ScooterCheckApp.swift */; };
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ContentView.swift */; };
 		A10000000000000000000003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* Theme.swift */; };
@@ -21,11 +34,31 @@
 		A100000000000000000000A8 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000A8 /* AppSettings.swift */; };
 		A100000000000000000000B4 /* AppFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B4 /* AppFeatureFlags.swift */; };
 		A100000000000000000000A9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000A9 /* SettingsView.swift */; };
+		A1000000000000000000F0A1 /* MehrHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A1 /* MehrHubView.swift */; };
 		A100000000000000000000B0 /* PedelecEvaluationCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B0 /* PedelecEvaluationCore.swift */; };
 		A100000000000000000000B1 /* PedelecEvaluationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B1 /* PedelecEvaluationView.swift */; };
 		A100000000000000000000B2 /* PedelecEvaluationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B2 /* PedelecEvaluationTests.swift */; };
 		A100000000000000000000B3 /* PedelecReadoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B3 /* PedelecReadoutView.swift */; };
 		A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B5 /* AppFeatureFlagsTests.swift */; };
+		A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */; };
+		A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */; };
+		A1000000000000000000F0D1 /* ScooterDataTransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0D1 /* ScooterDataTransferView.swift */; };
+		A1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */; };
+		A1000000000000000000F0E1 /* GlobalUICompactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */; };
+		A1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */; };
+		A1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */; };
+		A1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */; };
+		A1000000000000000000F0E5 /* AktenArchiveInventory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E5 /* AktenArchiveInventory.swift */; };
+		A1000000000000000000F0E6 /* AktenPDFKitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E6 /* AktenPDFKitView.swift */; };
+		A1000000000000000000F0E7 /* AktenRawDataViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E7 /* AktenRawDataViewer.swift */; };
+		A1000000000000000000F0E8 /* AktenDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E8 /* AktenDetailView.swift */; };
+		A1000000000000000000F0E9 /* AktenArchiveStore+History.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */; };
+		A1000000000000000000F0EA /* AktenArchiveViewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */; };
+		A1000000000000000000F0EB /* VehicleCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EB /* VehicleCatalog.swift */; };
+		A1000000000000000000F0EC /* VehicleDisplayImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EC /* VehicleDisplayImage.swift */; };
+		A1000000000000000000F0ED /* FahrzeugeOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */; };
+		A1000000000000000000F0EE /* VehicleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EE /* VehicleDetailView.swift */; };
+		A1000000000000000000F0EF /* VehicleCatalogSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */; };
 		A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */; };
 		A10000000000000000000038 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000039 /* PrivacyContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000039 /* PrivacyContentTests.swift */; };
@@ -73,7 +106,7 @@
 		A10000000000000000000031 /* ScooterVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* ScooterVerification.swift */; };
 		A100000000000000000000C3 /* PackIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C3 /* PackIntegrity.swift */; };
 		A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */; };
-		A1000000000000000000UX31 /* UXRedesign3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000UX31 /* UXRedesign3Tests.swift */; };
+		A1000000000000000000F031 /* UXRedesign3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F031 /* UXRedesign3Tests.swift */; };
 		A1000000000000000000C31B /* UXRedesign31M3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C31B /* UXRedesign31M3Tests.swift */; };
 		A1000000000000000000C32A /* UXRedesign32ConsistencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C32A /* UXRedesign32ConsistencyTests.swift */; };
 		A1000000000000000000C40A /* ParserValidationZT3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C40A /* ParserValidationZT3Tests.swift */; };
@@ -93,6 +126,12 @@
 		A10000000000000000000A2F /* AuthAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2F /* AuthAPIClient.swift */; };
 		A10000000000000000000A33 /* AuthCredentialsNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */; };
 		A10000000000000000000A31 /* AuthGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B31 /* AuthGateView.swift */; };
+		A10000000000000000000B40 /* AppUpdateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B40 /* AppUpdateModels.swift */; };
+		A10000000000000000000B41 /* AppUpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B41 /* AppUpdateChecker.swift */; };
+		A10000000000000000000B42 /* AppUpdateGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B42 /* AppUpdateGateView.swift */; };
+		A10000000000000000000B44 /* AdminClientUpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B44 /* AdminClientUpdateView.swift */; };
+		A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B43 /* AppUpdateGateTests.swift */; };
+		A10000000000000000000B45 /* PersistentBottomNavTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B45 /* PersistentBottomNavTests.swift */; };
 		A10000000000000000000A2E /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B2E /* AuthModels.swift */; };
 		A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B39 /* AuthSessionPolicy.swift */; };
 		A10000000000000000000A30 /* AuthSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000B30 /* AuthSessionStore.swift */; };
@@ -153,7 +192,7 @@
 		A100000000000000000000AA /* BLECapabilityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AA /* BLECapabilityModels.swift */; };
 		A100000000000000000000AB /* BLECapabilityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AB /* BLECapabilityService.swift */; };
 		A100000000000000000000C1 /* BLECentralCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C1 /* BLECentralCoordinator.swift */; };
-		A100000000000000000000C2 /* Enc2SessionLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C2 /* Enc2SessionLifecycle.swift */; };
+		A1000000000000000000E2C2 /* Enc2SessionLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */; };
 		A100000000000000000000D1 /* BLECentralCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000D1 /* BLECentralCoordinatorTests.swift */; };
 		A100000000000000000000D2 /* Enc2SessionLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000D2 /* Enc2SessionLifecycleTests.swift */; };
 		A100000000000000000000AC /* BLECapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000AC /* BLECapabilityTests.swift */; };
@@ -236,6 +275,19 @@
 
 /* Begin PBXFileReference section */
 		C10000000000000000000001 /* ScooterCheck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScooterCheck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000C591 /* DiagnosticQuality.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticQuality.swift; sourceTree = "<group>"; };
+		B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCapabilityRegistry.swift; sourceTree = "<group>"; };
+		B1000000000000000000C593 /* VehicleSessionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleSessionState.swift; sourceTree = "<group>"; };
+		B1000000000000000000C594 /* AppNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationCoordinator.swift; sourceTree = "<group>"; };
+		B1000000000000000000C595 /* BatteryIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryIntelligence.swift; sourceTree = "<group>"; };
+		B1000000000000000000C596 /* TelemetryRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryRecorder.swift; sourceTree = "<group>"; };
+		B1000000000000000000C597 /* DashboardConfigurationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardConfigurationStore.swift; sourceTree = "<group>"; };
+		B1000000000000000000C598 /* ExpertInspectorStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpertInspectorStore.swift; sourceTree = "<group>"; };
+		B1000000000000000000C599 /* AdaptiveTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveTabBar.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A0 /* VehicleModeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleModeViews.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A1 /* VehicleChromeHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleChromeHost.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheck5VehicleIntelligenceTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000C5A3 /* FactoryIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FactoryIntelligence.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* ScooterCheckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterCheckApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -250,11 +302,31 @@
 		B100000000000000000000A8 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		B100000000000000000000B4 /* AppFeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureFlags.swift; sourceTree = "<group>"; };
 		B100000000000000000000A9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A1 /* MehrHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MehrHubView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B0 /* PedelecEvaluationCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecEvaluationCore.swift; sourceTree = "<group>"; };
 		B100000000000000000000B1 /* PedelecEvaluationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecEvaluationView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B2 /* PedelecEvaluationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedelecEvaluationTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B3 /* PedelecReadoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pedelec/PedelecReadoutView.swift; sourceTree = "<group>"; };
 		B100000000000000000000B5 /* AppFeatureFlagsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFeatureFlagsTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavCleanupAdminRestoreTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullAuditCoreStabilizeTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0D1 /* ScooterDataTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterDataTransferView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterDataTransferViewTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalUICompactionTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterThumbnailQualityTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDiagnosticsUnificationTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactNavigationHeaderTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E5 /* AktenArchiveInventory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenArchiveInventory.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E6 /* AktenPDFKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenPDFKitView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E7 /* AktenRawDataViewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenRawDataViewer.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E8 /* AktenDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenDetailView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AktenArchiveStore+History.swift"; sourceTree = "<group>"; };
+		B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AktenArchiveViewerTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EB /* VehicleCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCatalog.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EC /* VehicleDisplayImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleDisplayImage.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FahrzeugeOverviewView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EE /* VehicleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleDetailView.swift; sourceTree = "<group>"; };
+		B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleCatalogSearchTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolRawDumpPDFTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B10000000000000000000039 /* PrivacyContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyContentTests.swift; sourceTree = "<group>"; };
@@ -294,7 +366,7 @@
 		B100000000000000000000C3 /* PackIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackIntegrity.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC2 /* ProtocolReportDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportDocument.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportV2Tests.swift; sourceTree = "<group>"; };
-		B1000000000000000000UX31 /* UXRedesign3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign3Tests.swift; sourceTree = "<group>"; };
+		B1000000000000000000F031 /* UXRedesign3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign3Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C31B /* UXRedesign31M3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign31M3Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C32A /* UXRedesign32ConsistencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign32ConsistencyTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C40A /* ParserValidationZT3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParserValidationZT3Tests.swift; sourceTree = "<group>"; };
@@ -317,6 +389,12 @@
 		B10000000000000000000B2F /* AuthAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthAPIClient.swift; sourceTree = "<group>"; };
 		B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCredentialsNormalizer.swift; sourceTree = "<group>"; };
 		B10000000000000000000B31 /* AuthGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthGateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B40 /* AppUpdateModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000B41 /* AppUpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateChecker.swift; sourceTree = "<group>"; };
+		B10000000000000000000B42 /* AppUpdateGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B44 /* AdminClientUpdateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminClientUpdateView.swift; sourceTree = "<group>"; };
+		B10000000000000000000B43 /* AppUpdateGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateGateTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000B45 /* PersistentBottomNavTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentBottomNavTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000B2E /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000B39 /* AuthSessionPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPolicy.swift; sourceTree = "<group>"; };
 		B10000000000000000000B30 /* AuthSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionStore.swift; sourceTree = "<group>"; };
@@ -372,7 +450,7 @@
 		B100000000000000000000AA /* BLECapabilityModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECapabilityModels.swift; sourceTree = "<group>"; };
 		B100000000000000000000AB /* BLECapabilityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECapabilityService.swift; sourceTree = "<group>"; };
 		B100000000000000000000C1 /* BLECentralCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEIdentity/BLECentralCoordinator.swift; sourceTree = "<group>"; };
-		B100000000000000000000C2 /* Enc2SessionLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycle.swift; sourceTree = "<group>"; };
+		B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycle.swift; sourceTree = "<group>"; };
 		B100000000000000000000D1 /* BLECentralCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECentralCoordinatorTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000D2 /* Enc2SessionLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2SessionLifecycleTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000AC /* BLECapabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLECapabilityTests.swift; sourceTree = "<group>"; };
@@ -506,6 +584,7 @@
 			children = (
 				B10000000000000000000001 /* ScooterCheckApp.swift */,
 				B10000000000000000000002 /* ContentView.swift */,
+				B1000000000000000000F0D1 /* ScooterDataTransferView.swift */,
 				B10000000000000000000003 /* Theme.swift */,
 				B10000000000000000000026 /* ScootDesign.swift */,
 				B10000000000000000000027 /* ScooterThumbnail.swift */,
@@ -516,6 +595,7 @@
 				B100000000000000000000A8 /* AppSettings.swift */,
 				B100000000000000000000B4 /* AppFeatureFlags.swift */,
 				B100000000000000000000A9 /* SettingsView.swift */,
+				B1000000000000000000F0A1 /* MehrHubView.swift */,
 				B100000000000000000000B0 /* PedelecEvaluationCore.swift */,
 				B100000000000000000000B1 /* PedelecEvaluationView.swift */,
 				B100000000000000000000B3 /* PedelecReadoutView.swift */,
@@ -575,6 +655,7 @@
 				E10000000000000000000FA0 /* Investigation */,
 				E1000000000000000000000A /* Auslesen */,
 				E1000000000000000000000B /* History */,
+				E10000000000000000000C5VI /* VehicleIntelligence */,
 				E10000000000000000000006 /* Ninebot */,
 				E10000000000000000000007 /* Xiaomi */,
 			);
@@ -621,7 +702,11 @@
 				B10000000000000000000B36 /* AuthUserCache.swift */,
 				B10000000000000000000B39 /* AuthSessionPolicy.swift */,
 				B10000000000000000000B31 /* AuthGateView.swift */,
+				B10000000000000000000B40 /* AppUpdateModels.swift */,
+				B10000000000000000000B41 /* AppUpdateChecker.swift */,
+				B10000000000000000000B42 /* AppUpdateGateView.swift */,
 				B10000000000000000000B32 /* AdminViews.swift */,
+				B10000000000000000000B44 /* AdminClientUpdateView.swift */,
 				B100000000000000000000F6 /* AdminUserEditView.swift */,
 				B100000000000000000000F5 /* ChangePasswordView.swift */,
 				B10000000000000000000B33 /* AuthCredentialsNormalizer.swift */,
@@ -699,6 +784,15 @@
 			isa = PBXGroup;
 			children = (
 				B100000000000000000000E3 /* ProtocolHistoryOverviewView.swift */,
+				B1000000000000000000F0E5 /* AktenArchiveInventory.swift */,
+				B1000000000000000000F0E6 /* AktenPDFKitView.swift */,
+				B1000000000000000000F0E7 /* AktenRawDataViewer.swift */,
+				B1000000000000000000F0E8 /* AktenDetailView.swift */,
+				B1000000000000000000F0E9 /* AktenArchiveStore+History.swift */,
+				B1000000000000000000F0EB /* VehicleCatalog.swift */,
+				B1000000000000000000F0EC /* VehicleDisplayImage.swift */,
+				B1000000000000000000F0ED /* FahrzeugeOverviewView.swift */,
+				B1000000000000000000F0EE /* VehicleDetailView.swift */,
 			);
 			path = History;
 			sourceTree = "<group>";
@@ -726,6 +820,15 @@
 				B1000000000000000000002B /* FAQCatalogTests.swift */,
 				B100000000000000000000B2 /* PedelecEvaluationTests.swift */,
 				B100000000000000000000B5 /* AppFeatureFlagsTests.swift */,
+				B1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift */,
+				B1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift */,
+				B1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift */,
+				B1000000000000000000F0E1 /* GlobalUICompactionTests.swift */,
+				B1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift */,
+				B1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift */,
+				B1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift */,
+				B1000000000000000000F0EA /* AktenArchiveViewerTests.swift */,
+				B1000000000000000000F0EF /* VehicleCatalogSearchTests.swift */,
 				B100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift */,
 				B100000000000000000000D4 /* BleWriteGateTests.swift */,
 				B100000000000000000000D5 /* WriteDisableRegressionTests.swift */,
@@ -747,7 +850,7 @@
 				B10000000000000000000FAA /* InvestigationFlowLogicTests.swift */,
 				B10000000000000000000FAE /* InvestigationExportPackageTests.swift */,
 				B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */,
-				B1000000000000000000UX31 /* UXRedesign3Tests.swift */,
+				B1000000000000000000F031 /* UXRedesign3Tests.swift */,
 				B1000000000000000000C31B /* UXRedesign31M3Tests.swift */,
 				B1000000000000000000C32A /* UXRedesign32ConsistencyTests.swift */,
 				B1000000000000000000C40A /* ParserValidationZT3Tests.swift */,
@@ -764,10 +867,13 @@
 				B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */,
 				B1000000000000000000C58A /* ShuDeepReadoutTests.swift */,
 				B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */,
+				B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */,
 				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
 				B10000000000000000000B38 /* AuthErrorMapperTests.swift */,
 				B10000000000000000000B3B /* AuthModelsTests.swift */,
 				B10000000000000000000B3C /* AuthSecurityRegressionTests.swift */,
+				B10000000000000000000B43 /* AppUpdateGateTests.swift */,
+				B10000000000000000000B45 /* PersistentBottomNavTests.swift */,
 				B10000000000000000000B3A /* AuthSessionPolicyTests.swift */,
 				B10000000000000000000B37 /* AuthSessionStoreTests.swift */,
 				B10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift */,
@@ -783,6 +889,25 @@
 			path = ScooterCheckTests;
 			sourceTree = "<group>";
 		};
+		E10000000000000000000C5VI /* VehicleIntelligence */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000C591 /* DiagnosticQuality.swift */,
+				B1000000000000000000C592 /* VehicleCapabilityRegistry.swift */,
+				B1000000000000000000C593 /* VehicleSessionState.swift */,
+				B1000000000000000000C594 /* AppNavigationCoordinator.swift */,
+				B1000000000000000000C595 /* BatteryIntelligence.swift */,
+				B1000000000000000000C596 /* TelemetryRecorder.swift */,
+				B1000000000000000000C597 /* DashboardConfigurationStore.swift */,
+				B1000000000000000000C598 /* ExpertInspectorStore.swift */,
+				B1000000000000000000C599 /* AdaptiveTabBar.swift */,
+				B1000000000000000000C5A0 /* VehicleModeViews.swift */,
+				B1000000000000000000C5A1 /* VehicleChromeHost.swift */,
+				B1000000000000000000C5A3 /* FactoryIntelligence.swift */,
+			);
+			path = VehicleIntelligence;
+			sourceTree = "<group>";
+		};
 		E10000000000000000000006 /* Ninebot */ = {
 			isa = PBXGroup;
 			children = (
@@ -791,7 +916,7 @@
 				B1000000000000000000000A /* DiagnosticMap.swift */,
 				B1000000000000000000008B /* LiveTelemetry.swift */,
 				B1000000000000000000C58B /* ShuDeepReadout.swift */,
-				B100000000000000000000C2 /* Enc2SessionLifecycle.swift */,
+				B1000000000000000000E2C2 /* Enc2SessionLifecycle.swift */,
 				B1000000000000000000000B /* BleClient.swift */,
 				B100000000000000000000C4 /* BleWriteGate.swift */,
 			);
@@ -916,8 +1041,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000C591 /* DiagnosticQuality.swift in Sources */,
+				A1000000000000000000C592 /* VehicleCapabilityRegistry.swift in Sources */,
+				A1000000000000000000C593 /* VehicleSessionState.swift in Sources */,
+				A1000000000000000000C594 /* AppNavigationCoordinator.swift in Sources */,
+				A1000000000000000000C595 /* BatteryIntelligence.swift in Sources */,
+				A1000000000000000000C596 /* TelemetryRecorder.swift in Sources */,
+				A1000000000000000000C597 /* DashboardConfigurationStore.swift in Sources */,
+				A1000000000000000000C598 /* ExpertInspectorStore.swift in Sources */,
+				A1000000000000000000C599 /* AdaptiveTabBar.swift in Sources */,
+				A1000000000000000000C5A0 /* VehicleModeViews.swift in Sources */,
+				A1000000000000000000C5A1 /* VehicleChromeHost.swift in Sources */,
+				A1000000000000000000C5A3 /* FactoryIntelligence.swift in Sources */,
 				A10000000000000000000001 /* ScooterCheckApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
+				A1000000000000000000F0D1 /* ScooterDataTransferView.swift in Sources */,
 				A10000000000000000000003 /* Theme.swift in Sources */,
 				A10000000000000000000026 /* ScootDesign.swift in Sources */,
 				A10000000000000000000027 /* ScooterThumbnail.swift in Sources */,
@@ -928,6 +1066,7 @@
 				A100000000000000000000A8 /* AppSettings.swift in Sources */,
 				A100000000000000000000B4 /* AppFeatureFlags.swift in Sources */,
 				A100000000000000000000A9 /* SettingsView.swift in Sources */,
+				A1000000000000000000F0A1 /* MehrHubView.swift in Sources */,
 				A100000000000000000000B0 /* PedelecEvaluationCore.swift in Sources */,
 				A100000000000000000000B1 /* PedelecEvaluationView.swift in Sources */,
 				A100000000000000000000B3 /* PedelecReadoutView.swift in Sources */,
@@ -1031,6 +1170,10 @@
 				A10000000000000000000A36 /* AuthUserCache.swift in Sources */,
 				A10000000000000000000A39 /* AuthSessionPolicy.swift in Sources */,
 				A10000000000000000000A31 /* AuthGateView.swift in Sources */,
+				A10000000000000000000B40 /* AppUpdateModels.swift in Sources */,
+				A10000000000000000000B41 /* AppUpdateChecker.swift in Sources */,
+				A10000000000000000000B42 /* AppUpdateGateView.swift in Sources */,
+				A10000000000000000000B44 /* AdminClientUpdateView.swift in Sources */,
 				A10000000000000000000A32 /* AdminViews.swift in Sources */,
 				A100000000000000000000F6 /* AdminUserEditView.swift in Sources */,
 				A100000000000000000000F5 /* ChangePasswordView.swift in Sources */,
@@ -1038,12 +1181,21 @@
 				A10000000000000000000034 /* CheckPhotosUI.swift in Sources */,
 				A100000000000000000000E1 /* AuslesenDeviceViews.swift in Sources */,
 				A100000000000000000000E3 /* ProtocolHistoryOverviewView.swift in Sources */,
+				A1000000000000000000F0E5 /* AktenArchiveInventory.swift in Sources */,
+				A1000000000000000000F0E6 /* AktenPDFKitView.swift in Sources */,
+				A1000000000000000000F0E7 /* AktenRawDataViewer.swift in Sources */,
+				A1000000000000000000F0E8 /* AktenDetailView.swift in Sources */,
+				A1000000000000000000F0E9 /* AktenArchiveStore+History.swift in Sources */,
+				A1000000000000000000F0EB /* VehicleCatalog.swift in Sources */,
+				A1000000000000000000F0EC /* VehicleDisplayImage.swift in Sources */,
+				A1000000000000000000F0ED /* FahrzeugeOverviewView.swift in Sources */,
+				A1000000000000000000F0EE /* VehicleDetailView.swift in Sources */,
 				A10000000000000000000008 /* Crypto.swift in Sources */,
 				A10000000000000000000009 /* Protocol.swift in Sources */,
 				A1000000000000000000000A /* DiagnosticMap.swift in Sources */,
 				A1000000000000000000008B /* LiveTelemetry.swift in Sources */,
 				A1000000000000000000C58B /* ShuDeepReadout.swift in Sources */,
-				A100000000000000000000C2 /* Enc2SessionLifecycle.swift in Sources */,
+				A1000000000000000000E2C2 /* Enc2SessionLifecycle.swift in Sources */,
 				A1000000000000000000000B /* BleClient.swift in Sources */,
 				A100000000000000000000C4 /* BleWriteGate.swift in Sources */,
 				A1000000000000000000000F /* XiaomiProtocol.swift in Sources */,
@@ -1083,6 +1235,15 @@
 				A1000000000000000000002B /* FAQCatalogTests.swift in Sources */,
 				A100000000000000000000B2 /* PedelecEvaluationTests.swift in Sources */,
 				A100000000000000000000B5 /* AppFeatureFlagsTests.swift in Sources */,
+				A1000000000000000000F0A2 /* NavCleanupAdminRestoreTests.swift in Sources */,
+				A1000000000000000000F0A3 /* FullAuditCoreStabilizeTests.swift in Sources */,
+				A1000000000000000000F0D2 /* ScooterDataTransferViewTests.swift in Sources */,
+				A1000000000000000000F0E1 /* GlobalUICompactionTests.swift in Sources */,
+				A1000000000000000000F0E2 /* ScooterThumbnailQualityTests.swift in Sources */,
+				A1000000000000000000F0E3 /* HomeDiagnosticsUnificationTests.swift in Sources */,
+				A1000000000000000000F0E4 /* CompactNavigationHeaderTests.swift in Sources */,
+				A1000000000000000000F0EA /* AktenArchiveViewerTests.swift in Sources */,
+				A1000000000000000000F0EF /* VehicleCatalogSearchTests.swift in Sources */,
 				A100000000000000000000B6 /* ProtocolRawDumpPDFTests.swift in Sources */,
 				A100000000000000000000D4 /* BleWriteGateTests.swift in Sources */,
 				A100000000000000000000D5 /* WriteDisableRegressionTests.swift in Sources */,
@@ -1104,7 +1265,7 @@
 				A10000000000000000000FAA /* InvestigationFlowLogicTests.swift in Sources */,
 				A10000000000000000000FAE /* InvestigationExportPackageTests.swift in Sources */,
 				A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */,
-				A1000000000000000000UX31 /* UXRedesign3Tests.swift in Sources */,
+				A1000000000000000000F031 /* UXRedesign3Tests.swift in Sources */,
 				A1000000000000000000C31B /* UXRedesign31M3Tests.swift in Sources */,
 				A1000000000000000000C32A /* UXRedesign32ConsistencyTests.swift in Sources */,
 				A1000000000000000000C40A /* ParserValidationZT3Tests.swift in Sources */,
@@ -1121,10 +1282,13 @@
 				A1000000000000000000C57A /* Enc2PairingPasswordTests.swift in Sources */,
 				A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */,
 				A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */,
+				A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */,
 				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
 				A10000000000000000000A38 /* AuthErrorMapperTests.swift in Sources */,
 				A10000000000000000000A3B /* AuthModelsTests.swift in Sources */,
 				A10000000000000000000A3C /* AuthSecurityRegressionTests.swift in Sources */,
+				A10000000000000000000B43 /* AppUpdateGateTests.swift in Sources */,
+				A10000000000000000000B45 /* PersistentBottomNavTests.swift in Sources */,
 				A10000000000000000000A3A /* AuthSessionPolicyTests.swift in Sources */,
 				A10000000000000000000A37 /* AuthSessionStoreTests.swift in Sources */,
 				A10000000000000000000FC4 /* CrossSourceCorrelatorTests.swift in Sources */,

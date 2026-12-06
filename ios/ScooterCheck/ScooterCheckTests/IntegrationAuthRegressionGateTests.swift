@@ -106,16 +106,16 @@ final class IntegrationAuthRegressionGateTests: XCTestCase {
 
     // MARK: - Navigation contract
 
-    func testSideMenuSourceHasNoDuplicateInvestigationEntries() throws {
+    func testBottomNavOnlyNoSideDrawerDuplicates() throws {
         let cv = sourceURL("ContentView.swift")
         let src = try String(contentsOf: cv, encoding: .utf8)
-        // Navigation 4.0: two primary hubs — no legacy duplicate investigation / admin / logout rows.
-        XCTAssertTrue(src.contains("E-Scooter-Analyse"))
-        XCTAssertTrue(src.contains("E-Scooter finden"))
-        XCTAssertFalse(src.contains("title: \"E-Scooter auslesen\""))
+        // Bottom nav only — no hamburger drawer / side menu.
+        XCTAssertFalse(src.contains("sideMenuOverlay"))
+        XCTAssertFalse(src.contains("MenuGlyphButton"))
+        XCTAssertFalse(src.contains("setMenuOpen"))
+        XCTAssertTrue(src.contains("MehrHubView"))
+        XCTAssertTrue(src.contains("generalTab(for: screen)"))
         XCTAssertFalse(src.contains("title: \"Firmware-Forensik\""))
-        XCTAssertFalse(src.contains("title: \"Admin\""))
-        XCTAssertFalse(src.contains("title: \"Abmelden\""))
         XCTAssertFalse(src.contains("title: \"Untersuchen\""))
     }
 
@@ -136,15 +136,14 @@ final class IntegrationAuthRegressionGateTests: XCTestCase {
         let hub = sourceURL("Investigation/InvestigationHubView.swift")
         let src = try String(contentsOf: hub, encoding: .utf8)
         XCTAssertTrue(src.contains("E-Scooter auslesen"))
-        XCTAssertTrue(src.contains("Firmware analysieren"))
-        XCTAssertTrue(src.contains("Kombinierte Analyse"))
-        XCTAssertTrue(src.contains("Gespeicherte Analysen"))
+        XCTAssertTrue(src.contains("firmwareLabVisible"))
+        XCTAssertTrue(src.contains("Gespeicherte Analysen") || src.contains("savedAnalysesSection"))
     }
 
     func testDiagnosticsViewSingleNavigationTitle() throws {
         let view = sourceURL("FirmwareForensics/FirmwareServerDiagnosticsView.swift")
         let src = try String(contentsOf: view, encoding: .utf8)
-        let titleMatches = src.components(separatedBy: "navigationTitle(\"Serverdiagnose\")").count - 1
+        let titleMatches = src.components(separatedBy: "scootCompactNavigationBar(\"Serverdiagnose\")").count - 1
         XCTAssertEqual(titleMatches, 1)
         XCTAssertFalse(src.contains("chevron.left"))
         XCTAssertFalse(src.contains("PageTitle(text: \"Serverdiagnose\")"))

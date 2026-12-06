@@ -36,26 +36,41 @@ struct AdminHubView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
-                        AdminFirmwareUploadsView(auth: auth)
+                        AdminClientUpdateView(auth: auth)
                     } label: {
                         adminLinkRow(
-                            title: "Firmware-Uploads",
-                            subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
-                            systemImage: "icloud.and.arrow.up"
+                            title: "App-Update",
+                            subtitle: "Pflicht-Update: Mindest-/Latest-Version und Build für den Start-Gate.",
+                            systemImage: "arrow.down.app"
                         )
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink {
-                        FirmwareServerDiagnosticsView()
-                    } label: {
-                        adminLinkRow(
-                            title: "Serverdiagnose",
-                            subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
-                            systemImage: "waveform.path.ecg"
-                        )
+                    if AppFeatureFlags.firmwareLabVisible || AppFeatureFlags.firmwareServerAnalysisEnabled {
+                        NavigationLink {
+                            AdminFirmwareUploadsView(auth: auth)
+                        } label: {
+                            adminLinkRow(
+                                title: "Firmware-Uploads",
+                                subtitle: "Uploads und Decrypt/Ghidra-Status verwalten.",
+                                systemImage: "icloud.and.arrow.up"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+
+                    if AppFeatureFlags.firmwareServerDiagnosticsVisible {
+                        NavigationLink {
+                            FirmwareServerDiagnosticsView()
+                        } label: {
+                            adminLinkRow(
+                                title: "Serverdiagnose",
+                                subtitle: "TEA · Ghidra · Worker — aussagekräftige Statusprüfungen.",
+                                systemImage: "waveform.path.ecg"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .scootPagePadding()
@@ -63,8 +78,7 @@ struct AdminHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Administration")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Administration")
         .preferredColorScheme(.dark)
     }
 
@@ -116,53 +130,64 @@ struct AdminUsersView: View {
     @State private var confirmPromote: AuthUser?
 
     var body: some View {
-        List {
-            if let errorText {
-                Text(errorText)
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.danger)
-                    .listRowBackground(Theme.bg)
-            }
-            if let resetAlert {
-                Text(resetAlert)
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.accent)
-                    .textSelection(.enabled)
-                    .listRowBackground(Theme.bg)
-            }
+        // ScrollView+Karten statt List: List clippt abgerundete Row-Hintergründe
+        // an der Section-Oberkante und erzwingt Disclosure-Chevrons neben dem Menü.
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                Picker("Filter", selection: $filter) {
+                    Text("Offen").tag(Optional.some(AuthUserStatus.pending))
+                    Text("Aktiv").tag(Optional.some(AuthUserStatus.active))
+                    Text("Gesperrt").tag(Optional.some(AuthUserStatus.disabled))
+                    Text("Alle").tag(Optional<AuthUserStatus>.none)
+                }
+                .scootSegmented()
+                .onChange(of: filter) { _ in
+                    Task { await reload() }
+                }
 
-            Picker("Filter", selection: $filter) {
-                Text("Offen").tag(Optional.some(AuthUserStatus.pending))
-                Text("Aktiv").tag(Optional.some(AuthUserStatus.active))
-                Text("Gesperrt").tag(Optional.some(AuthUserStatus.disabled))
-                Text("Alle").tag(Optional<AuthUserStatus>.none)
-            }
-            .pickerStyle(.segmented)
-            .listRowBackground(Color.clear)
-            .onChange(of: filter) { _ in
-                Task { await reload() }
-            }
+                if let errorText {
+                    Text(errorText)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let resetAlert {
+                    Text(resetAlert)
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.accent)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            ForEach(users) { user in
-                userRow(user)
-                    .listRowBackground(Theme.card)
-                    .listRowSeparatorTint(Theme.line)
+                if users.isEmpty, errorText == nil, !busy {
+                    Text("Keine Benutzer in diesem Filter.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.top, Theme.Space.xs)
+                }
+
+                LazyVStack(spacing: Theme.Space.listGap) {
+                    ForEach(users) { user in
+                        userCard(user)
+                    }
+                }
             }
+            .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.xxl)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Benutzerverwaltung")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Benutzerverwaltung")
         .preferredColorScheme(.dark)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
                 }
                 .disabled(busy)
-                .accessibilityLabel("Aktualisieren")
             }
         }
         .confirmationDialog(
@@ -222,9 +247,9 @@ struct AdminUsersView: View {
         .task { await reload() }
     }
 
-    @ViewBuilder
-    private func userRow(_ user: AuthUser) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.md) {
+    /// Kompakte Benutzerkarte — ein Menü für Admin-Aktionen, Tap öffnet Bearbeitung (kein List-Chevron).
+    private func userCard(_ user: AuthUser) -> some View {
+        HStack(alignment: .center, spacing: Theme.Space.sm) {
             NavigationLink {
                 AdminUserEditView(auth: auth, user: user) { _ in
                     Task { await reload() }
@@ -243,6 +268,8 @@ struct AdminUsersView: View {
                         .font(Theme.meta)
                         .foregroundStyle(Theme.accent)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -254,6 +281,7 @@ struct AdminUsersView: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
+                .frame(minHeight: 32)
                 .background(Theme.accent)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                 .buttonStyle(.plain)
@@ -262,9 +290,7 @@ struct AdminUsersView: View {
 
             Menu {
                 if user.status == .pending {
-                    Button("Freigeben") {
-                        Task { await act(approve: true, user) }
-                    }
+                    // Freigeben bleibt als Primärbutton sichtbar — im Menü nur Ablehnen.
                     Button("Ablehnen", role: .destructive) {
                         Task { await act(approve: false, user) }
                     }
@@ -295,14 +321,22 @@ struct AdminUsersView: View {
                 .disabled(user.id == auth.user?.id)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(width: 36, height: 36)
+                    .font(.system(size: Theme.Icon.nav, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: Theme.Control.toolbarIconHit, height: Theme.Control.toolbarIconHit)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Aktionen für \(user.email)")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Aktionen")
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.Space.cardPadding)
+        .padding(.vertical, Theme.Control.compactRowVertical)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+        )
     }
 
     private func statusLabel(_ s: AuthUserStatus) -> String {
@@ -322,10 +356,14 @@ struct AdminUsersView: View {
     }
 
     private func reload() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             users = try await AuthAPIClient.listUsers(token: token, status: filter)
             errorText = nil
         } catch {
@@ -334,8 +372,12 @@ struct AdminUsersView: View {
     }
 
     private func act(approve: Bool, _ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             if approve {
                 _ = try await AuthAPIClient.approve(userId: user.id, token: token)
             } else {
@@ -348,8 +390,12 @@ struct AdminUsersView: View {
     }
 
     private func disable(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.disable(userId: user.id, token: token)
             await reload()
         } catch {
@@ -358,8 +404,12 @@ struct AdminUsersView: View {
     }
 
     private func enable(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.enable(userId: user.id, token: token)
             await reload()
         } catch {
@@ -368,8 +418,12 @@ struct AdminUsersView: View {
     }
 
     private func deleteUser(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             try await AuthAPIClient.deleteUser(userId: user.id, token: token)
             await reload()
         } catch {
@@ -378,8 +432,12 @@ struct AdminUsersView: View {
     }
 
     private func resetPassword(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             let result = try await AuthAPIClient.resetPassword(userId: user.id, token: token)
             if let temp = result.temporaryPassword {
                 resetAlert = "Temp-Passwort für \(user.email):\n\(temp)\n(nur einmal anzeigen — dem Nutzer mitteilen)"
@@ -394,8 +452,12 @@ struct AdminUsersView: View {
     }
 
     private func promoteAdmin(_ user: AuthUser) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.makeAdmin(userId: user.id, token: token)
             await reload()
         } catch {
@@ -457,14 +519,14 @@ struct AdminDomainsView: View {
                 }
             }
         }
-        .navigationTitle("Domains")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Domains")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
                 }
                 .disabled(busy)
             }
@@ -473,10 +535,14 @@ struct AdminDomainsView: View {
     }
 
     private func reload() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             domains = try await AuthAPIClient.listDomains(token: token)
             errorText = nil
         } catch {
@@ -485,11 +551,15 @@ struct AdminDomainsView: View {
     }
 
     private func addDomain() async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         let value = newDomain.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
         do {
+            try auth.requireServerAuth()
             _ = try await AuthAPIClient.addDomain(value, token: token)
             newDomain = ""
             await reload()
@@ -499,8 +569,12 @@ struct AdminDomainsView: View {
     }
 
     private func removeDomain(_ domain: String) async {
-        guard let token = auth.token else { return }
+        guard auth.requireAdmin(), let token = auth.token else {
+            errorText = "Administratorrechte erforderlich."
+            return
+        }
         do {
+            try auth.requireServerAuth()
             try await AuthAPIClient.removeDomain(domain, token: token)
             await reload()
         } catch {
@@ -648,14 +722,14 @@ struct AdminFirmwareUploadsView: View {
                 }
             }
         }
-        .navigationTitle("Firmware-Uploads")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Firmware-Uploads")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
+                ScootNavIconButton(
+                    systemName: "arrow.clockwise",
+                    accessibilityLabel: "Aktualisieren"
+                ) {
                     Task { await reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
                 }
                 .disabled(busy)
             }
@@ -689,11 +763,10 @@ struct AdminFirmwareUploadsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                 }
-                .navigationTitle("Ghidra .c")
-                .navigationBarTitleDisplayMode(.inline)
+                .scootCompactNavigationBar("Ghidra .c")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Schließen") { showPreview = false }
+                        ScootToolbarCloseButton { showPreview = false }
                     }
                 }
             }

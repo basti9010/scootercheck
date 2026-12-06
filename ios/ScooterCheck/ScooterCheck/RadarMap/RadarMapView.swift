@@ -181,38 +181,32 @@ struct RadarMapView: View {
     }
 
     private var header: some View {
-        HStack(spacing: Theme.Space.sm) {
-            if onBack != nil {
-                Button { onBack?() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: Theme.Icon.standard, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: Theme.Control.backHit, height: Theme.Control.backHit)
+        ScootCompactNavHeader(
+            title: "Radar-Karte",
+            subtitle: "Smartphone-Standort bei BLE-Empfang",
+            leading: {
+                if let onBack {
+                    ScootNavIconButton(
+                        systemName: "chevron.left",
+                        accessibilityLabel: "Zurück",
+                        action: onBack
+                    )
                 }
-                .accessibilityLabel("Zurück")
+            },
+            trailing: {
+                HStack(spacing: 0) {
+                    ScootNavIconButton(
+                        systemName: "line.3.horizontal.decrease.circle",
+                        accessibilityLabel: "Filter"
+                    ) { showFilters = true }
+                    ScootNavIconButton(
+                        systemName: "gearshape",
+                        accessibilityLabel: "Einstellungen"
+                    ) { showSettings = true }
+                }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Radar-Karte")
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Text("Smartphone-Standort bei BLE-Empfang")
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-            }
-            Spacer()
-            Button { showFilters = true } label: {
-                Image(systemName: "line.3.horizontal.decrease.circle")
-                    .font(.system(size: Theme.Icon.standard))
-                    .foregroundStyle(Theme.accent)
-            }
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: Theme.Icon.standard))
-                    .foregroundStyle(Theme.accent)
-            }
-        }
+        )
         .padding(.horizontal, Theme.Space.page)
-        .padding(.vertical, Theme.Space.sm)
     }
 
     private var timeChips: some View {
@@ -441,8 +435,7 @@ struct RadarMapView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { selectedSighting = nil }
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton { selectedSighting = nil }
                 }
             }
         }
@@ -501,13 +494,10 @@ struct RadarMapView: View {
             .pickerStyle(.menu)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationTitle("Filter")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Filter")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { showFilters = false }
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton(title: "Fertig") { showFilters = false }
                 }
             }
         }
@@ -597,13 +587,10 @@ struct RadarMapView: View {
             .pickerStyle(.menu)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationTitle("Einstellungen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Einstellungen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { showSettings = false }
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton(title: "Fertig") { showSettings = false }
                 }
             }
         }
@@ -669,13 +656,10 @@ struct RadarMapView: View {
             .font(Theme.caption)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationTitle("Ausgeblendet")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Ausgeblendet")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig") { showHiddenList = false }
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                    ScootToolbarCloseButton(title: "Fertig") { showHiddenList = false }
                 }
             }
         }

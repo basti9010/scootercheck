@@ -271,6 +271,9 @@ final class BleClient: NSObject, ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var statusMessage = "Bereit"
+    /// Echter Dump-Fortschritt (nil außerhalb von `.dumping` / unbekannt).
+    @Published private(set) var dumpProgressCurrent: Int?
+    @Published private(set) var dumpProgressTotal: Int?
     @Published private(set) var devices: [ScannedDevice] = []
     @Published private(set) var reading = IntegrityReading()
     /// DarknessBot-ähnliche Livedaten (Poll nach erfolgreichem Dump).
@@ -462,6 +465,7 @@ final class BleClient: NSObject, ObservableObject {
     /// Hält einen gemeinsamen Scan am Leben, solange BLE-Wächter aktiv sind.
     /// Kein zweiter CBCentralManager — erweitert denselben Scan.
     func ensureWatchScanRunning() {
+        guard AppFeatureFlags.geraetewaechterEnabled else { return }
         guard central.state == .poweredOn else { return }
         if phase == .scanning {
             return
@@ -499,6 +503,7 @@ final class BleClient: NSObject, ObservableObject {
     /// Radar-Session: Scan weiterlaufen lassen. Hintergrund → bekannte Service-UUIDs.
     /// Vordergrund → uneingeschränkt (`nil`), sofern erlaubt.
     func ensureRadarScanRunning(preferBackgroundFilter: Bool) {
+        guard AppFeatureFlags.scooterRadarEnabled else { return }
         guard central.state == .poweredOn else { return }
         radarScanActive = true
         let wantFilter = preferBackgroundFilter
@@ -517,7 +522,7 @@ final class BleClient: NSObject, ObservableObject {
     func stopRadarScanIfIdle() {
         radarScanActive = false
         radarBackgroundFiltered = false
-        if BLEWatchService.shared.hasActiveWatchers {
+        if AppFeatureFlags.geraetewaechterEnabled, BLEWatchService.shared.hasActiveWatchers {
             ensureWatchScanRunning()
             return
         }
@@ -1254,6 +1259,8 @@ final class BleClient: NSObject, ObservableObject {
         }
         resetSession()
         phase = .idle
+        dumpProgressCurrent = nil
+        dumpProgressTotal = nil
         statusMessage = "Getrennt"
     }
 
@@ -1613,6 +1620,8 @@ final class BleClient: NSObject, ObservableObject {
 
         phase = .dumping
         statusMessage = "Lese Register…"
+        dumpProgressCurrent = nil
+        dumpProgressTotal = nil
         reading = IntegrityReading()
         reading.protocolGen = protocolGen == .gen2 ? 2 : 3
         reading.bleStack = BleStack.ninebotEnc2.rawValue
@@ -1650,6 +1659,8 @@ final class BleClient: NSObject, ObservableObject {
         }
 
         let total = specs.count
+        dumpProgressTotal = total
+        dumpProgressCurrent = 0
         var gotAny = false
         var consecutiveFails = 0
         var boardFailCounts: [UInt8: Int] = [:]
@@ -1660,6 +1671,7 @@ final class BleClient: NSObject, ObservableObject {
                 continue
             }
 
+            dumpProgressCurrent = index + 1
             statusMessage = "Lese \(spec.id) (\(index + 1)/\(total), \(lengthMode.rawValue))…"
 
             if let parsed = await readDiagnosticRegister(
@@ -1749,6 +1761,7 @@ final class BleClient: NSObject, ObservableObject {
         )
 
         phase = .done
+        dumpProgressCurrent = dumpProgressTotal
         let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
         statusMessage = "Diagnose abgeschlossen (\(BleStack.ninebotEnc2.shortLabel)\(deepNote), \(reading.rawRegisters.count) Register)"
         liveTelemetryLengthMode = lengthMode
@@ -2195,6 +2208,8 @@ final class BleClient: NSObject, ObservableObject {
 
         phase = .dumping
         statusMessage = "Proto2: lese Register…"
+        dumpProgressCurrent = nil
+        dumpProgressTotal = nil
         reading = IntegrityReading()
         reading.protocolGen = 0
         reading.bleStack = "ninebotProto2"
@@ -2220,7 +2235,10 @@ final class BleClient: NSObject, ObservableObject {
 
         let specs = DiagnosticMap.fields(for: profile)
         let total = specs.count
+        dumpProgressTotal = total
+        dumpProgressCurrent = 0
         for (index, spec) in specs.enumerated() {
+            dumpProgressCurrent = index + 1
             statusMessage = "Proto2: \(spec.id) (\(index + 1)/\(total))…"
             let request = Nb.Proto2.read(board: spec.board, register: spec.register, length: spec.readLen)
             do {
@@ -2284,6 +2302,7 @@ final class BleClient: NSObject, ObservableObject {
 
         reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
         phase = .done
+        dumpProgressCurrent = dumpProgressTotal
         statusMessage = "Proto2-Diagnose abgeschlossen (\(gotAny ? "\(reading.rawRegisters.count) Register" : "leer"))"
         seedLiveTelemetryFromReading()
         // Proto2 Live-Poll: gleiche Legacy-Specs ohne Crypto.
@@ -2325,6 +2344,8 @@ final class BleClient: NSObject, ObservableObject {
     private func dumpXiaomi() async {
         phase = .dumping
         statusMessage = "Xiaomi-Protokoll: lese Register…"
+        dumpProgressCurrent = nil
+        dumpProgressTotal = nil
         reading = IntegrityReading()
         reading.protocolGen = 0 // plaintext Xiaomi (kein Enc2)
         reading.bleStack = BleStack.xiaomiPlain.rawValue
@@ -2350,7 +2371,10 @@ final class BleClient: NSObject, ObservableObject {
         reading.liveBoards = liveBoards.sorted()
 
         let total = XiaomiDiagnosticMap.fields.count
+        dumpProgressTotal = total
+        dumpProgressCurrent = 0
         for (index, spec) in XiaomiDiagnosticMap.fields.enumerated() {
+            dumpProgressCurrent = index + 1
             statusMessage = "Xiaomi: \(spec.id) (\(index + 1)/\(total))…"
             let request = Xiaomi.read(board: spec.board, register: spec.register, length: spec.readLen)
             do {
@@ -2391,6 +2415,7 @@ final class BleClient: NSObject, ObservableObject {
 
         reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
         phase = .done
+        dumpProgressCurrent = dumpProgressTotal
         let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
         statusMessage = "Xiaomi-Diagnose abgeschlossen (\(BleStack.xiaomiPlain.shortLabel)\(deepNote))"
         seedLiveTelemetryFromReading()
@@ -2590,6 +2615,8 @@ final class BleClient: NSObject, ObservableObject {
     private func fail(_ message: String) {
         lastError = message
         phase = .failed
+        dumpProgressCurrent = nil
+        dumpProgressTotal = nil
         statusMessage = message
         demoteUnverifiedLastConnect()
     }
@@ -2819,12 +2846,15 @@ extension BleClient: CBCentralManagerDelegate {
 
     nonisolated func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         Task { @MainActor in
-            // State Restoration: Scan ggf. fortsetzen.
-            if BLERadarSessionStore.shared.sessionRequested {
+            // State Restoration: Scan nur bei aktivem Feature-Flag fortsetzen.
+            if AppFeatureFlags.scooterRadarEnabled, BLERadarSessionStore.shared.sessionRequested {
                 BLERadarService.shared.startSession(enableRadar: true)
                 self.ensureRadarScanRunning(preferBackgroundFilter: true)
-            } else if BLEWatchService.shared.hasActiveWatchers {
+            } else if AppFeatureFlags.geraetewaechterEnabled, BLEWatchService.shared.hasActiveWatchers {
                 self.ensureWatchScanRunning()
+            } else {
+                self.stopRadarScanIfIdle()
+                self.stopWatchScanIfIdle()
             }
             _ = dict
         }

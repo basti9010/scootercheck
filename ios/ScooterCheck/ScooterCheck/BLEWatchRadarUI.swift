@@ -442,16 +442,13 @@ struct BLERadarSettingsSheet: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationTitle("Einstellungen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Einstellungen")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") {
+                    ScootToolbarCloseButton(title: "Fertig") {
                         radar.persistSettingsToStore()
                         dismiss()
                     }
-                    .font(Theme.caption.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
                 }
             }
             .preferredColorScheme(.dark)

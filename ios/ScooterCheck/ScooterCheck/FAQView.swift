@@ -2,6 +2,11 @@ import SwiftUI
 
 /// FAQ & Wissensbasis — schlanke iOS-Listenoptik (keine Themen-Kartenstapel).
 struct FAQView: View {
+    /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
+    var embeddedInNavigation: Bool = false
+    /// Schließen bei Overlay-Präsentation (sonst `dismiss` für Sheet/Push).
+    var onClose: (() -> Void)? = nil
+
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var expandedIDs: Set<String> = []
@@ -17,53 +22,66 @@ struct FAQView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Theme.bg.ignoresSafeArea()
+        Group {
+            if embeddedInNavigation {
+                faqChrome
+                    .scootCompactNavigationBar("FAQ & Wissensbasis")
+            } else {
+                NavigationStack {
+                    faqChrome
+                        .toolbar(.hidden, for: .navigationBar)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            AppChromeSheetHeader { closeFAQ() }
+                        }
+                }
+            }
+        }
+    }
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+    private var faqChrome: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !embeddedInNavigation {
                         PageTitle(text: "FAQ & Wissensbasis")
                             .padding(.bottom, Theme.Space.md)
+                    }
 
-                        searchField
+                    searchField
+                        .padding(.bottom, Theme.Space.xxl)
+
+                    if categories.isEmpty {
+                        emptySearch
                             .padding(.bottom, Theme.Space.xxl)
-
-                        if categories.isEmpty {
-                            emptySearch
-                                .padding(.bottom, Theme.Space.xxl)
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
-                                    categorySection(category)
-                                    if index < categories.count - 1 {
-                                        categoryDivider
-                                    }
+                    } else {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
+                                categorySection(category)
+                                if index < categories.count - 1 {
+                                    categoryDivider
                                 }
                             }
                         }
+                    }
 
-                        AppCopyrightFooter()
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, Theme.Space.xxl)
-                            .padding(.bottom, Theme.Space.xxl)
-                    }
-                    .scootPagePadding()
-                    .padding(.top, Theme.Space.sm)
+                    AppCopyrightFooter()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, Theme.Space.xxl)
+                        .padding(.bottom, Theme.Space.xxl)
                 }
+                .scootPagePadding()
+                .padding(.top, Theme.Space.sm)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                AppChromeSheetHeader { dismiss() }
-            }
-            .preferredColorScheme(.dark)
-            .onChange(of: query) { _ in
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    if isSearching {
-                        expandedIDs = []
-                    } else if expandedCategoryID == nil {
-                        expandedCategoryID = "verstehen"
-                    }
+        }
+        .preferredColorScheme(.dark)
+        .onChange(of: query) { _ in
+            withAnimation(.easeInOut(duration: 0.22)) {
+                if isSearching {
+                    expandedIDs = []
+                } else if expandedCategoryID == nil {
+                    expandedCategoryID = "verstehen"
                 }
             }
         }
@@ -287,6 +305,16 @@ private struct FAQQuestionRow: View {
             }
         case .callout(let text):
             FAQInlineCallout(text: text)
+        }
+    }
+}
+
+extension FAQView {
+    fileprivate func closeFAQ() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 }

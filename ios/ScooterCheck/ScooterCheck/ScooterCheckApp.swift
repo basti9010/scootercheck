@@ -29,6 +29,7 @@ final class ScooterCheckAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        ScootNavigationChrome.applyGlobalAppearance()
         UNUserNotificationCenter.current().delegate = self
         return true
     }
@@ -51,6 +52,10 @@ final class ScooterCheckAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         if let type = info["type"] as? String {
             switch type {
             case "bleWatch":
+                guard AppFeatureFlags.geraetewaechterEnabled, AppFeatureFlags.findenTabVisible else {
+                    completionHandler()
+                    return
+                }
                 if let id = info["targetId"] as? String {
                     NotificationCenter.default.post(
                         name: .scooterCheckOpenWatch,
@@ -64,6 +69,10 @@ final class ScooterCheckAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
                     }
                 }
             case "bleRadar":
+                guard AppFeatureFlags.scooterRadarEnabled, AppFeatureFlags.findenTabVisible else {
+                    completionHandler()
+                    return
+                }
                 NotificationCenter.default.post(name: .scooterCheckOpenFind, object: nil)
                 if let url = URL(string: "scootercheck://find") {
                     DispatchQueue.main.async {

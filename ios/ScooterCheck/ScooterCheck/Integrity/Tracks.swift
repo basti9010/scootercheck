@@ -23,18 +23,20 @@ enum TrackClassifier {
     )
 
     /// Web-App-Tuning: modifizierte Suffixe / Build-Kennungen.
+    /// Kein alleinstehendes `X` / `WA` — kollidiert mit Stock-`_[A-Z]{2}` (EVID-03).
     static let webappFwRegex = try! NSRegularExpression(
-        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(WEB|WA|MOD|TUNE|CUSTOM|X)([_\-.].*)?$"#,
+        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(WEB|WEBAPP|MOD|TUNE|CUSTOM|XFW)([_\-.].*)?$"#,
         options: [.caseInsensitive]
     )
 
     /// SHU-Tool: charakteristische Build-Strings und Dump-Marker.
+    /// Kein alleinstehendes `SH` — kollidiert mit Stock-Regionssuffix (EVID-03).
     static let shuFwRegex = try! NSRegularExpression(
-        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(SHU|SH|DUMP|RAW|PATCH)([_\-.].*)?$"#,
+        pattern: #"^(v?)(\d+\.\d+\.\d+)[-_]?(SHU|DUMP|RAW|PATCH)([_\-.].*)?$"#,
         options: [.caseInsensitive]
     )
 
-    /// Generische Custom-Firmware-Erkennung.
+    /// Generische Custom-Firmware-Erkennung (kein alleinstehendes X — False Positives).
     static let customFwRegex = try! NSRegularExpression(
         pattern: #"^(?!v?\d+\.\d+\.\d+(_[A-Z]{2})?$).*(CUSTOM|MOD|TUNE|SHU|WEB|PATCH|HACK|UNL|XFW).*$"#,
         options: [.caseInsensitive]
@@ -51,8 +53,8 @@ enum TrackClassifier {
     static func serialRegion(for serial: String?) -> SerialRegion {
         guard let serial = serial?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
               !serial.isEmpty else { return .unknown }
-        // F3 Pro: 1EFH… (DIS/Fahrzeug), 1EFC… (VCU) — DE/EU nicht am Präfix getrennt; DE-Default.
-        if serial.hasPrefix("1EFH") || serial.hasPrefix("1EFC") || serial.hasPrefix("1EF") {
+        // F3 Pro: nur bekannte DIS/VCU-Präfixe — kein generisches `1EF` (sonst Regions-Fehlzuordnung).
+        if serial.hasPrefix("1EFH") || serial.hasPrefix("1EFC") {
             return .de
         }
         // Max G3 / x3: 1CGB=DE, 1CGE=EU, 1CGC=US, 1CGD=RU (Joey's Wiki / MaxG3Tools).

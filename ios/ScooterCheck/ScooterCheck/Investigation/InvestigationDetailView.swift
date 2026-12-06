@@ -248,13 +248,15 @@ struct InvestigationDetailView: View {
 
                         VStack(spacing: Theme.Space.sm) {
                             if rec.readout != nil {
-                                ScootPrimaryButton(
-                                    title: rec.firmwareRefs.isEmpty
-                                        ? "Firmwaredatei ergänzen"
-                                        : "Weitere Firmwaredatei hinzufügen",
-                                    systemImage: "doc.badge.plus"
-                                ) {
-                                    onAppendFirmware(rec)
+                                if AppFeatureFlags.firmwareLabVisible {
+                                    ScootPrimaryButton(
+                                        title: rec.firmwareRefs.isEmpty
+                                            ? "Firmwaredatei ergänzen"
+                                            : "Weitere Firmwaredatei hinzufügen",
+                                        systemImage: "doc.badge.plus"
+                                    ) {
+                                        onAppendFirmware(rec)
+                                    }
                                 }
 
                                 ScootOutlineButton(
@@ -285,8 +287,7 @@ struct InvestigationDetailView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Untersuchung")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Untersuchung")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     ScootToolbarCloseButton(action: onClose)

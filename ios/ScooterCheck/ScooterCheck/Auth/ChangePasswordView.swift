@@ -50,8 +50,7 @@ struct ChangePasswordView: View {
                 .disabled(busy || !canSubmit)
             }
         }
-        .navigationTitle("Passwort ändern")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Passwort ändern")
         .preferredColorScheme(.dark)
     }
 

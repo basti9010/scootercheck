@@ -85,11 +85,13 @@ struct FirmwareForensicsAnalysisView: View {
                 .padding(.top, Theme.Space.sm)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(combinesWithReadout ? "Mit Auslese" : "Datei allein")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar(combinesWithReadout ? "Mit Auslese" : "Datei allein")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    ScootToolbarCloseButton(title: onBackToHub == nil ? "Schließen" : "Zurück") {
+                    ScootToolbarCloseButton(
+                        title: onBackToHub == nil ? "Schließen" : "Zurück",
+                        systemName: onBackToHub == nil ? "xmark" : "chevron.left"
+                    ) {
                         pollTask?.cancel()
                         if let onBackToHub {
                             onBackToHub()
@@ -240,42 +242,48 @@ struct FirmwareForensicsAnalysisView: View {
                 .font(Theme.sectionTitle)
                 .foregroundStyle(.white)
 
-            let client = FirmwareServerAnalysisClient.fromAppSettings()
-            if !client.isConfigured {
-                Text("Kein Analyse-Server konfiguriert (URL in Einstellungen). Lokale Ergebnisse bleiben gültig.")
+            if !AppFeatureFlags.firmwareServerAnalysisEnabled {
+                Text("Serverseitige Firmware-Analyse ist in diesem Build deaktiviert. Lokale Ergebnisse bleiben gültig.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textMuted)
-            } else if !client.hasAuthCredential {
-                Text("Server-URL gesetzt, aber kein API-Token (Einstellungen). Job-Submit übersprungen.")
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.warn)
             } else {
-                ScootPrimaryButton(
-                    title: isServerBusy ? "Job läuft…" : "Analyse-Job starten",
-                    systemImage: "server.rack",
-                    enabled: !(isServerBusy || originalData == nil),
-                    busy: isServerBusy
-                ) {
-                    Task { await submitServerJob(for: report) }
-                }
+                let client = FirmwareServerAnalysisClient.fromAppSettings()
+                if !client.isConfigured {
+                    Text("Kein Analyse-Server konfiguriert (URL in Einstellungen). Lokale Ergebnisse bleiben gültig.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textMuted)
+                } else if !client.hasAuthCredential {
+                    Text("Server-URL gesetzt, aber kein API-Token (Einstellungen). Job-Submit übersprungen.")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.warn)
+                } else {
+                    ScootPrimaryButton(
+                        title: isServerBusy ? "Job läuft…" : "Analyse-Job starten",
+                        systemImage: "server.rack",
+                        enabled: !(isServerBusy || originalData == nil),
+                        busy: isServerBusy
+                    ) {
+                        Task { await submitServerJob(for: report) }
+                    }
 
-                if isServerBusy {
-                    ProgressView(value: Double(serverJob?.progressPercent ?? 0), total: 100)
-                        .tint(Theme.accent)
-                }
-                if let job = serverJob {
-                    metaRow("Job", job.jobId)
-                    metaRow("Wire-State", job.state.rawValue)
-                    metaRow("Meldung", job.message)
-                    if let err = job.errorCode, !err.isEmpty {
-                        metaRow("Fehlercode", err)
+                    if isServerBusy {
+                        ProgressView(value: Double(serverJob?.progressPercent ?? 0), total: 100)
+                            .tint(Theme.accent)
+                    }
+                    if let job = serverJob {
+                        metaRow("Job", job.jobId)
+                        metaRow("Wire-State", job.state.rawValue)
+                        metaRow("Meldung", job.message)
+                        if let err = job.errorCode, !err.isEmpty {
+                            metaRow("Fehlercode", err)
+                        }
                     }
                 }
-            }
 
-            Text("Token/URL kommen aus App-Einstellungen — kein AuthSession-Secret in diesem Build.")
-                .font(Theme.meta)
-                .foregroundStyle(Theme.textMuted)
+                Text("Token/URL kommen aus App-Einstellungen — kein AuthSession-Secret in diesem Build.")
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+            }
         }
         .padding(Theme.Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,6 +358,10 @@ struct FirmwareForensicsAnalysisView: View {
 
     @MainActor
     private func submitServerJob(for report: FirmwareForensicReport) async {
+        guard AppFeatureFlags.firmwareServerAnalysisEnabled else {
+            errorText = "Serverseitige Firmware-Analyse ist deaktiviert."
+            return
+        }
         guard let originalData else {
             errorText = "Keine Originalbytes für Upload."
             return

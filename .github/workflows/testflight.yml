@@ -1,149 +1,283 @@
 name: TestFlight
 
+# MANUAL UPLOAD ONLY — internal TestFlight from a pre-verified Signed Preflight IPA.
+# Do NOT restore push/PR/schedule triggers. Owner approval required before start.
+#
+# Default path: download Signed Preflight artifact → re-validate → SHA-256 pin →
+# upload_to_testflight (distribute_external: false). No rebuild (keeps byte identity).
+#
+# Hardcoded product/Fastlane pins (unchanged):
+#   PRODUCT_PIN       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   FASTLANE_INFRA_PIN= 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   ALLOWED_BRANCH    = cursor/scootercheck-51-internal-tf-b100
+#
+# ScooterCheck 5.1 internal RC (fill after Signed Preflight):
+#   release_sha       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   preflight_run_id  = (set after Signed Preflight)
+#   expected_ipa_sha256 = (set after Signed Preflight)
+#   CFBundleVersion   = (set after Signed Preflight)
+
 on:
   workflow_dispatch:
     inputs:
+      release_sha:
+        description: "Full 40-char release-candidate commit SHA (exact match required)"
+        required: true
+        type: string
+      preflight_run_id:
+        description: "GitHub Actions run id of successful Signed Preflight (artifact source)"
+        required: true
+        type: string
+      expected_ipa_sha256:
+        description: "Exact SHA-256 of the verified IPA that must be uploaded"
+        required: true
+        type: string
+      preflight_artifact_name:
+        description: "Artifact name containing ScooterCheck.ipa"
+        required: true
+        default: "ScooterCheck-signed-preflight-960a905"
+        type: string
       changelog:
-        description: "TestFlight-Changelog"
-        required: false
-        default: "ScooterCheck Diagnose-Build"
-  push:
-    branches:
-      - main
-      - master
-      - cursor/testflight-ci-133a
-      - cursor/dual-tuning-detection-133a
-      - cursor/unlock-rescan-prosecutor-b100
-      - cursor/back-copyright-b100
-      - cursor/ui-redesign-b100
-      - cursor/ble-analysis-suite-b100
-      - cursor/ble-watch-radar-b100
-      - cursor/ble-path-heatmap-b100
-      - cursor/app-icon-homescreen-b100
-      - cursor/find-hub-nav-b100
-      - cursor/signal-finder-soft-heatmap-b100
-      - cursor/signal-finder-live-center-b100
-      - cursor/faq-finden-hub-b100
-      - cursor/menu-edge-swipe-b100
-      - cursor/geraete-auslesen-nav-b100
-      - cursor/faq-accordion-polish-b100
-      - cursor/menu-full-swipe-open-b100
-      - cursor/e-scooter-menu-labels-b100
-      - cursor/signal-finder-ble-filter-b100
-      - cursor/find-subpage-header-b100
-      - cursor/ble-list-sort-filter-b100
-      - cursor/menu-edge-swipe-fix-b100
-      - cursor/ui-proportion-redesign-b100
-      - cursor/remove-geraetesuche-hub-b100
-      - cursor/faq-list-redesign-b100
-      - cursor/signal-finder-no-crosshair-b100
-      - cursor/ar-signal-finder-b100
-      - cursor/nav-transitions-b100
-      - cursor/privacy-faq-parity-b100
-      - cursor/map-accurate-location-b100
-      - cursor/find-chrome-slide-fix-b100
-      - cursor/find-edge-ar-bugs-b100
-      - cursor/radar-alarm-signal-options-b100
-      - cursor/pruefungen-swipe-order-b100
-      - cursor/ar-path-screen-awake-b100
-      - cursor/watcher-card-radius-b100
-      - cursor/ar-path-thinner-b100
-      - cursor/heading-cone-compass-b100
-      - cursor/ar-path-no-flicker-b100
-      - cursor/ble-device-identification-b100
-      - cursor/radar-background-approval-b100
-      - cursor/universal-scooter-diagnosis-b100
-      - cursor/radar-map-history-b100
-      - cursor/radar-ui-compact-b100
-      - cursor/radar-single-menu-b100
-      - cursor/radar-map-menus-compact-b100
-      - cursor/ui-proportion-global-b100
-      - cursor/radar-signal-settings-b100
-      - cursor/auslesen-rssi-average-b100
-      - cursor/pruefungen-neue-compact-b100
-      - cursor/global-settings-b100
-      - cursor/ble-find-identify-b100
-      - cursor/settings-defaults-b100
-      - cursor/f3pro-detect-fix-b100
-      - cursor/peak-vcu24-fix-b100
-      - cursor/xiaomi-scooter-6-b100
-      - cursor/pedelec-auswerten-b100
-      # Phase A — Continuous Investigation Quality / Forensic Report 4.0 (internal TF RC)
-      - cursor/testflight-rc-quality-b100
-      # Release Stabilization — Auth + Nav Rescue + Quality Stack (internal TF RC)
-      - cursor/release-stabilize-tf-b100
-    paths:
-      - "ios/ScooterCheck/**"
-      - ".github/workflows/testflight.yml"
+        description: "TestFlight changelog (internal)"
+        required: true
+        type: string
+      confirm_upload:
+        description: "Type UPLOAD to confirm intentional App Store Connect / TestFlight publish"
+        required: true
+        type: string
 
 concurrency:
-  group: testflight-${{ github.ref }}
-  cancel-in-progress: true
+  group: testflight-manual-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   beta:
-    name: Build & upload TestFlight
+    name: Verify pinned IPA & upload internal TestFlight
+    # Protected Environment — required reviewers (Owner). Do not reuse Hetzner production.
+    environment: testflight-release
     runs-on: macos-15
     timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: ios/ScooterCheck
 
     env:
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
-      APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
-      APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
-      APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-      MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
-      TESTFLIGHT_CHANGELOG: "${{ github.event.inputs.changelog || 'ScooterCheck Internal RC: Auth + Navigation Rescue + Quality/Report 4.0 (#117,#124–#138). Login, Admin, Untersuchen-Hub, Quality Engine. Kein App-Store-Release.' }}"
+      EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
+      CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
+      TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
+      PREFLIGHT_RUN_ID: ${{ inputs.preflight_run_id }}
+      EXPECTED_IPA_SHA256: ${{ inputs.expected_ipa_sha256 }}
+      PREFLIGHT_ARTIFACT_NAME: ${{ inputs.preflight_artifact_name }}
+      PRODUCT_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      ALLOWED_RELEASE_BRANCH: cursor/scootercheck-51-internal-tf-b100
+      EXPECTED_BUNDLE_ID: com.scootercheck.app
+      ALLOW_EXTERNAL_TF: "false"
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Select Xcode
+      - name: Require explicit UPLOAD confirmation
         run: |
-          # App Store Connect requires iOS 26 SDK (Xcode 26+). Prefer newest 26.x.
-          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$CANDIDATE" ]; then
-            CANDIDATE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1)
-          fi
-          echo "Using $CANDIDATE"
-          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
-          xcodebuild -version
-          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
-          echo "iOS SDK: $SDK"
-          MAJOR="${SDK%%.*}"
-          if [ "$MAJOR" -lt 26 ]; then
-            echo "::error::Need iOS 26 SDK or later for App Store upload (got $SDK)"
-            ls -d /Applications/Xcode*.app || true
+          set -euo pipefail
+          if [ "${CONFIRM_UPLOAD}" != "UPLOAD" ]; then
+            echo "::error::confirm_upload must be exactly UPLOAD"
             exit 1
           fi
-          xcodebuild -showsdks | head -40
-          xcrun simctl list runtimes || true
+
+      - name: Checkout workflow scripts (default-branch infra ref)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: workflow-src
+
+      - name: Validate release_sha + expected IPA hash format (env only)
+        working-directory: workflow-src
+        run: |
+          set -euo pipefail
+          # shellcheck source=scripts/release/release_security_lib.sh
+          source scripts/release/release_security_lib.sh
+          EXPECTED="$(sc_normalize_sha "${EXPECTED_RELEASE_SHA}")"
+          sc_require_full_sha "release_sha" "$EXPECTED"
+          HASH="$(echo "${EXPECTED_IPA_SHA256}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+          if [[ ! "$HASH" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::expected_ipa_sha256 must be 64 lowercase hex chars"
+            exit 1
+          fi
+          echo "EXPECTED_RELEASE_SHA=${EXPECTED}" >> "$GITHUB_ENV"
+          echo "EXPECTED_IPA_SHA256=${HASH}" >> "$GITHUB_ENV"
+          cp scripts/release/release_security_lib.sh "$RUNNER_TEMP/release_security_lib.sh"
+          cp scripts/release/extract_ipa_identity.sh "$RUNNER_TEMP/extract_ipa_identity.sh"
+          cp scripts/release/fastlane_upload_verified_ipa_lane.rb "$RUNNER_TEMP/fastlane_upload_verified_ipa_lane.rb"
+          chmod +x "$RUNNER_TEMP/extract_ipa_identity.sh"
+
+      - name: Checkout exact release SHA (gems / Fastlane context)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_RELEASE_SHA }}
+          fetch-depth: 0
+          path: release
+
+      - name: Enforce exact SHA, branch, product pin, Fastlane pin
+        working-directory: release
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          sc_enforce_exact_head "$EXPECTED_RELEASE_SHA"
+          sc_enforce_release_membership "$EXPECTED_RELEASE_SHA" "$ALLOWED_RELEASE_BRANCH"
+          sc_enforce_product_tree "$EXPECTED_RELEASE_SHA"
+          sc_enforce_fastlane_infra "$EXPECTED_RELEASE_SHA"
+
+      - name: Download Signed Preflight IPA artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/preflight-artifact"
+          gh run download "${PREFLIGHT_RUN_ID}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            -n "${PREFLIGHT_ARTIFACT_NAME}" \
+            -D "$RUNNER_TEMP/preflight-artifact"
+          IPA="$(find "$RUNNER_TEMP/preflight-artifact" -type f -name '*.ipa' | head -1)"
+          if [ -z "$IPA" ] || [ ! -f "$IPA" ]; then
+            echo "::error::No .ipa found in artifact ${PREFLIGHT_ARTIFACT_NAME} from run ${PREFLIGHT_RUN_ID}"
+            find "$RUNNER_TEMP/preflight-artifact" -type f | head -50
+            exit 1
+          fi
+          echo "VERIFIED_IPA_PATH=${IPA}" >> "$GITHUB_ENV"
+          echo "Found IPA: ${IPA}"
+
+      - name: Re-validate IPA (codesign / provision / entitlements / SHA-256)
+        id: verify
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/release_security_lib.sh"
+          META="$RUNNER_TEMP/tf-upload-meta"
+          mkdir -p "$META"
+          sc_verify_signed_ipa "$VERIFIED_IPA_PATH" "$EXPECTED_BUNDLE_ID" "$META"
+          ACTUAL="$(shasum -a 256 "$VERIFIED_IPA_PATH" | awk '{print $1}')"
+          if [ "$ACTUAL" != "$EXPECTED_IPA_SHA256" ]; then
+            echo "::error::IPA SHA-256 mismatch before upload"
+            echo "actual=${ACTUAL}"
+            echo "expected=${EXPECTED_IPA_SHA256}"
+            exit 1
+          fi
+          "$RUNNER_TEMP/extract_ipa_identity.sh" "$VERIFIED_IPA_PATH" "$META"
+          # shellcheck disable=SC1091
+          source "$META/ipa-identity.env"
+          echo "tf_build_number=${cf_bundle_version}" >> "$GITHUB_OUTPUT"
+          echo "ipa_sha256=${ACTUAL}" >> "$GITHUB_OUTPUT"
+          {
+            echo "expected_ipa_sha256=${EXPECTED_IPA_SHA256}"
+            echo "actual_ipa_sha256=${ACTUAL}"
+            echo "sha256_match=PASS"
+            echo "preflight_run_id=${PREFLIGHT_RUN_ID}"
+            echo "release_sha=${EXPECTED_RELEASE_SHA}"
+            echo "distribute_external=false"
+            echo "upload_status=PENDING_OWNER_LANE"
+          } | tee "$META/upload-guard.env"
+          echo "OK pre-upload validation + SHA-256 continuity"
+
+      - name: Select Xcode (toolchain for Fastlane / ASC API client)
+        run: |
+          set -euo pipefail
+          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$CANDIDATE" ]; then
+            echo "::error::Xcode 26+ required"
+            exit 1
+          fi
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          xcodebuild -version
 
       - name: Ruby + Bundler
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
-          working-directory: ios/ScooterCheck
+          working-directory: release/ios/ScooterCheck
 
       - name: Install gems
+        working-directory: release/ios/ScooterCheck
         run: bundle install --jobs 4
 
-      - name: Fastlane beta
-        run: bundle exec fastlane beta
+      - name: Probe ASC latest integer build (informational + sanity)
+        id: asc
+        working-directory: release/ios/ScooterCheck
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
+        run: |
+          set -euo pipefail
+          cat >> fastlane/Fastfile <<'LANE'
 
-      - name: Upload IPA artifact
+          desc "Read latest TestFlight integer build for logging"
+          lane :probe_latest_tf_build do
+            api_key = app_store_connect_api_key(
+              key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+              issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+              key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
+              is_key_content_base64: ENV["APP_STORE_CONNECT_API_KEY_IS_BASE64"] == "true",
+              duration: 1200,
+              in_house: false
+            )
+            begin
+              latest = latest_testflight_build_number(
+                api_key: api_key,
+                app_identifier: "com.scootercheck.app",
+                version: "1.0.0"
+              )
+            rescue => e
+              UI.important("latest_testflight_build_number unavailable (first upload?): #{e.message}")
+              latest = 0
+            end
+            candidate = ENV.fetch("TF_BUILD_NUMBER")
+            UI.message("ASC latest integer build=#{latest}; verified IPA CFBundleVersion=#{candidate}")
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |f|
+              f.puts "latest_integer=#{latest}"
+              f.puts "candidate=#{candidate}"
+            end
+            if latest.to_s == candidate
+              UI.user_error!("ASC already has build #{candidate}")
+            end
+          end
+          LANE
+          bundle exec fastlane probe_latest_tf_build
+
+      - name: Fastlane upload_verified_ipa (INTERNAL ONLY)
+        working-directory: release/ios/ScooterCheck
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          VERIFIED_IPA_PATH: ${{ env.VERIFIED_IPA_PATH }}
+          EXPECTED_IPA_SHA256: ${{ env.EXPECTED_IPA_SHA256 }}
+          TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
+          TF_INTERNAL_GROUPS: Tester
+          TESTFLIGHT_CHANGELOG: ${{ env.TESTFLIGHT_CHANGELOG }}
+          ALLOW_EXTERNAL_TF: "false"
+        run: |
+          set -euo pipefail
+          # Inject upload lane into working copy only (does not change git / Fastlane pin).
+          {
+            echo
+            cat "$RUNNER_TEMP/fastlane_upload_verified_ipa_lane.rb"
+          } >> fastlane/Fastfile
+          bundle exec fastlane upload_verified_ipa
+
+      - name: Upload guard + meta artifacts (no secrets)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ScooterCheck-ipa
-          path: ios/ScooterCheck/build/*.ipa
-          if-no-files-found: ignore
+          name: ScooterCheck-tf-upload-meta-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tf-upload-meta/
+          if-no-files-found: warn
           retention-days: 14
-

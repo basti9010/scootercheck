@@ -1,0 +1,150 @@
+{
+  "sourcePixels": {
+    "width": 1774,
+    "height": 887
+  },
+  "sceneAspect": 2.0,
+  "coordinateConvention": "top-left origin; x right, y down; full-scene normalized coordinates; use one aspect-fit transform for all layers",
+  "anchorPixels": {
+    "primaryChipCenter": [
+      695,
+      670
+    ],
+    "primaryStreamOrigin": [
+      695,
+      640
+    ],
+    "rightModuleCenter": [
+      805,
+      662
+    ],
+    "receive": [
+      1350,
+      360
+    ],
+    "phoneUISafeRect": [
+      1368,
+      155,
+      290,
+      582
+    ],
+    "phoneContentRect": [
+      1379,
+      169,
+      268,
+      545
+    ]
+  },
+  "streamBezierPixels": [
+    {
+      "start": [
+        695,
+        640
+      ],
+      "control1": [
+        760,
+        525
+      ],
+      "control2": [
+        1100,
+        255
+      ],
+      "end": [
+        1350,
+        345
+      ]
+    },
+    {
+      "start": [
+        705,
+        641
+      ],
+      "control1": [
+        805,
+        553
+      ],
+      "control2": [
+        1120,
+        302
+      ],
+      "end": [
+        1350,
+        369
+      ]
+    }
+  ],
+  "notes": [
+    "Right metallic module is a secondary illuminated visual element; the central square chip remains the origin of the two illustrative paths.",
+    "Coordinates are illustrative graphic anchors, not verified internal vehicle construction.",
+    "Base contains a subtle baked-in illumination; dynamic masks add modulation, not total extinction.",
+    "No physical dimensions or real data are represented."
+  ],
+  "anchorsNormalized": {
+    "primaryChipCenter": [
+      0.39177,
+      0.755355
+    ],
+    "primaryStreamOrigin": [
+      0.39177,
+      0.721533
+    ],
+    "rightModuleCenter": [
+      0.453777,
+      0.746336
+    ],
+    "receive": [
+      0.760992,
+      0.405862
+    ],
+    "phoneUISafeRect": [
+      0.771139,
+      0.174746,
+      0.163472,
+      0.656144
+    ],
+    "phoneContentRect": [
+      0.777339,
+      0.19053,
+      0.151071,
+      0.614431
+    ]
+  },
+  "streamBezierNormalized": [
+    {
+      "start": [
+        0.39177,
+        0.721533
+      ],
+      "control1": [
+        0.42841,
+        0.591883
+      ],
+      "control2": [
+        0.620068,
+        0.287486
+      ],
+      "end": [
+        0.760992,
+        0.388952
+      ]
+    },
+    {
+      "start": [
+        0.397407,
+        0.722661
+      ],
+      "control1": [
+        0.453777,
+        0.62345
+      ],
+      "control2": [
+        0.631342,
+        0.340474
+      ],
+      "end": [
+        0.760992,
+        0.416009
+      ]
+    }
+  ]
+}

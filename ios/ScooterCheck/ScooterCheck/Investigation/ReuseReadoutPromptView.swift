@@ -70,8 +70,7 @@ struct ReuseReadoutPromptView: View {
                 .padding(.bottom, Theme.Space.xxl)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Auslesung zuordnen")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Auslesung zuordnen")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     ScootToolbarCloseButton(title: "Abbrechen", action: onCancel)
