@@ -160,7 +160,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("diag_phone_receive_mask"))
         XCTAssertTrue(src.contains("diag_phone_ui_clip_mask"))
         XCTAssertTrue(src.contains("arcLengthSamples"))
-        XCTAssertTrue(src.contains("0.0195"))
+        XCTAssertTrue(src.contains("0.021"))
         XCTAssertTrue(src.contains("streamPathsLocal"))
         XCTAssertTrue(src.contains("PhoneReceiveGlowLayer"))
         XCTAssertTrue(src.contains("PhoneDesign"))
