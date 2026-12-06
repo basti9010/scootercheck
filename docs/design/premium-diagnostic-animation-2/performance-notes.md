@@ -1,9 +1,10 @@
-# Performance / Abnahme 2.5
+# Performance / Abnahme 2.6
 
-- Owner Design-Lock unverändert verbindlich
-- Rechter Chip: `diag_right_chip_glow_mask` (primärer Pulse ~2,65 s Envelope)
-- Digits ~50 % kleiner, 5–7/Bahn, Arc-Length, Kollisionsfilter
-- Labels ohne Auslassungspunkte (`titleSize = innerW / 8.05`)
-- Clean Scene ohne eingebrannte Ziffern (Retusche-Qualität prüfen)
+- Owner-Assets 2.6 byteidentisch (1774×887), keine Retusche
+- Vollflächen-Masken mit derselben Aspect-Fit-Transformation wie die Scene
+- Chip ~2,7 s Envelope; rechtes Modul versetzt
+- Strom: Anchors-Béziers, Digit-Größe ~0.058·Höhe, Arc-Length
+- Phone-UI: Content-Rect + `diag_phone_ui_clip_mask`
+- Wordmark ≈ 80 % Innenbreite; Karten ≈ 75–80 % Höhe
 - CI ImageRenderer-Snapshots; Video nur falls macOS-Runner verfügbar
 - Kein Merge / TestFlight vor visueller Freigabe
