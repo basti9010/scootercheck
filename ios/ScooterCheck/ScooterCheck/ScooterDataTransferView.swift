@@ -731,7 +731,6 @@ private struct BinaryDataStreamCanvas: View {
                 }
             }
             // Empfang: nur Masken-Layer (PhoneReceiveGlowLayer) — kein Canvas-Kreis.
-            _ = receivePulseAt
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
