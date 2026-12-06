@@ -1,13 +1,15 @@
+require "fileutils"
 default_platform(:ios)
 
 BUNDLE_ID = "com.scootercheck.app"
 APP_NAME = "ScooterCheck"
 APP_SKU = "scootercheck-ios"
 MARKETING_VERSION = "1.0.0"
+MATCH_GIT_URL = "https://github.com/basti9010/scootercheck-certs"
 
 platform :ios do
-  desc "Archive ScooterCheck and upload to TestFlight (own App Store Connect app)"
-  lane :beta do
+  desc "Signed Device IPA via Match readonly — NEVER uploads to TestFlight / ASC"
+  lane :signed_preflight do
     setup_ci if ENV["CI"]
 
     api_key = app_store_connect_api_key(
@@ -19,127 +21,134 @@ platform :ios do
       in_house: false
     )
 
-    revoke_orphan_distribution_certs!(ids: ["5SVF2MGK7Z", "A6Y3NTX39P"])
-    ensure_scootercheck_app!(api_key: api_key)
+    git_auth = match_git_basic_auth!
 
-    # Prefer MATCH_GITHUB_TOKEN (can rotate) over a possibly stale Base64 secret.
-    match_token = ENV["MATCH_GITHUB_TOKEN"].to_s.strip
-    match_basic = ENV["MATCH_GIT_BASIC_AUTHORIZATION"].to_s.strip
-    git_auth = if !match_token.empty?
-      Base64.strict_encode64("basti9010:#{match_token}")
-    elsif !match_basic.empty?
-      match_basic
-    else
-      UI.user_error!("MATCH_GITHUB_TOKEN oder MATCH_GIT_BASIC_AUTHORIZATION fehlt")
-    end
-
+    # READ-ONLY — no cert/profile generation, no nuke, no revoke.
     match(
       type: "appstore",
       api_key: api_key,
       app_identifier: [BUNDLE_ID],
       team_id: ENV.fetch("APPLE_TEAM_ID"),
-      git_url: "https://github.com/basti9010/scootercheck-certs",
+      git_url: MATCH_GIT_URL,
       git_basic_authorization: git_auth,
-      readonly: false
+      readonly: true
     )
 
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: "ScooterCheck.xcodeproj",
-      team_id: ENV.fetch("APPLE_TEAM_ID"),
-      bundle_identifier: BUNDLE_ID,
-      code_sign_identity: "iPhone Distribution",
-      profile_name: ENV["sigh_com.scootercheck.app_appstore_profile-name"]
-    )
+    apply_manual_signing!
 
     increment_version_number(
       version_number: MARKETING_VERSION,
       xcodeproj: "ScooterCheck.xcodeproj"
     )
 
-    # Avoid redundant-upload races when multiple branches build in parallel:
-    # latest_testflight_build_number can lag behind a just-uploaded sibling job.
-    latest = latest_testflight_build_number(
-      api_key: api_key,
-      app_identifier: BUNDLE_ID,
-      version: MARKETING_VERSION,
-      initial_build_number: 0
+    build_number = apple_compatible_preflight_build_number!(
+      ENV["PREFLIGHT_BUILD_NUMBER"].to_s.strip
     )
-    run_number = ENV["GITHUB_RUN_NUMBER"].to_i
-    attempt = [ENV["GITHUB_RUN_ATTEMPT"].to_i, 1].max
-    run_salt = ENV.fetch("GITHUB_RUN_ID", "0").to_i % 17
-    build_number = [latest + attempt + run_salt, run_number].max
-    UI.message("TestFlight build_number=#{build_number} (latest=#{latest}, run=#{run_number}, attempt=#{attempt}, salt=#{run_salt})")
-
+    UI.message("Preflight CFBundleVersion=#{build_number} (temporary — not final TF upload number)")
     increment_build_number(
       build_number: build_number,
       xcodeproj: "ScooterCheck.xcodeproj"
     )
 
-    build_app(
-      project: "ScooterCheck.xcodeproj",
-      scheme: "ScooterCheck",
-      configuration: "Release",
-      export_method: "app-store",
-      clean: true,
-      destination: "generic/platform=iOS",
-      skip_package_dependencies_resolution: false,
-      output_directory: "./build",
-      output_name: "ScooterCheck.ipa",
-      export_options: {
-        signingStyle: "manual",
-        provisioningProfiles: {
-          BUNDLE_ID => ENV["sigh_com.scootercheck.app_appstore_profile-name"]
-        }
-      },
-      xcargs: "SUPPORTED_PLATFORMS=iphoneos SUPPORTS_MACCATALYST=NO"
-    )
+    build_signed_ipa!
 
-    upload_to_testflight(
-      api_key: api_key,
-      app_identifier: BUNDLE_ID,
-      skip_waiting_for_build_processing: true,
-      changelog: ENV["TESTFLIGHT_CHANGELOG"] || "ScooterCheck Diagnose-Build"
-    )
+    ipa = resolve_built_ipa!
+    UI.success("Signed preflight IPA ready: #{ipa} (#{File.size(ipa)} bytes) — upload NOT performed")
+  end
 
-    # Optional: Auth-API Pflicht-Update auf diesen Build anheben (Owner-Token).
-    publish_client_update_policy!(
-      version: MARKETING_VERSION,
-      build: build_number
+  # DISABLED for ScooterCheck 5.1+ — use Signed Preflight + verified IPA upload only.
+  # Any call must fail closed (no rebuild/upload outside hardened GHA path).
+  desc "DISABLED — use signed_preflight + GitHub Actions verified upload"
+  lane :beta do
+    UI.user_error!(
+      "lane beta is DISABLED for ScooterCheck 5.1+. " \
+      "Use Signed Preflight (no upload) then the TestFlight workflow " \
+      "(confirm_upload=UPLOAD, SHA-256 continuity, environment testflight-release)."
     )
   end
 end
 
-def publish_client_update_policy!(version:, build:)
-  token = ENV["SCOOTERCHECK_UPDATE_ADMIN_TOKEN"].to_s.strip
-  if token.empty?
-    UI.important("SCOOTERCHECK_UPDATE_ADMIN_TOKEN fehlt — latest_build nicht automatisch gesetzt.")
-    return
-  end
-  require "net/http"
-  require "json"
-  uri = URI("https://api.tuningscanner.de/scootercheck/admin/client-update")
-  body = {
-    latest_version: version.to_s,
-    latest_build: build.to_i,
-    minimum_version: version.to_s,
-    minimum_build: build.to_i
-  }
-  http = Net::HTTP.new(uri.host, uri.port)
-  http.use_ssl = true
-  req = Net::HTTP::Put.new(uri)
-  req["Authorization"] = "Bearer #{token}"
-  req["Content-Type"] = "application/json"
-  req["Accept"] = "application/json"
-  req.body = JSON.generate(body)
-  res = http.request(req)
-  if res.is_a?(Net::HTTPSuccess)
-    UI.success("Client-Update-Policy auf Build #{build} gesetzt")
+def match_git_basic_auth!
+  match_token = ENV["MATCH_GITHUB_TOKEN"].to_s.strip
+  match_basic = ENV["MATCH_GIT_BASIC_AUTHORIZATION"].to_s.strip
+  if !match_token.empty?
+    Base64.strict_encode64("basti9010:#{match_token}")
+  elsif !match_basic.empty?
+    match_basic
   else
-    UI.important("Client-Update-Policy Update fehlgeschlagen: HTTP #{res.code} #{res.body}")
+    UI.user_error!("MATCH_GITHUB_TOKEN oder MATCH_GIT_BASIC_AUTHORIZATION fehlt")
   end
-rescue => e
-  UI.important("Client-Update-Policy Update übersprungen: #{e.message}")
+end
+
+def apply_manual_signing!
+  update_code_signing_settings(
+    use_automatic_signing: false,
+    path: "ScooterCheck.xcodeproj",
+    team_id: ENV.fetch("APPLE_TEAM_ID"),
+    bundle_identifier: BUNDLE_ID,
+    code_sign_identity: "iPhone Distribution",
+    profile_name: ENV["sigh_com.scootercheck.app_appstore_profile-name"]
+  )
+end
+
+def project_root!
+  File.expand_path("..", __dir__)
+end
+
+# Prefer gym/build_app lane context; never resolve relative to fastlane/ cwd.
+def resolve_built_ipa!
+  candidates = []
+  from_context = lane_context[SharedValues::IPA_OUTPUT_PATH].to_s.strip
+  candidates << File.expand_path(from_context) unless from_context.empty?
+
+  root = project_root!
+  candidates << File.join(root, "build", "ScooterCheck.ipa")
+  Dir.glob(File.join(root, "build", "*.ipa")).sort.each { |p| candidates << p }
+
+  ipa = candidates.uniq.find { |p| File.file?(p) }
+  unless ipa
+    UI.user_error!("IPA missing after build_app. Tried: #{candidates.uniq.join(', ')}")
+  end
+  ipa
+end
+
+# CFBundleVersion: 1–3 period-separated non-negative integers (Apple).
+def apple_compatible_preflight_build_number!(raw)
+  value = raw.to_s.strip
+  if value.empty?
+    now = Time.now.utc
+    # Three integer components, no leading-zero ambiguity (Apple CFBundleVersion).
+    date_part = (now.year % 100) * 10_000 + now.month * 100 + now.day
+    time_part = now.hour * 100 + now.min
+    value = "9.#{date_part}.#{time_part}"
+  end
+  unless value.match?(/\A\d{1,18}(\.\d{1,18}){0,2}\z/)
+    UI.user_error!("CFBundleVersion '#{value}' is not Apple-compatible (use 1–3 integer components)")
+  end
+  value
+end
+
+def build_signed_ipa!
+  out_dir = File.join(project_root!, "build")
+  FileUtils.mkdir_p(out_dir)
+  build_app(
+    project: "ScooterCheck.xcodeproj",
+    scheme: "ScooterCheck",
+    configuration: "Release",
+    export_method: "app-store",
+    clean: true,
+    destination: "generic/platform=iOS",
+    skip_package_dependencies_resolution: false,
+    output_directory: out_dir,
+    output_name: "ScooterCheck.ipa",
+    export_options: {
+      signingStyle: "manual",
+      provisioningProfiles: {
+        BUNDLE_ID => ENV["sigh_com.scootercheck.app_appstore_profile-name"]
+      }
+    },
+    xcargs: "SUPPORTED_PLATFORMS=iphoneos SUPPORTS_MACCATALYST=NO"
+  )
 end
 
 def connect_token!
