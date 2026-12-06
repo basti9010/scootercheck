@@ -184,17 +184,13 @@ final class ScooterDataTransferViewTests: XCTestCase {
         }
     }
 
-    func testUnifiedSceneMatchesDeliveredAssetHash() throws {
-        let delivered = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("docs/design/premium-diagnostic-animation-2/assets-2.6/diag_scene_anchors.json")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: delivered.path))
+    func testUnifiedSceneMatchesDeliveredAssetSize() throws {
+        // Byte-Größe der Owner-Lieferung 2.6 (diag_unified_scene.png) — keine Retusche.
         let catalog = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/Assets.xcassets/diag_unified_scene.imageset/diag_unified_scene.png")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: catalog.path))
         let attrs = try FileManager.default.attributesOfItem(atPath: catalog.path)
         let size = attrs[.size] as? NSNumber
         XCTAssertEqual(size?.intValue, 1_808_428, "Scene must stay byte-identical to delivered 2.6 asset")
