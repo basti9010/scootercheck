@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.3.
+/// Regression gates for Premium Diagnostic Animation 2.4.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -89,25 +89,26 @@ final class ScooterDataTransferViewTests: XCTestCase {
     }
 
     func testDesignPreviewRampTiming20s() {
+        // 2.4: 0–3 Chip, 3–9 ECU, 7–14 Fahrzeug, 12–18 Batterie, 18–20 Hold
         XCTAssertEqual(DesignPreviewProgress.ecu(2), 0, accuracy: 0.001)
         XCTAssertEqual(DesignPreviewProgress.ecu(3), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.ecu(5.5), 0.5, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.ecu(8), 1, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.vehicle(6), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.vehicle(9.5), 0.5, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.battery(10), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.battery(17), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(6), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(9), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(7), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(10.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(12), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(18), 1, accuracy: 0.001)
         XCTAssertEqual(DesignPreviewProgress.battery(19), 1, accuracy: 0.001)
         XCTAssertEqual(DesignPreviewProgress.cycle, 20, accuracy: 0.001)
     }
 
     func testSceneSpaceAspectFitCentersContent() {
-        let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 16.0 / 9.0)
-        // 400x200 is wider than 16:9 → height-limited
+        let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 2.0)
+        // 400x200 matches 2:1 exactly
         XCTAssertEqual(space.content.height, 200, accuracy: 0.5)
-        XCTAssertEqual(space.content.width, 200 * 16.0 / 9.0, accuracy: 0.5)
+        XCTAssertEqual(space.content.width, 400, accuracy: 0.5)
+        XCTAssertEqual(space.origin.x, 0, accuracy: 0.5)
         XCTAssertEqual(space.origin.y, 0, accuracy: 0.5)
-        XCTAssertGreaterThan(space.origin.x, 0)
         let mapped = space.map(CGRect(x: 0.5, y: 0.5, width: 0.1, height: 0.1))
         XCTAssertEqual(mapped.midX, space.contentMidX + space.content.width * 0.05, accuracy: 1.0)
     }
@@ -144,18 +145,19 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
         XCTAssertTrue(src.contains("0x2A323A"))
-        XCTAssertTrue(src.contains("travelDuration: Double = 4.6"))
+        XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.3 — Displaymaske, Wordmark, kompakte Karten, Studio-Ambient
+        // 2.4 — Owner Design-Lock
         XCTAssertTrue(src.contains("clipShape(RoundedRectangle"))
         XCTAssertTrue(src.contains("screenInsetX"))
-        XCTAssertTrue(src.contains("screenInsetX: CGFloat = 0.09"))
+        XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
         XCTAssertTrue(src.contains("studioAmbient"))
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
-        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.3"))
-        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.7175"))
+        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.4"))
+        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.431"))
+        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.740"))
     }
 
     func testPhotorealAssetsExistInCatalog() throws {
