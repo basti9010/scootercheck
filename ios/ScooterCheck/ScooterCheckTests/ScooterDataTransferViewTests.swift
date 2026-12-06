@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.1.
+/// Regression gates for Premium Diagnostic Animation 2.2.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -88,43 +88,63 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertEqual(DiagnosticAnimationState.from(phase: .failed, isVehicleDump: false), .error)
     }
 
-    func testDesignPreviewRampTiming() {
-        XCTAssertEqual(DesignPreviewProgress.ecu(0), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.ecu(2.5), 0.5, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.ecu(5), 1, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.vehicle(3), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.vehicle(6), 0.5, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.battery(7), 0, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.battery(12), 1, accuracy: 0.001)
-        XCTAssertEqual(DesignPreviewProgress.battery(14), 1, accuracy: 0.001)
+    func testDesignPreviewRampTiming20s() {
+        XCTAssertEqual(DesignPreviewProgress.ecu(2), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(3), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(5.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.ecu(8), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(6), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.vehicle(9.5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(10), 0, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(17), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.battery(19), 1, accuracy: 0.001)
+        XCTAssertEqual(DesignPreviewProgress.cycle, 20, accuracy: 0.001)
+    }
+
+    func testSceneSpaceAspectFitCentersContent() {
+        let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 16.0 / 9.0)
+        // 400x200 is wider than 16:9 → height-limited
+        XCTAssertEqual(space.content.height, 200, accuracy: 0.5)
+        XCTAssertEqual(space.content.width, 200 * 16.0 / 9.0, accuracy: 0.5)
+        XCTAssertEqual(space.origin.y, 0, accuracy: 0.5)
+        XCTAssertGreaterThan(space.origin.x, 0)
+        let mapped = space.map(CGRect(x: 0.5, y: 0.5, width: 0.1, height: 0.1))
+        XCTAssertEqual(mapped.midX, space.contentMidX + space.content.width * 0.05, accuracy: 1.0)
     }
 
     // MARK: - Integration contracts (source)
 
-    func testTransferViewUsesPhotorealLayersNotGif() throws {
+    func testTransferViewUsesSharedSceneSpaceNotScaledToFill() throws {
         let src = try contents("ScooterDataTransferView.swift")
         XCTAssertTrue(src.contains("struct ScooterDataTransferView"))
+        XCTAssertTrue(src.contains("DiagnosticSceneSpace"))
+        XCTAssertTrue(src.contains("scaledToFit"))
+        XCTAssertFalse(src.contains("scaledToFill"))
         XCTAssertTrue(src.contains("TimelineView"))
         XCTAssertTrue(src.contains("Canvas"))
         XCTAssertTrue(src.contains("accessibilityReduceMotion"))
         XCTAssertTrue(src.contains("scenePhase"))
         XCTAssertTrue(src.contains("diag_unified_scene"))
         XCTAssertTrue(src.contains("diag_pcb_glow_mask"))
-        XCTAssertTrue(src.contains("PCBChipGlowLayer"))
+        XCTAssertTrue(src.contains("ComponentGlowLayer"))
         XCTAssertTrue(src.contains("DiagnosticAnimationState"))
         XCTAssertTrue(src.contains("designPreviewLoop"))
-        XCTAssertTrue(src.contains("DEMO 15s"))
+        XCTAssertTrue(src.contains("DEMO"))
         XCTAssertFalse(src.contains("WKWebView"))
         XCTAssertFalse(src.lowercased().contains(".gif"))
         XCTAssertFalse(src.contains("stylizedScooter"))
-        // Keine großen freischwebenden Glow-Kreise mehr als Primärtechnik
         XCTAssertFalse(src.contains("PCBGlowOverlay"))
+        // True 0% — no forced min width of 5
+        XCTAssertFalse(src.contains("max(5, g.size.width"))
+        XCTAssertFalse(src.contains("max(4, g.size.width"))
+        XCTAssertTrue(src.contains("0.000_1") || src.contains("clamped > 0"))
         XCTAssertTrue(src.contains("Steuergeräte"))
         XCTAssertTrue(src.contains("Fahrzeugdaten"))
         XCTAssertTrue(src.contains("Batteriedaten"))
         XCTAssertTrue(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
-        XCTAssertTrue(src.contains("0x2A323A")) // dunkle Balkenspur
+        XCTAssertTrue(src.contains("0x2A323A"))
+        XCTAssertTrue(src.contains("travelDuration: Double = 4.5"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
     }
 
@@ -173,6 +193,9 @@ final class ScooterDataTransferViewTests: XCTestCase {
         let specs: [(String, DiagnosticAnimationState, Bool, Double?, Double?, Double?)] = [
             ("idle", .idle, false, nil, nil, nil),
             ("reading", .reading, false, 1.0, 0.55, 0.25),
+            ("reading_zero", .reading, false, 0.0, 0.0, 0.0),
+            ("completed", .completed, false, 1.0, 1.0, 1.0),
+            ("error", .error, false, 0.4, 0.2, nil),
             ("demo", .reading, true, nil, nil, nil)
         ]
 
@@ -183,7 +206,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
                 batteryProgress: bat,
                 isTransferring: state == .reading,
                 animationState: state,
-                statusText: demo ? "DEMO 15s Auslesevorschau" : "",
+                statusText: demo ? "DEMO Auslesevorschau" : "",
                 height: 220,
                 designPreviewLoop: demo
             )
@@ -202,7 +225,25 @@ final class ScooterDataTransferViewTests: XCTestCase {
             print("DIAG_SNAPSHOT \(url.path)")
         }
 
-        // Marker für CI-Find
+        // Zusätzliche iPhone-Größen (compact / large)
+        for (label, width) in [("iphone_se", CGFloat(320)), ("iphone_pro_max", CGFloat(430))] {
+            let view = ScooterDataTransferView(
+                ecuProgress: 0.8,
+                vehicleProgress: 0.4,
+                batteryProgress: 0.15,
+                isTransferring: true,
+                animationState: .reading,
+                height: 200
+            )
+            .frame(width: width, height: 240)
+            .background(Color.black)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            if let image = renderer.uiImage, let data = image.pngData() {
+                try data.write(to: dir.appendingPathComponent("diag_snapshot_\(label).png"))
+            }
+        }
+
         let marker = dir.appendingPathComponent("READY.txt")
         try "ok".write(to: marker, atomically: true, encoding: .utf8)
     }
@@ -211,8 +252,8 @@ final class ScooterDataTransferViewTests: XCTestCase {
 
     private func contents(_ relative: String) throws -> String {
         let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ScooterCheckTests
-            .deletingLastPathComponent() // ScooterCheck
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck")
             .appendingPathComponent(relative)
         return try String(contentsOf: root, encoding: .utf8)
