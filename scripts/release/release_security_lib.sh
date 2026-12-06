@@ -5,9 +5,9 @@
 
 set -euo pipefail
 
-readonly SC_PRODUCT_PIN="a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
-readonly SC_FASTLANE_INFRA_PIN="b79439bc26a8152ad0708db3af4a6cbe96f3e488"
-readonly SC_ALLOWED_RELEASE_BRANCH="cursor/testflight-readiness-rc-b100"
+readonly SC_PRODUCT_PIN="f4ecd2209d188474557de1a7ac1c9987d430c86c"
+readonly SC_FASTLANE_INFRA_PIN="f4ecd2209d188474557de1a7ac1c9987d430c86c"
+readonly SC_ALLOWED_RELEASE_BRANCH="cursor/scootercheck-51-internal-tf-b100"
 readonly SC_EXPECTED_BUNDLE_ID="com.scootercheck.app"
 
 sc_require_full_sha() {

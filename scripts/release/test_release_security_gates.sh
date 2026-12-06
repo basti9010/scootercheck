@@ -35,14 +35,14 @@ assert_fail() {
 }
 
 echo "== Unit: SHA normalize / require =="
-assert_ok "full sha accepted" sc_require_full_sha test a4b33825988f553f01ffc24da8acb9d3d0a42ff2
-assert_fail "short prefix rejected" sc_require_full_sha test a4b3382
+assert_ok "full sha accepted" sc_require_full_sha test f4ecd2209d188474557de1a7ac1c9987d430c86c
+assert_fail "short prefix rejected" sc_require_full_sha test f4ecd22
 assert_fail "empty rejected" sc_require_full_sha test ""
 assert_fail "non-hex rejected" sc_require_full_sha test gggggggggggggggggggggggggggggggggggggggg
-assert_fail "41 chars rejected" sc_require_full_sha test a4b33825988f553f01ffc24da8acb9d3d0a42ff2a
+assert_fail "41 chars rejected" sc_require_full_sha test f4ecd2209d188474557de1a7ac1c9987d430c86ca
 
-NORM="$(sc_normalize_sha '  A4B33825988F553F01FFC24DA8ACB9D3D0A42FF2  ')"
-if [[ "$NORM" == "a4b33825988f553f01ffc24da8acb9d3d0a42ff2" ]]; then
+NORM="$(sc_normalize_sha '  F4ECD2209D188474557DE1A7AC1C9987D430C86C  ')"
+if [[ "$NORM" == "f4ecd2209d188474557de1a7ac1c9987d430c86c" ]]; then
   echo "PASS: normalize lowercases and trims"
   PASS=$((PASS + 1))
 else
@@ -73,15 +73,15 @@ must_present() {
 assert_ok "testflight no push trigger" must_absent "$TF" '^[[:space:]]*push:'
 assert_ok "preflight no push trigger" must_absent "$PF" '^[[:space:]]*push:'
 assert_ok "preflight no product_pin input" must_absent "$PF" '^[[:space:]]*product_pin:'
-assert_ok "hardcoded product pin in preflight" must_present "$PF" "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
-assert_ok "hardcoded product pin in testflight" must_present "$TF" "a4b33825988f553f01ffc24da8acb9d3d0a42ff2"
-assert_ok "fastlane infra pin in preflight" must_present "$PF" "b79439bc26a8152ad0708db3af4a6cbe96f3e488"
-assert_ok "fastlane infra pin in testflight" must_present "$TF" "b79439bc26a8152ad0708db3af4a6cbe96f3e488"
+assert_ok "hardcoded product pin in preflight" must_present "$PF" "f4ecd2209d188474557de1a7ac1c9987d430c86c"
+assert_ok "hardcoded product pin in testflight" must_present "$TF" "f4ecd2209d188474557de1a7ac1c9987d430c86c"
+assert_ok "fastlane infra pin in preflight" must_present "$PF" "f4ecd2209d188474557de1a7ac1c9987d430c86c"
+assert_ok "fastlane infra pin in testflight" must_present "$TF" "f4ecd2209d188474557de1a7ac1c9987d430c86c"
 assert_ok "no prefix glob in testflight" must_absent "$TF" '\$\{EXPECTED\}\*'
 assert_ok "no prefix glob in preflight" must_absent "$PF" '\$\{EXPECTED\}\*'
 assert_ok "preflight calls sc_verify_signed_ipa" must_present "$PF" 'sc_verify_signed_ipa'
 assert_ok "preflight Match readonly comment" must_present "$PF" 'readonly'
-assert_ok "allowed release branch pinned" must_present "$PF" 'cursor/testflight-readiness-rc-b100'
+assert_ok "allowed release branch pinned" must_present "$PF" 'cursor/scootercheck-51-internal-tf-b100'
 
 scan_run_interpolations() {
   local file="$1"
