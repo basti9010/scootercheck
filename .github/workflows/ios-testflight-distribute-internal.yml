@@ -53,7 +53,7 @@ jobs:
       CONFIRM_DISTRIBUTE: ${{ inputs.confirm_distribute }}
       ALLOW_EXTERNAL_TF: "false"
       # Checkout pin for gems/Fastlane context only (no product rebuild).
-      FASTLANE_INFRA_PIN: f4ecd2209d188474557de1a7ac1c9987d430c86c
+      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
 
     steps:
       - name: Require DISTRIBUTE confirmation
@@ -71,6 +71,7 @@ jobs:
       - name: Checkout workflow scripts (default-branch infra ref)
         uses: actions/checkout@v4
         with:
+          ref: main
           path: workflow-src
 
       - name: Checkout Fastlane pin (gems context)

@@ -1,71 +1,57 @@
-# TestFlight ohne eigenen Mac
+# Internal TestFlight (GitHub Actions only)
 
-ScooterCheck ist eine native Xcode-App. Build und Upload laufen über einen **Cloud-Mac** (GitHub Actions oder Codemagic).
+ScooterCheck ships internal TestFlight builds via the **hardened GitHub Actions path** only.
+**Codemagic is forbidden** for ScooterCheck 5.1+ releases.
 
-## Variante A — GitHub Actions (empfohlen)
+Canonical runbook: `docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_UPLOAD_RUNBOOK.md`
 
-Dateien:
-- `.github/workflows/testflight.yml`
-- `ios/ScootProof/fastlane/*`
-- `ios/ScootProof/Gemfile`
+## Required path (do not shortcut)
 
-### 1. App Store Connect API Key
+1. **iOS Signed Preflight – No Upload** on `main` with exact `release_sha` (full 40-char pin).
+2. Verify IPA artifact + SHA-256 in the Preflight run.
+3. **TestFlight** workflow on `main` with:
+   - `release_sha` (same as Preflight)
+   - `preflight_run_id`
+   - `expected_ipa_sha256`
+   - `preflight_artifact_name`
+   - `changelog`
+   - `confirm_upload=UPLOAD`
+4. Approve Environment **`testflight-release`** if Required Reviewers are configured.
+5. Optionally **iOS TestFlight Distribute Internal** to group `Tester`.
 
-1. [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Users and Access** → **Integrations** → **App Store Connect API**
-2. Key mit Rolle **Admin** oder **App Manager** anlegen
-3. `.p8` einmalig herunterladen; Key-ID und Issuer-ID notieren
+There is **no** push/PR/schedule trigger for TestFlight uploads.
+Do **not** restore push-based uploads to “match older docs.”
 
-### 2. GitHub Secrets
+## Pins (enforced)
 
-Im Repo unter **Settings → Secrets and variables → Actions**:
+See `scripts/release/release_security_lib.sh` and workflow env on `main`:
 
-| Secret | Inhalt |
-|--------|--------|
-| `APPLE_TEAM_ID` | 10-stellige Team-ID (developer.apple.com → Membership) |
-| `APP_STORE_CONNECT_API_KEY_ID` | Key-ID (z. B. `AB12CD34EF`) |
-| `APP_STORE_CONNECT_API_ISSUER_ID` | Issuer-UUID |
-| `APP_STORE_CONNECT_API_KEY_P8` | kompletter Text der `.p8` (inkl. `-----BEGIN PRIVATE KEY-----`) |
-| `APP_STORE_CONNECT_API_KEY_IS_BASE64` | leer lassen, oder `true` wenn du die `.p8` als Base64 speicherst |
+- `PRODUCT_PIN`
+- `FASTLANE_INFRA_PIN`
+- `ALLOWED_RELEASE_BRANCH`
+- Bundle ID `com.scootercheck.app`
 
-Optional: Wenn die `.p8` in Secrets kaputtgeht (Zeilenumbrüche), Base64 nutzen:
+## Secrets (Actions)
 
-```bash
-base64 -i AuthKey_XXXXX.p8 | pbcopy
-```
+| Secret | Purpose |
+|--------|---------|
+| `APPLE_TEAM_ID` | Team ID |
+| `APP_STORE_CONNECT_API_KEY_ID` | ASC API key id |
+| `APP_STORE_CONNECT_API_ISSUER_ID` | ASC issuer |
+| `APP_STORE_CONNECT_API_KEY_P8` | ASC `.p8` (or Base64) |
+| `APP_STORE_CONNECT_API_KEY_IS_BASE64` | `true` if key is Base64 |
+| `MATCH_PASSWORD` | Fastlane Match |
+| `MATCH_GIT_BASIC_AUTHORIZATION` | Match git auth |
+| `MATCH_GITHUB_TOKEN` | Match repo token |
 
-Secret `APP_STORE_CONNECT_API_KEY_P8` = Base64-String, `APP_STORE_CONNECT_API_KEY_IS_BASE64` = `true`.
+## Signing
 
-### 3. App in App Store Connect
+Fastlane Match (readonly in Signed Preflight) against `basti9010/scootercheck-certs`.
 
-CI legt Bundle-ID und App **`com.scootercheck.app`** (Name **ScooterCheck**) bei Bedarf selbst an — getrennt von TuningScanner (`com.tuningscanner`), damit beide Apps parallel installierbar sind.
+## Absolute bans
 
-### 4. Starten
-
-- Push auf `main` / `master` / `cursor/dual-tuning-detection-133a` (nur wenn sich `ios/ScootProof/**` ändert), oder
-- **Actions → TestFlight → Run workflow**
-
-Nach dem Upload erscheint der Build in TestFlight (Verarbeitung oft 5–20 Minuten).
-
-### 5. Signing-Hinweis
-
-Die Lane holt Zertifikat und App-Store-Profil über die API (`get_certificates` / `get_provisioning_profile`). Beim **ersten** Lauf muss ggf. in [developer.apple.com](https://developer.apple.com) noch kein widersprüchliches manuelles Profil für dieselbe Bundle-ID blockieren. Der API-Key braucht Rechte, Zertifikate zu erzeugen.
-
-## Variante B — Codemagic
-
-1. Repo bei [codemagic.io](https://codemagic.io) verbinden
-2. Root-Datei `codemagic.yaml` nutzen
-3. App Store Connect Integration „ScooterCheck“ anlegen und API Key hinterlegen
-4. Code signing: Bundle-ID `com.scootercheck.app`, Distribution **App Store**
-5. Workflow **testflight** starten
-
-## Was diese Cloud-Umgebung nicht kann
-
-Der Cursor-Agent läuft unter Linux ohne Apple-Zugang. Er kann die Pipeline **anlegen**, aber den Build nicht selbst ausführen. Der erste Upload passiert, sobald die Secrets gesetzt sind und der Workflow einmal gelaufen ist.
-
-## Signing (match)
-
-CI uses Fastlane Match with private repo `basti9010/scootercheck-certs`.
-Secrets: `MATCH_PASSWORD`, `MATCH_GIT_BASIC_AUTHORIZATION`, `MATCH_GITHUB_TOKEN`.
-
-Orphan Distribution certificates from failed CI runs are revoked automatically
-(IDs hardcoded in the Fastfile) so a fresh cert can be created and stored in match.
+- No Codemagic upload
+- No external TestFlight groups / public links
+- No App Store production release from this path
+- No Hetzner / production deploy from this path
+- No rebuild between Preflight and Upload (SHA-256 continuity)
