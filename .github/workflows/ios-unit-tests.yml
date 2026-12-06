@@ -5,6 +5,7 @@ name: iOS Unit Tests
 # Runner note (macos-15): Xcode 16.2 ships SDK 18.2, but GH often only has
 # newer simulator runtimes (18.5+/26.x). Prefer an Xcode whose destinations
 # resolve; download the iOS platform only as a last resort.
+# RC validation nudge for PR CI (no product change).
 # Does NOT invent success: job fails if build or tests fail; artifacts capture logs.
 
 on:
