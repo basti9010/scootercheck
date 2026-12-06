@@ -1,45 +1,40 @@
-# Premium Diagnostic Animation 2.5 — Asset-Spezifikation
+# Premium Diagnostic Animation 2.6 — Asset-Spezifikation
 
 Stand: 2026-12-06 (Europe/Berlin)
 
-**Freigabestatus:** Owner Design-Lock + Chip-Aktivierung technisch umgesetzt — **visuelle Endfreigabe ausstehend**.  
-**Referenz:** `diag24_owner_approved_reference.jpg` (unverändert verbindlich).
+**Freigabestatus:** Owner-Assets 2.6 integriert — **visuelle Endfreigabe ausstehend**.  
+**Paket:** `ScooterCheck_Animation_Assets_2.6.zip` (byteidentisch übernommen).
 
 Caption: **„Schematische Darstellung — keine Werkstatt-/Teardown-Genauigkeit.“**
 
 ## Design-Lock
 
-Fotorealistischer Scooter, Perspektive, Batterie, Smartphone-Position, Studio und Komposition **unverändert**. Nur Korrekturen: rechter Chip-Glow, Strom-Ursprung, Digit-Größe, Ghost-Digits, volle Labels.
+`diag_unified_scene.png` **unverändert** (keine Retusche, kein Upscale, kein Zuschnitt).
 
-## Catalog-Assets
+Ergänzende Referenz für animierte Elemente: bisherige Owner-Referenz mit Strom/UI.
 
-| Asset | Größe | Rolle | Status |
-|---|---|---|---|
-| `diag_unified_scene` | 1774×887 | Clean Scene (ohne eingebrannte Ziffern, Screen schwarz) | Aus Referenz bereinigt |
-| `diag_pcb_glow_mask` | 1774×887 RGBA | Zentraler Chip + Spuren | Neu kalibriert |
-| `diag_right_chip_glow_mask` | 1774×887 RGBA | **Primärer** rechter Chip-Glow (P0) | Neu |
+## Catalog (1774×887, 2:1)
 
-Aspect **2:1**. Kein Upscale als „Final“ deklarieren.
-
-### Nachforderung
-
-Falls Ghost-Digits/Retusche sichtbar bleiben oder Retina-Schärfe fehlt:
-
-1. Native `diag_unified_scene` ≥ 3072 px — ohne Ziffern/UI  
-2. Pixelgenaue Chip-Masken (zentral + rechts)  
-3. Optional `diag_phone_receive_mask`
-
-## Anker 2.5
-
-| Anker | Wert |
+| Asset | Rolle |
 |---|---|
-| `streamOrigin` | `(0.431, 0.689)` |
-| `rightChip` | `(0.455, 0.590, 0.070, 0.095)` |
-| `receive` | `(0.740, 0.455)` |
-| `screen` | `(0.748, 0.085, 0.200, 0.780)` |
-| Digits | ~50 % kleiner, 5–7/Bahn, Arc-Length |
-| Chip-Pulse | ~2,65–2,8 s Envelope |
+| `diag_unified_scene` | Statische Studio-Szene, leeres Display |
+| `diag_pcb_glow_mask` | Zentraler Chip |
+| `diag_right_module_glow_mask` | Rechtes Metallmodul |
+| `diag_phone_receive_mask` | Empfang am Displayrand |
+| `diag_phone_ui_clip_mask` | Nur Clip für native UI (nicht sichtbar) |
 
-## Native Architektur
+Anker: `docs/design/premium-diagnostic-animation-2/assets-2.6/diag_scene_anchors.json`  
+README: `assets-2.6/README.txt`  
+QA-Hilfsbild (kein App-Asset): `assets-2.6/diag_mask_alignment_preview.jpg`
 
-SwiftUI Canvas/TimelineView, `DiagnosticSceneSpace`, Mapper unverändert, DEMO 20 s, kein GIF/WebView.
+## Native
+
+- Eine Aspect-Fit-Transformation für Scene + alle Masken + Strom + UI  
+- Chip-Pulse ~2,7 s; rechtes Modul versetzt  
+- 2 Bahnen aus Anchors; Digits ~`0.058·Höhe`; Arc-Length; 5 s  
+- Wordmark ≈ 80 % Innenbreite; Karten ≈ 75–80 % Displayhöhe  
+- Mapper unverändert; DEMO 20 s; kein GIF/WebView  
+
+## Freigabe
+
+Kein Merge / TestFlight / Prod vor visueller Freigabe.

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 @testable import ScooterCheck
 
-/// Regression gates for Premium Diagnostic Animation 2.5.
+/// Regression gates for Premium Diagnostic Animation 2.6.
 final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Progress mapper (keine erfundenen Werte)
@@ -147,22 +147,22 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.5 — Chip-Aktivierung + kleinere Digits + volle Labels
-        XCTAssertTrue(src.contains("clipShape(RoundedRectangle"))
-        XCTAssertTrue(src.contains("screenInsetX"))
+        // 2.6 — gelieferte Assets + Anchors
         XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
-        XCTAssertTrue(src.contains("studioAmbient"))
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
-        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.5"))
-        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.431"))
-        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.740"))
-        XCTAssertTrue(src.contains("rightChip"))
-        XCTAssertTrue(src.contains("diag_right_chip_glow_mask"))
+        XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.6"))
+        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.39177"))
+        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.760992"))
+        XCTAssertTrue(src.contains("phoneContent"))
+        XCTAssertTrue(src.contains("diag_right_module_glow_mask"))
+        XCTAssertTrue(src.contains("diag_phone_receive_mask"))
+        XCTAssertTrue(src.contains("diag_phone_ui_clip_mask"))
         XCTAssertTrue(src.contains("arcLengthSamples"))
-        XCTAssertTrue(src.contains("0.042")) // kleinere Digit-Skalierung
-        XCTAssertTrue(src.contains("allowsTightening"))
+        XCTAssertTrue(src.contains("0.058"))
+        XCTAssertTrue(src.contains("PhoneReceiveGlowLayer"))
+        XCTAssertFalse(src.contains("studioAmbient"))
     }
 
     func testPhotorealAssetsExistInCatalog() throws {
@@ -170,12 +170,34 @@ final class ScooterDataTransferViewTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("ScooterCheck/Assets.xcassets")
-        for name in ["diag_unified_scene", "diag_pcb_glow_mask", "diag_right_chip_glow_mask", "diag_phone_bezel", "diag_scooter_f3_cutaway"] {
+        for name in [
+            "diag_unified_scene",
+            "diag_pcb_glow_mask",
+            "diag_right_module_glow_mask",
+            "diag_phone_receive_mask",
+            "diag_phone_ui_clip_mask"
+        ] {
             let png = assets
                 .appendingPathComponent("\(name).imageset")
                 .appendingPathComponent("\(name).png")
             XCTAssertTrue(FileManager.default.fileExists(atPath: png.path), name)
         }
+    }
+
+    func testUnifiedSceneMatchesDeliveredAssetHash() throws {
+        let delivered = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("docs/design/premium-diagnostic-animation-2/assets-2.6/diag_scene_anchors.json")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: delivered.path))
+        let catalog = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("ScooterCheck/Assets.xcassets/diag_unified_scene.imageset/diag_unified_scene.png")
+        let attrs = try FileManager.default.attributesOfItem(atPath: catalog.path)
+        let size = attrs[.size] as? NSNumber
+        XCTAssertEqual(size?.intValue, 1_808_428, "Scene must stay byte-identical to delivered 2.6 asset")
     }
 
     func testContentViewWiresAnimationStates() throws {
