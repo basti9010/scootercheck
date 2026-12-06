@@ -23,7 +23,7 @@ Do **not** reuse ScooterCheck 5.0 IPA `73a3653054ca4179c67118f42a60287b454f05e13
 
 ## Cursor path after Freigabe
 
-1. Dispatch **iOS Signed Preflight – No Upload** on pin-updated default-branch tip with `release_sha=f4ecd2209d188474557de1a7ac1c9987d430c86c` and a fresh unused `preflight_build_number`.
+1. Dispatch **iOS Signed Preflight – No Upload** on pin-updated default-branch tip with `release_sha=f4ecd2209d188474557de1a7ac1c9987d430c86c` and unused `preflight_build_number=910` (ASC latest known internal was 895; raise if a colliding upload landed).
 2. After verify PASS, dispatch **TestFlight** with exact Preflight identity (`confirm_upload=UPLOAD`).
 3. Approve Environment **`testflight-release`** when Required Reviewer approval is pending — Owner only for that step.
 4. Optionally **iOS TestFlight Distribute Internal** to group `Tester` if upload did not auto-attach.
