@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Premium Diagnostic Animation 2.7 — Final Overlay Polish.
+/// Premium Diagnostic Animation 2.8 — Precise Overlay Geometry.
 /// Scene `diag_unified_scene` Design-Lock (2.6); nur Overlay-Ebenen. Kein GIF/WebView.
 struct ScooterDataTransferView: View {
     /// Drei Balken: Steuergeräte / Fahrzeugdaten / Batteriedaten. `nil` = unbestimmt.
@@ -125,24 +125,31 @@ struct ScooterDataTransferView: View {
 
                     // Ebene 4: Binärstrom — Anker-Béziers, Ursprung am zentralen Chip
                     if showBinaryStream {
-                        let paths = streamPaths(in: space)
-                        let recv = space.map(Layout.receive)
-                        if animateStream {
-                            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
+                        let paths = streamPathsLocal(in: space)
+                        let recv = CGPoint(
+                            x: Layout.receive.x * space.content.width,
+                            y: Layout.receive.y * space.content.height
+                        )
+                        Group {
+                            if animateStream {
+                                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { timeline in
+                                    BinaryDataStreamCanvas(
+                                        time: timeline.date.timeIntervalSinceReferenceDate,
+                                        paths: paths,
+                                        receivePulseAt: recv
+                                    )
+                                }
+                            } else {
                                 BinaryDataStreamCanvas(
-                                    time: timeline.date.timeIntervalSinceReferenceDate,
+                                    time: 0,
                                     paths: paths,
+                                    staticPose: true,
                                     receivePulseAt: recv
                                 )
                             }
-                        } else {
-                            BinaryDataStreamCanvas(
-                                time: 0,
-                                paths: paths,
-                                staticPose: true,
-                                receivePulseAt: recv
-                            )
                         }
+                        .frame(width: space.content.width, height: space.content.height)
+                        .position(x: space.contentMidX, y: space.contentMidY)
                     }
 
                     // Empfangsmaske am Phone (Vollfläche, Screen-Blend)
@@ -246,26 +253,28 @@ struct ScooterDataTransferView: View {
     /// Logisches Design-Koordinatensystem = `phoneContentRect` in Pixeln (Anker 2.6).
     /// Gesamtes UI wird einheitlich auf den verfügbaren Displaybereich skaliert —
     /// keine getrennte Schrift-/Symbol-/Balken-Skalierung, keine Auslassungspunkte.
+    /// Proportionen bezogen auf nutzbare innere Displayfläche (`phoneContentRect`).
     private enum PhoneDesign {
         static let size = CGSize(width: 268, height: 545)
-        static let padX: CGFloat = 12
-        static let padTop: CGFloat = 28
-        static let padBottom: CGFloat = 28
-        /// ≈ 80 % Innenbreite — +~30 % vs. 2.6 (26 → 34).
-        static let wordmarkSize: CGFloat = 34
-        static let wordmarkBlock: CGFloat = 42
-        static let gapAfterWordmark: CGFloat = 18
-        static let cardGap: CGFloat = 14
-        /// Beschriftung +~45 % vs. 2.6 (14 → 20).
-        static let titleSize: CGFloat = 20
-        static let iconSize: CGFloat = 22
-        /// Balken −~40 % vs. 2.6 (12 → 7).
-        static let barHeight: CGFloat = 7
-        static let cardPadV: CGFloat = 8
-        static let cardRadius: CGFloat = 14
-        static let cardPadH: CGFloat = 10
-        /// Kompakte Kartenhöhe (Inhalt + Padding), nicht Display füllen.
-        static let cardHeight: CGFloat = 56
+        /// Kartenbreite ≈ 87,5 % → seitlicher Rand je 6,25 %.
+        static let padX: CGFloat = size.width * 0.0625
+        static let padTop: CGFloat = size.height * 0.045
+        static let padBottom: CGFloat = size.height * 0.05
+        /// Wordmark-Breite ≈ 82 % der Innenfläche.
+        static let wordmarkWidthFactor: CGFloat = 0.82
+        static let wordmarkSize: CGFloat = size.width * 0.125
+        static let wordmarkBlock: CGFloat = size.height * 0.078
+        static let gapAfterWordmark: CGFloat = size.height * 0.028
+        /// Kartenhöhe ≈ 16 % der Displayhöhe; drei Karten harmonisch verteilt.
+        static let cardHeight: CGFloat = size.height * 0.16
+        static let cardRadius: CGFloat = cardHeight * 0.18
+        static let cardPadH: CGFloat = size.width * 0.028
+        static let cardPadV: CGFloat = cardHeight * 0.14
+        /// Symbol ≈ 42 % · Beschriftung ≈ 22 % · Balken ≈ 12 % der Kartenhöhe.
+        static let iconSize: CGFloat = cardHeight * 0.42
+        static let titleSize: CGFloat = cardHeight * 0.22
+        static let barHeight: CGFloat = cardHeight * 0.12
+        static let rowSpacing: CGFloat = cardHeight * 0.08
     }
 
     private func phoneDisplay(previewTime: TimeInterval, screenSize: CGSize) -> some View {
@@ -287,6 +296,10 @@ struct ScooterDataTransferView: View {
         let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
 
         let innerW = PhoneDesign.size.width - PhoneDesign.padX * 2
+        let usableH = PhoneDesign.size.height - PhoneDesign.padTop - PhoneDesign.padBottom
+        let cardsBlock = PhoneDesign.cardHeight * 3
+        let afterWordmark = usableH - PhoneDesign.wordmarkBlock - PhoneDesign.gapAfterWordmark
+        let cardGap = max(8, (afterWordmark - cardsBlock) / 4)
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -297,39 +310,27 @@ struct ScooterDataTransferView: View {
             }
             .font(.system(size: PhoneDesign.wordmarkSize, weight: .bold))
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .frame(width: innerW * 0.80, alignment: .center)
+            .minimumScaleFactor(0.7)
+            .frame(width: innerW * PhoneDesign.wordmarkWidthFactor, alignment: .center)
             .frame(maxWidth: .infinity)
             .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
 
-            Color.clear.frame(height: PhoneDesign.gapAfterWordmark)
+            Color.clear.frame(height: PhoneDesign.gapAfterWordmark + cardGap)
 
-            transferRow(
-                title: "Steuergeräte",
-                systemImage: "cpu",
-                value: ecu
-            )
-            .frame(height: PhoneDesign.cardHeight)
+            transferRow(title: "Steuergeräte", systemImage: "cpu", value: ecu)
+                .frame(height: PhoneDesign.cardHeight)
 
-            Color.clear.frame(height: PhoneDesign.cardGap)
+            Color.clear.frame(height: cardGap)
 
-            transferRow(
-                title: "Fahrzeugdaten",
-                systemImage: "cylinder.split.1x2",
-                value: vehicle
-            )
-            .frame(height: PhoneDesign.cardHeight)
+            transferRow(title: "Fahrzeugdaten", systemImage: "cylinder.split.1x2", value: vehicle)
+                .frame(height: PhoneDesign.cardHeight)
 
-            Color.clear.frame(height: PhoneDesign.cardGap)
+            Color.clear.frame(height: cardGap)
 
-            transferRow(
-                title: "Batteriedaten",
-                systemImage: "battery.100",
-                value: battery
-            )
-            .frame(height: PhoneDesign.cardHeight)
+            transferRow(title: "Batteriedaten", systemImage: "battery.100", value: battery)
+                .frame(height: PhoneDesign.cardHeight)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: cardGap)
         }
         .padding(.horizontal, PhoneDesign.padX)
         .padding(.top, PhoneDesign.padTop)
@@ -350,20 +351,20 @@ struct ScooterDataTransferView: View {
         systemImage: String,
         value: Double?
     ) -> some View {
-        // Symbol links neben Beschriftung + Balken (keine Platzhalter-Punkte).
-        HStack(alignment: .center, spacing: 8) {
+        // Symbol links mittig; Beschriftung + Balken rechts daneben.
+        HStack(alignment: .center, spacing: PhoneDesign.rowSpacing + 4) {
             Image(systemName: systemImage)
                 .symbolRenderingMode(.monochrome)
                 .font(.system(size: PhoneDesign.iconSize, weight: .semibold))
                 .foregroundStyle(Color(hex: 0xF4F7FA))
-                .frame(width: PhoneDesign.iconSize + 2, height: PhoneDesign.iconSize + 2)
+                .frame(width: PhoneDesign.iconSize, height: PhoneDesign.iconSize)
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: PhoneDesign.rowSpacing) {
                 Text(title)
                     .font(.system(size: PhoneDesign.titleSize, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xF4F7FA))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.65)
                     .allowsTightening(true)
 
                 GeometryReader { g in
@@ -372,7 +373,6 @@ struct ScooterDataTransferView: View {
                             .fill(Color(hex: 0x2A323A))
                         if let value {
                             let clamped = min(1, max(0, value))
-                            // Tatsächliche 0 % = vollständig leer (kein Mindest-pt)
                             if clamped > 0.000_1 {
                                 Capsule()
                                     .fill(Color(hex: 0x6BDBC2))
@@ -428,22 +428,25 @@ struct ScooterDataTransferView: View {
             .clipShape(Capsule())
     }
 
-    /// Genau zwei Bahnen aus `diag_scene_anchors.json`.
-    private func streamPaths(in space: DiagnosticSceneSpace) -> [BinaryStreamPath] {
+    /// Zwei Bahnen in Content-Lokalcoords (gemeinsame Aspect-Fit-Transformation).
+    private func streamPathsLocal(in space: DiagnosticSceneSpace) -> [BinaryStreamPath] {
+        func local(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: p.x * space.content.width, y: p.y * space.content.height)
+        }
         let a = Layout.streamPathA
         let b = Layout.streamPathB
         return [
             BinaryStreamPath(
-                start: space.map(a.start),
-                control1: space.map(a.c1),
-                control2: space.map(a.c2),
-                end: space.map(a.end)
+                start: local(a.start),
+                control1: local(a.c1),
+                control2: local(a.c2),
+                end: local(a.end)
             ),
             BinaryStreamPath(
-                start: space.map(b.start),
-                control1: space.map(b.c1),
-                control2: space.map(b.c2),
-                end: space.map(b.end)
+                start: local(b.start),
+                control1: local(b.c1),
+                control2: local(b.c2),
+                end: local(b.end)
             )
         ]
     }
@@ -600,20 +603,19 @@ private struct ComponentGlowLayer: View {
             Image("diag_pcb_glow_mask")
                 .resizable()
                 .scaledToFit()
-                .opacity((0.35 + 0.60 * envelope(period: 2.7, phase: 0)) * intensity)
+                .opacity((0.38 + 0.55 * envelope(period: 2.7, phase: 0)) * intensity)
                 .blendMode(.screen)
 
-            // Rechtes Modul — zeitlich versetzt, stärkeres Mint-Pulsieren (2.7)
+            // Rechtes Modul — eigener Puls (andere Periode/Phase als Chip)
             Image("diag_right_module_glow_mask")
                 .resizable()
                 .scaledToFit()
-                .opacity((0.55 + 0.85 * envelope(period: 2.75, phase: 0.38)) * intensity)
+                .opacity((0.62 + 0.95 * envelope(period: 3.15, phase: 1.15)) * intensity)
                 .blendMode(.screen)
-            // Zweiter Screen-Pass nur fürs Modul — Material bleibt erkennbar
             Image("diag_right_module_glow_mask")
                 .resizable()
                 .scaledToFit()
-                .opacity((0.22 + 0.40 * envelope(period: 2.75, phase: 0.38)) * intensity)
+                .opacity((0.30 + 0.55 * envelope(period: 3.15, phase: 1.15)) * intensity)
                 .blendMode(.plusLighter)
         }
         .allowsHitTesting(false)
@@ -664,24 +666,23 @@ private struct BinaryDataStreamCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            // 2.7: ~2–2,5× vs. 2.6 (0.058) — Owner-Referenz, adaptiv an Szenenhöhe.
-            let digitSize = max(18, min(34, size.height * 0.132))
+            // 2.8: sichtbare Ziffernhöhe ≈ 1,6 % der Szenenbreite (Cap 2 %).
+            // Bei 1774 px → ~28 px. Keine weitere Multiplikation.
+            let digitSize = min(size.width * 0.02, size.width * 0.016)
             var occupied: [CGPoint] = []
 
             for (pathIndex, path) in paths.enumerated() {
-                let samples = arcLengthSamples(path: path, steps: 64)
-                let pathLen = samples.last?.s ?? 1
-                // Weniger Partikel bei größerer Schrift — kein Overlap.
-                let spacing = max(digitSize * 3.2, 28)
-                let count = max(4, min(5, Int(pathLen / spacing)))
+                let samples = arcLengthSamples(path: path, steps: 80)
+                let pathLen = max(1, samples.last?.s ?? 1)
+                // 5–7 Ziffern, gleichmäßige Bogenlänge, kein Overlap.
+                let spacing = max(digitSize * 2.55, pathLen / 7)
+                let count = max(5, min(7, Int(pathLen / spacing)))
 
                 var guide = Path()
                 guide.move(to: path.start)
                 guide.addCurve(to: path.end, control1: path.control1, control2: path.control2)
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.18)), lineWidth: 1.6)
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.07)), lineWidth: 4.0)
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.10)), lineWidth: 1.0)
 
-                // Bahn 1 um halben Slot versetzt → keine Kreuz-Kollisionen.
                 let pathPhase = Double(pathIndex) * (0.5 / Double(max(count, 1)))
 
                 for i in 0..<count {
@@ -692,53 +693,45 @@ private struct BinaryDataStreamCanvas: View {
                     } else {
                         progress = (time / travelDuration + slot + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     }
-                    // Einblenden am Chip, Ausblenden vor Display
-                    let fadeIn = softstep(0, 0.06, progress)
-                    let fadeOut = 1 - softstep(0.82, 0.96, progress)
+                    // Einblenden unmittelbar am Chip, Ausblenden am Smartphone
+                    let fadeIn = softstep(0, 0.035, progress)
+                    let fadeOut = 1 - softstep(0.86, 0.98, progress)
                     let alpha = fadeIn * fadeOut
-                    guard alpha > 0.05 else { continue }
+                    guard alpha > 0.04 else { continue }
 
                     let p = pointAtArcLength(samples: samples, fraction: progress)
-                    if let recv = receivePulseAt, p.x >= recv.x - 1 { continue }
+                    if let recv = receivePulseAt, p.x >= recv.x - 0.5 { continue }
 
-                    // Kollisionscheck gegen bereits gezeichnete Ziffern
-                    let minDist = digitSize * 1.35
+                    let minDist = digitSize * 1.25
                     if occupied.contains(where: { hypot($0.x - p.x, $0.y - p.y) < minDist }) {
                         continue
                     }
                     occupied.append(p)
 
                     let bit = ((i + pathIndex) % 2 == 0) ? "1" : "0"
-                    // Sichtbares Mint-Leuchten hinter der Ziffer
-                    let glowR = digitSize * 0.72
-                    let glow = Path(ellipseIn: CGRect(x: p.x - glowR, y: p.y - glowR, width: glowR * 2, height: glowR * 2))
-                    context.fill(glow, with: .color(Color(hex: 0x6BDBC2).opacity(0.22 * alpha)))
-
-                    let label = Text(bit)
-                        .font(.system(size: digitSize, weight: .bold, design: .monospaced))
-                        .foregroundColor(Color(hex: 0xA8F0E0).opacity(0.55 + 0.45 * alpha))
-                    context.draw(
-                        context.resolve(label),
-                        at: CGPoint(x: p.x - digitSize * 0.28, y: p.y - digitSize * 0.55)
-                    )
-                    // Kern-Ziffer kräftiger Mint
+                    let drawAt = CGPoint(x: p.x - digitSize * 0.28, y: p.y - digitSize * 0.55)
                     let core = Text(bit)
-                        .font(.system(size: digitSize, weight: .bold, design: .monospaced))
+                        .font(.system(size: digitSize, weight: .semibold, design: .monospaced))
                         .foregroundColor(Color(hex: 0x6BDBC2).opacity(alpha))
-                    context.draw(
-                        context.resolve(core),
-                        at: CGPoint(x: p.x - digitSize * 0.28, y: p.y - digitSize * 0.55)
-                    )
+                    let resolved = context.resolve(core)
+
+                    // Nur Soft-Glow via Shadow — keine Ellipsen / Kreisscheiben.
+                    context.drawLayer { layer in
+                        layer.addFilter(
+                            .shadow(
+                                color: Color(hex: 0x6BDBC2).opacity(0.55 * alpha),
+                                radius: digitSize * 0.28,
+                                x: 0,
+                                y: 0
+                            )
+                        )
+                        layer.draw(resolved, at: drawAt)
+                    }
+                    context.draw(resolved, at: drawAt)
                 }
             }
-
-            // Lokaler Empfangsschein — kein großer Kreis über UI
-            if !staticPose, let recv = receivePulseAt {
-                let pulse = 0.5 + 0.5 * sin(time * 2.0)
-                let r: CGFloat = 2.4 + CGFloat(pulse) * 2.2
-                let glow = Path(ellipseIn: CGRect(x: recv.x - r, y: recv.y - r, width: r * 2, height: r * 2))
-                context.fill(glow, with: .color(Color(hex: 0x6BDBC2).opacity(0.18 * pulse)))
-            }
+            // Empfang: nur Masken-Layer (PhoneReceiveGlowLayer) — kein Canvas-Kreis.
+            _ = receivePulseAt
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
