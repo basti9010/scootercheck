@@ -1,0 +1,117 @@
+name: iOS TestFlight Distribute Internal
+
+# Distribute an already-uploaded build to an internal TestFlight group.
+# No IPA upload. No rebuild. No external / public links / App Store release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "CFBundleShortVersionString (marketing version)"
+        required: true
+        default: "1.0.0"
+        type: string
+      build_number:
+        description: "CFBundleVersion already on ASC"
+        required: true
+        default: "9.261205.1434"
+        type: string
+      internal_groups:
+        description: "Comma-separated internal TestFlight group names"
+        required: true
+        default: "Tester"
+        type: string
+      changelog:
+        description: "Internal TestFlight what-to-test text"
+        required: true
+        default: "ScooterCheck 5.0 – Internal TestFlight Release"
+        type: string
+      confirm_distribute:
+        description: "Type DISTRIBUTE to confirm internal-only distribution"
+        required: true
+        type: string
+
+concurrency:
+  group: testflight-distribute-internal-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  distribute:
+    name: Distribute existing build to internal group
+    environment: testflight-release
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    env:
+      TF_APP_VERSION: ${{ inputs.app_version }}
+      TF_BUILD_NUMBER: ${{ inputs.build_number }}
+      TF_INTERNAL_GROUPS: ${{ inputs.internal_groups }}
+      TESTFLIGHT_CHANGELOG: ${{ inputs.changelog }}
+      CONFIRM_DISTRIBUTE: ${{ inputs.confirm_distribute }}
+      ALLOW_EXTERNAL_TF: "false"
+      # Checkout pin for gems/Fastlane context only (no product rebuild).
+      FASTLANE_INFRA_PIN: f4ecd2209d188474557de1a7ac1c9987d430c86c
+
+    steps:
+      - name: Require DISTRIBUTE confirmation
+        run: |
+          set -euo pipefail
+          if [ "${CONFIRM_DISTRIBUTE}" != "DISTRIBUTE" ]; then
+            echo "::error::confirm_distribute must be exactly DISTRIBUTE"
+            exit 1
+          fi
+          if [ "${ALLOW_EXTERNAL_TF}" = "true" ]; then
+            echo "::error::external distribution forbidden"
+            exit 1
+          fi
+
+      - name: Checkout workflow scripts (default-branch infra ref)
+        uses: actions/checkout@v4
+        with:
+          path: workflow-src
+
+      - name: Checkout Fastlane pin (gems context)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FASTLANE_INFRA_PIN }}
+          path: release
+
+      - name: Select Xcode 26+
+        run: |
+          set -euo pipefail
+          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$CANDIDATE" ]; then
+            echo "::error::Xcode 26+ required"
+            exit 1
+          fi
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Ruby + Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: release/ios/ScooterCheck
+
+      - name: Install gems
+        working-directory: release/ios/ScooterCheck
+        run: bundle install --jobs 4
+
+      - name: Fastlane distribute_internal_build (INTERNAL ONLY)
+        working-directory: release/ios/ScooterCheck
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+        run: |
+          set -euo pipefail
+          {
+            echo
+            cat "$GITHUB_WORKSPACE/workflow-src/scripts/release/fastlane_distribute_internal_lane.rb"
+          } >> fastlane/Fastfile
+          bundle exec fastlane distribute_internal_build

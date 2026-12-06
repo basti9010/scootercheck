@@ -1,0 +1,6 @@
+Executable=/private/tmp/Payload/ScooterCheck.app/ScooterCheck
+Identifier=com.scootercheck.app
+Authority=Apple Development: Dev Name (ABCDE12345)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+TeamIdentifier=ABCDE12345

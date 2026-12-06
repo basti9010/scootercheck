@@ -1,0 +1,5 @@
+Executable=/private/tmp/Payload/ScooterCheck.app/ScooterCheck
+Identifier=com.scootercheck.app
+Authority=Apple Development: Adhoc Dev (ABCDE12345)
+TeamIdentifier=ABCDE12345
+# ad-hoc style / missing distribution leaf
