@@ -1,57 +1,65 @@
-# Premium Diagnostic Animation 2.0 — Asset-Spezifikation
+# Premium Diagnostic Animation 2.1 — Asset-Spezifikation
 
 Stand: 2026-12-06 (Europe/Berlin)
 
-## Verbindliche Referenzen
+**Freigabestatus:** technisch verbessert, **keine visuelle Freigabe**.  
+Verbindlicher Qualitätsstandard: ursprüngliche fotorealistische PNG-Referenz (Designfreigabe).
 
-- PNG-Mockup (visueller Mindeststandard): Designfreigabe im Ticket
-- GIF (nur Bewegungsreferenz, **nicht** in der App)
+## Eingebundene Catalog-Assets (provisorisch)
 
-## App-Assets (eingebunden)
-
-| Asset | Catalog-Name | Ziel | Status |
+| Asset | Catalog | Rolle | Status |
 |---|---|---|---|
-| Scooter + Cutaway-Platinen | `diag_scooter_f3_cutaway` | ≥2048 px Breite, RGBA, Lenker rechts, F3-Pro-Optik | **Provisorisch** — generiert + auf 2048 skaliert |
-| Smartphone-Gehäuse frontal | `diag_phone_bezel` | Frontal, schmale Ränder, leerer dunkler Screen | **Provisorisch** — generiert |
+| Unified Studio-Szene | `diag_unified_scene` | Ebene 1+2+5: Scooter + Phone, gemeinsame Beleuchtung | **Provisorisch** (generiert, 2048×1152) |
+| PCB-Leuchtmaske | `diag_pcb_glow_mask` | Ebene 3: Glow nur auf Bauteilen/Traces | **Provisorisch** |
+| Phone-Bezel (RGBA) | `diag_phone_bezel` | Fallback / Einzelasset, transparenter Hintergrund | **Provisorisch** |
+| Scooter Cutaway | `diag_scooter_f3_cutaway` | Fallback-Einzelasset | **Provisorisch** |
 
-Native Displayinhalte (Wordmark, Steuergeräte / Fahrzeugdaten / Batteriedaten, Balken) werden **nicht** gerastert — SwiftUI.
+Native Displayinhalte (Wordmark, Steuergeräte / Fahrzeugdaten / Batteriedaten, Balken) werden **nicht** gerastert.
 
-## Fehlende / freizugebende Produktions-Assets
+## Fehlende finale Lieferungen (Design)
 
-Die folgenden Assets müssen vom Design als finale Photoreal-Lieferung kommen, bevor die Animation als „visuell abgenommen“ gilt. Die aktuellen Catalog-Bilder sind Arbeitsplatzhalter in korrekter Architektur, **kein** Ersatz für Studio-/CGI-Finals:
+Provisorische Assets **gelten nicht** als freigegeben. Für visuelle Freigabe benötigt:
 
-1. **`diag_scooter_f3_cutaway@3x` (Final)**  
-   - Photoreal Ninebot F3 Pro Seitenprofil, Lenker/Vorderrad rechts  
-   - Partieller Cutaway im Trittbrett mit schematischen Platinen (#6BDBC2-Glow möglich, aber Glow-Animation nativ)  
-   - Transparenter Hintergrund (RGBA PNG)  
-   - Mindestbreite **3072 px** (Retina-tauglich ohne Hochskalierung)  
-   - Keine Logos Dritter, keine Binary-Ziffern, kein Smartphone
+### 1. `diag_unified_scene@3x` (Final, Pflicht)
 
-2. **`diag_pcb_mask` (optional, empfohlen)**  
-   - Alpha-Maske genau über dem Cutaway-Bereich für präzisere Glow-Layer  
-   - Gleiche Pixelmaße wie Scooter-Asset
+- Eine **einzige** CGI-/Studio-Komposition: F3-Pro-Seitenprofil (Lenker rechts) + Smartphone frontal
+- Identische Beleuchtung, Perspektive, Farbtemperatur, Bodenreflexion
+- Cutaway-Platinen **in** das Trittbrett integriert (schematisch, nicht exakte Doku)
+- Phone-Screen **leer** (reines Schwarz) für native Overlay-Insets
+- Keine Binary-Ziffern, keine UI-Texte, keine Drittlogos
+- RGBA oder opaker Studio-Hintergrund `#12171C`
+- Mindestbreite **3072 px** (ohne Hochskalierung)
 
-3. **`diag_phone_bezel@3x` (Final)**  
-   - Frontal, schwarzes Gehäuse, schmale Ränder  
-   - Screen-Fläche **rein schwarz / transparent** für native Overlay-Insets  
-   - Höhe ≥ **2400 px**  
-   - Kein UI-Inhalt auf dem Screen
+### 2. `diag_pcb_glow_mask@3x` (Final, Pflicht)
 
-## Architektur (nativ)
+- Alpha-only / Mint-Glow **ausschließlich** auf Chips & Leiterbahnen
+- Gleiche Pixelausrichtung wie Cutaway in der Unified Scene
+- Keine großen freischwebenden Kreise
+- Breite ≥ **2048 px**
 
-1. Scooter-Grafik  
-2. Platinen (im Scooter-Asset oder separate Maske)  
-3. Leuchtmasken (`PCBGlowOverlay` / TimelineView)  
-4. Binärstrom (`BinaryDataStreamCanvas`, 3 Bézier-Bahnen, ~3,6 s)  
-5. Phone-Gehäuse  
-6. Native Fortschritts-UI  
+### 3. Optional `diag_phone_bezel@3x`
+
+- Nur falls Phone separat komponiert wird
+- Transparenter Hintergrund, schmale Ränder, leerer Screen
+- Höhe ≥ **2400 px**
+
+## Native Architektur (unverändert fachlich)
+
+1. Unified Scene  
+2. Platinen (in Scene)  
+3. `PCBChipGlowLayer` (Maske + Chip-Pulse + Trace-Sweep)  
+4. Binärstrom (3 enge Bézier-Bahnen, ~4,0 s, größere Ziffern)  
+5. Phone-Gehäuse (in Scene)  
+6. Native Fortschritts-UI im Screen-Rect  
 
 Zustände: `IDLE | SCANNING | CONNECTING | READING | COMPLETED | ERROR`  
-Produktiv: Balken nur aus echtem BLE-/Dump-Fortschritt (`ScooterTransferProgressMapper`).
+Produktiv: nur `ScooterTransferProgressMapper`. Demo-Loop ausdrücklich mit Badge `DEMO 15s`.
 
 ## Nicht erlaubt
 
 - GIF in der App  
-- Hochskalierte GIF-Einzelbilder als Gerätegrafik  
-- Vektor-/Comic-Scooter als finale Startseiten-Grafik  
-- Erfundene Fortschrittswerte
+- Freischwebende Glow-Kreise  
+- Verstreute Binary-Ziffern außerhalb der Bahnen  
+- Schwarzer Rechteck-Hintergrund hinter dem Phone  
+- Erfundene Fortschrittswerte im produktiven Betrieb  
+- Merge / TestFlight vor visueller Freigabe

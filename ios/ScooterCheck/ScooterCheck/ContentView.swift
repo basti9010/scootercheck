@@ -648,7 +648,7 @@ struct ContentView: View {
                     isTransferring: false,
                     animationState: .idle,
                     statusText: "",
-                    height: 188
+                    height: 200
                 )
 
                 Text("Fahrzeugdiagnostik")
