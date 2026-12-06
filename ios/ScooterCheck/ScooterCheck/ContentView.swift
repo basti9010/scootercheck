@@ -646,8 +646,9 @@ struct ContentView: View {
                     vehicleProgress: nil,
                     batteryProgress: nil,
                     isTransferring: false,
+                    animationState: .idle,
                     statusText: "",
-                    height: 168
+                    height: 188
                 )
 
                 Text("Fahrzeugdiagnostik")
@@ -879,13 +880,27 @@ struct ContentView: View {
             dumpTotal: ble.dumpProgressTotal
         )
         return VStack(spacing: 14) {
-            if isVehicleDumpTransfer {
+            if isVehicleDumpTransfer || ble.phase == .done {
                 ScooterDataTransferView(
                     ecuProgress: bars.ecu,
                     vehicleProgress: bars.vehicle,
                     batteryProgress: bars.battery,
-                    isTransferring: true,
+                    isTransferring: isVehicleDumpTransfer,
+                    animationState: DiagnosticAnimationState.from(
+                        phase: ble.phase,
+                        isVehicleDump: isVehicleDumpTransfer
+                    ),
                     statusText: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage,
+                    height: 196
+                )
+            } else if ble.phase == .failed {
+                ScooterDataTransferView(
+                    ecuProgress: bars.ecu,
+                    vehicleProgress: bars.vehicle,
+                    batteryProgress: bars.battery,
+                    isTransferring: false,
+                    animationState: .error,
+                    statusText: ble.statusMessage.isEmpty ? "Auslese fehlgeschlagen" : ble.statusMessage,
                     height: 196
                 )
             } else {
