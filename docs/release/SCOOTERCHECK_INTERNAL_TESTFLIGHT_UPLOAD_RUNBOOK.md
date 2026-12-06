@@ -9,9 +9,9 @@
 
 | Field | Value |
 |-------|-------|
-| Release SHA | `f4ecd2209d188474557de1a7ac1c9987d430c86c` |
+| Release SHA | `960a9059db8e12f9ee2f1de476581a1e4d09b3d0` |
 | Preflight run | `(set after Signed Preflight)` |
-| Artifact | `ScooterCheck-signed-preflight-f4ecd22` |
+| Artifact | `ScooterCheck-signed-preflight-960a905` |
 | IPA SHA-256 | `(set after Signed Preflight)` |
 | CFBundleShortVersionString | `1.0.0` |
 | CFBundleVersion (TF build) | `(set after Signed Preflight)` |
@@ -23,7 +23,7 @@ Do **not** reuse ScooterCheck 5.0 IPA `73a3653054ca4179c67118f42a60287b454f05e13
 
 ## Cursor path after Freigabe
 
-1. Dispatch **iOS Signed Preflight – No Upload** on pin-updated default-branch tip with `release_sha=f4ecd2209d188474557de1a7ac1c9987d430c86c` and a fresh unused `preflight_build_number`.
+1. Dispatch **iOS Signed Preflight – No Upload** on pin-updated default-branch tip with `release_sha=960a9059db8e12f9ee2f1de476581a1e4d09b3d0` and unused `preflight_build_number=910` (ASC has stray internal build **906** from uncontrolled push-TF run 47697793683 on full-audit `1ba5eac` — **not** the Freigabe RC; do not treat 906 as 5.1 release).
 2. After verify PASS, dispatch **TestFlight** with exact Preflight identity (`confirm_upload=UPLOAD`).
 3. Approve Environment **`testflight-release`** when Required Reviewer approval is pending — Owner only for that step.
 4. Optionally **iOS TestFlight Distribute Internal** to group `Tester` if upload did not auto-attach.
@@ -40,6 +40,6 @@ Do **not** reuse ScooterCheck 5.0 IPA `73a3653054ca4179c67118f42a60287b454f05e13
 
 ## Pins (5.1)
 
-- PRODUCT_PIN `f4ecd2209d188474557de1a7ac1c9987d430c86c`
-- FASTLANE_INFRA_PIN `f4ecd2209d188474557de1a7ac1c9987d430c86c`
+- PRODUCT_PIN `960a9059db8e12f9ee2f1de476581a1e4d09b3d0`
+- FASTLANE_INFRA_PIN `960a9059db8e12f9ee2f1de476581a1e4d09b3d0`
 - ALLOWED_RELEASE_BRANCH `cursor/scootercheck-51-internal-tf-b100`

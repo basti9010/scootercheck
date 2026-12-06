@@ -1,40 +1,27 @@
-# Alternative zu GitHub Actions: Codemagic (codemagic.io)
-# Repo verbinden → Secrets setzen → Workflow „testflight“ starten.
-# Braucht ebenfalls keinen lokalen Mac.
+# Codemagic is FORBIDDEN for ScooterCheck 5.1+ TestFlight releases.
+# Use GitHub Actions Signed Preflight → TestFlight upload only
+# (docs/TESTFLIGHT.md, docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_UPLOAD_RUNBOOK.md).
+#
+# This file remains only as a disabled stub so accidental Codemagic runs
+# cannot publish. Do not re-enable submit_to_testflight.
 
 workflows:
-  testflight:
-    name: ScooterCheck TestFlight
-    max_build_duration: 60
+  testflight-disabled:
+    name: ScooterCheck TestFlight (DISABLED — use GitHub Actions)
+    max_build_duration: 5
     instance_type: mac_mini_m2
-    integrations:
-      app_store_connect: ScooterCheck
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.scootercheck.app
       vars:
-        XCODE_WORKSPACE: ""
-        XCODE_PROJECT: ios/ScootProof/ScootProof.xcodeproj
-        XCODE_SCHEME: ScootProof
         BUNDLE_ID: com.scootercheck.app
       xcode: 16.2
     scripts:
-      - name: Set build number
+      - name: Refuse Codemagic TestFlight path
         script: |
-          cd ios/ScootProof
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$BUNDLE_ID" || echo 0)
-          agvtool new-version -all $((LATEST + 1))
-      - name: Build IPA
-        script: |
-          xcode-project build-ipa \
-            --project "$XCODE_PROJECT" \
-            --scheme "$XCODE_SCHEME"
-    artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
+          echo "ERROR: Codemagic TestFlight is forbidden for ScooterCheck 5.1+."
+          echo "Use GitHub Actions Signed Preflight + TestFlight workflows instead."
+          exit 1
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         beta_groups: []

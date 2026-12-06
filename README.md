@@ -13,15 +13,18 @@ Keine Limit-Änderungen, kein Firmware-Flash, keine Unlock-Kombos.
 
 - Bundle-ID: `com.scootercheck.app` (eigenständig, nicht TuningScanner)
 - Display-Name: ScooterCheck
-- Xcode: `ios/ScootProof/ScootProof.xcodeproj`
+- Xcode: `ios/ScooterCheck/ScooterCheck.xcodeproj`
 - Soll-Profile: Max G2/G30/G3, ZT3 Pro, F2/F3, E-/D-Serie, Xiaomi Classic & 3/4 (je D 20 / E 25 km/h)
 - BLE-Auslese: am tiefsten für Ninebot Enc2 (Max G3 mit eigener Registerkarte); Xiaomi Klartext (55 AA); Xiaomi 3/4 oft 55 AB und dann eingeschränkt
 
-## TestFlight ohne Mac
+## Internal TestFlight
 
-Siehe `docs/TESTFLIGHT.md`. Kurz:
+Siehe `docs/TESTFLIGHT.md` und
+`docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_UPLOAD_RUNBOOK.md`.
 
-1. GitHub Secrets setzen (`APPLE_TEAM_ID`, API-Key-Felder)
-2. **Actions → TestFlight → Run workflow**
+Kurz (GitHub Actions only — **kein** Push-Upload, **kein** Codemagic):
 
-Oder Push auf `main` unter `ios/ScootProof/**`.
+1. Secrets setzen (`APPLE_TEAM_ID`, ASC API-Key, Match)
+2. **Signed Preflight** auf `main` mit exaktem `release_sha`
+3. **TestFlight** workflow mit Preflight-Inputs + `confirm_upload=UPLOAD`
+4. Environment **`testflight-release`** freigeben (falls Required Reviewers)
