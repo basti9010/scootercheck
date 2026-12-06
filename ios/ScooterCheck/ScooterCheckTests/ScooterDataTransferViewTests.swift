@@ -162,6 +162,12 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("arcLengthSamples"))
         XCTAssertTrue(src.contains("0.058"))
         XCTAssertTrue(src.contains("PhoneReceiveGlowLayer"))
+        XCTAssertTrue(src.contains("PhoneDesign"))
+        XCTAssertTrue(src.contains("phoneDisplayDesign"))
+        XCTAssertTrue(src.contains("scaleEffect"))
+        XCTAssertTrue(src.contains("fixedSize(horizontal: true"))
+        XCTAssertTrue(src.contains("wordmarkSize: CGFloat = 26"))
+        XCTAssertTrue(src.contains("barHeight: CGFloat = 12"))
         XCTAssertFalse(src.contains("studioAmbient"))
     }
 

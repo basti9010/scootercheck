@@ -243,30 +243,53 @@ struct ScooterDataTransferView: View {
 
     // MARK: - Native phone display (Ebene 6)
 
+    /// Logisches Design-Koordinatensystem = `phoneContentRect` in Pixeln (Anker 2.6).
+    /// Gesamtes UI wird einheitlich auf den verfügbaren Displaybereich skaliert —
+    /// keine getrennte Schrift-/Symbol-/Balken-Skalierung, keine Auslassungspunkte.
+    private enum PhoneDesign {
+        static let size = CGSize(width: 268, height: 545)
+        static let padX: CGFloat = 14
+        static let padTop: CGFloat = 22
+        static let padBottom: CGFloat = 18
+        /// ≈ 80 % Innenbreite für „ScooterCheck“ (gemeinsame Grundlinie).
+        static let wordmarkSize: CGFloat = 26
+        static let wordmarkBlock: CGFloat = 34
+        static let gapAfterWordmark: CGFloat = 16
+        static let cardGap: CGFloat = 12
+        static let titleSize: CGFloat = 14
+        static let iconSize: CGFloat = 15
+        static let barHeight: CGFloat = 12
+        static let cardPadV: CGFloat = 11
+        static let cardRadius: CGFloat = 12
+        static let cardPadH: CGFloat = 10
+    }
+
     private func phoneDisplay(previewTime: TimeInterval, screenSize: CGSize) -> some View {
+        let design = PhoneDesign.size
+        let scale = min(
+            screenSize.width / max(1, design.width),
+            screenSize.height / max(1, design.height)
+        )
+        return phoneDisplayDesign(previewTime: previewTime)
+            .frame(width: design.width, height: design.height, alignment: .top)
+            .scaleEffect(scale, anchor: .top)
+            .frame(width: screenSize.width, height: screenSize.height, alignment: .top)
+            .accessibilityHidden(true)
+    }
+
+    private func phoneDisplayDesign(previewTime: TimeInterval) -> some View {
         let ecu = barValue(ecuProgress, preview: DesignPreviewProgress.ecu(previewTime))
         let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
         let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
 
-        // Gemeinsames logisches Layout → skaliert auf phoneContent (Anker 2.6).
-        // Wordmark ≈ 80 % Innenbreite; Logo+Karten ≈ 75–80 % Displayhöhe.
-        let padX = screenSize.width * 0.06
-        let padTop = screenSize.height * 0.045
-        let padBottom = screenSize.height * 0.04
-        let innerW = max(1, screenSize.width - padX * 2)
-        let usableH = max(1, screenSize.height - padTop - padBottom)
-        let wordmarkSize = max(11, min(22, innerW * 0.20)) // ≈ 80 % Breite für „ScooterCheck“
-        let wordmarkBlock = wordmarkSize * 1.35
-        let gapAfterWordmark = usableH * 0.035
-        let remaining = max(1, usableH - wordmarkBlock - gapAfterWordmark)
-        // Drei Karten + 2 Gaps füllen den Rest (Ziel ~75–80 % Gesamthöhe)
-        let cardGap = max(4, remaining * 0.04)
-        let cardH = max(24, (remaining - cardGap * 2) / 3)
-        let titleSize = max(7, min(12, min(cardH * 0.28, innerW / 7.6)))
-        let iconSize = titleSize * 1.05
-        let barHeight = max(5, min(9, cardH * 0.22))
-        let cardPadV = max(4, cardH * 0.12)
-        let cardRadius = max(7, cardH * 0.18)
+        let innerW = PhoneDesign.size.width - PhoneDesign.padX * 2
+        let usableH = PhoneDesign.size.height - PhoneDesign.padTop - PhoneDesign.padBottom
+        let remaining = max(
+            1,
+            usableH - PhoneDesign.wordmarkBlock - PhoneDesign.gapAfterWordmark
+        )
+        // Drei Karten füllen den Rest → Logo+Karten ≈ 78 % Displayhöhe, wenig Leerfläche.
+        let cardH = max(72, (remaining - PhoneDesign.cardGap * 2) / 3)
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -275,62 +298,59 @@ struct ScooterDataTransferView: View {
                 Text("Check")
                     .foregroundStyle(Color(hex: 0x6BDBC2))
             }
-            .font(.system(size: wordmarkSize, weight: .bold))
+            .font(.system(size: PhoneDesign.wordmarkSize, weight: .bold))
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .fixedSize(horizontal: true, vertical: false)
             .frame(width: innerW * 0.92, alignment: .center)
             .frame(maxWidth: .infinity)
-            .frame(height: wordmarkBlock, alignment: .center)
+            .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
 
-            Color.clear.frame(height: gapAfterWordmark)
+            Color.clear.frame(height: PhoneDesign.gapAfterWordmark)
 
             transferRow(
                 title: "Steuergeräte",
                 systemImage: "cpu",
                 value: ecu,
-                titleSize: titleSize,
-                iconSize: iconSize,
-                barHeight: barHeight,
-                cardPadV: cardPadV,
-                cornerRadius: cardRadius
+                titleSize: PhoneDesign.titleSize,
+                iconSize: PhoneDesign.iconSize,
+                barHeight: PhoneDesign.barHeight,
+                cardPadV: PhoneDesign.cardPadV,
+                cornerRadius: PhoneDesign.cardRadius
             )
             .frame(height: cardH)
 
-            Color.clear.frame(height: cardGap)
+            Color.clear.frame(height: PhoneDesign.cardGap)
 
             transferRow(
                 title: "Fahrzeugdaten",
                 systemImage: "cylinder.split.1x2",
                 value: vehicle,
-                titleSize: titleSize,
-                iconSize: iconSize,
-                barHeight: barHeight,
-                cardPadV: cardPadV,
-                cornerRadius: cardRadius
+                titleSize: PhoneDesign.titleSize,
+                iconSize: PhoneDesign.iconSize,
+                barHeight: PhoneDesign.barHeight,
+                cardPadV: PhoneDesign.cardPadV,
+                cornerRadius: PhoneDesign.cardRadius
             )
             .frame(height: cardH)
 
-            Color.clear.frame(height: cardGap)
+            Color.clear.frame(height: PhoneDesign.cardGap)
 
             transferRow(
                 title: "Batteriedaten",
                 systemImage: "battery.100.bolt",
                 value: battery,
-                titleSize: titleSize,
-                iconSize: iconSize,
-                barHeight: barHeight,
-                cardPadV: cardPadV,
-                cornerRadius: cardRadius
+                titleSize: PhoneDesign.titleSize,
+                iconSize: PhoneDesign.iconSize,
+                barHeight: PhoneDesign.barHeight,
+                cardPadV: PhoneDesign.cardPadV,
+                cornerRadius: PhoneDesign.cardRadius
             )
             .frame(height: cardH)
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, padX)
-        .padding(.top, padTop)
-        .padding(.bottom, padBottom)
-        .frame(width: screenSize.width, height: screenSize.height, alignment: .top)
-        .accessibilityHidden(true)
+        .padding(.horizontal, PhoneDesign.padX)
+        .padding(.top, PhoneDesign.padTop)
+        .padding(.bottom, PhoneDesign.padBottom)
+        .frame(width: PhoneDesign.size.width, height: PhoneDesign.size.height, alignment: .top)
     }
 
     private func barValue(_ live: Double?, preview: Double) -> Double? {
@@ -352,18 +372,16 @@ struct ScooterDataTransferView: View {
         cornerRadius: CGFloat
     ) -> some View {
         VStack(alignment: .leading, spacing: max(2.5, titleSize * 0.22)) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Image(systemName: systemImage)
                     .font(.system(size: iconSize, weight: .regular))
                     .foregroundStyle(Color(hex: 0xF4F7FA).opacity(0.95))
-                    .frame(width: iconSize * 1.05, alignment: .center)
+                    .frame(width: iconSize * 1.15, alignment: .center)
                 Text(title)
                     .font(.system(size: titleSize, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xF4F7FA).opacity(0.96))
                     .lineLimit(1)
-                    // Keine Auslassungspunkte — Schrift passt per titleSize-Formel.
-                    .minimumScaleFactor(0.92)
-                    .allowsTightening(true)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -386,9 +404,9 @@ struct ScooterDataTransferView: View {
             }
             .frame(height: barHeight)
         }
-        .padding(.horizontal, max(5, titleSize * 0.55))
+        .padding(.horizontal, PhoneDesign.cardPadH)
         .padding(.vertical, cardPadV)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(Color(hex: 0x141A20).opacity(0.82))
