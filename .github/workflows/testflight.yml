@@ -7,12 +7,12 @@ name: TestFlight
 # upload_to_testflight (distribute_external: false). No rebuild (keeps byte identity).
 #
 # Hardcoded product/Fastlane pins (unchanged):
-#   PRODUCT_PIN       = f4ecd2209d188474557de1a7ac1c9987d430c86c
-#   FASTLANE_INFRA_PIN= f4ecd2209d188474557de1a7ac1c9987d430c86c
+#   PRODUCT_PIN       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   FASTLANE_INFRA_PIN= 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
 #   ALLOWED_BRANCH    = cursor/scootercheck-51-internal-tf-b100
 #
 # ScooterCheck 5.1 internal RC (fill after Signed Preflight):
-#   release_sha       = f4ecd2209d188474557de1a7ac1c9987d430c86c
+#   release_sha       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
 #   preflight_run_id  = (set after Signed Preflight)
 #   expected_ipa_sha256 = (set after Signed Preflight)
 #   CFBundleVersion   = (set after Signed Preflight)
@@ -35,7 +35,7 @@ on:
       preflight_artifact_name:
         description: "Artifact name containing ScooterCheck.ipa"
         required: true
-        default: "ScooterCheck-signed-preflight-f4ecd22"
+        default: "ScooterCheck-signed-preflight-960a905"
         type: string
       changelog:
         description: "TestFlight changelog (internal)"
@@ -69,8 +69,8 @@ jobs:
       PREFLIGHT_RUN_ID: ${{ inputs.preflight_run_id }}
       EXPECTED_IPA_SHA256: ${{ inputs.expected_ipa_sha256 }}
       PREFLIGHT_ARTIFACT_NAME: ${{ inputs.preflight_artifact_name }}
-      PRODUCT_PIN: f4ecd2209d188474557de1a7ac1c9987d430c86c
-      FASTLANE_INFRA_PIN: f4ecd2209d188474557de1a7ac1c9987d430c86c
+      PRODUCT_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
       ALLOWED_RELEASE_BRANCH: cursor/scootercheck-51-internal-tf-b100
       EXPECTED_BUNDLE_ID: com.scootercheck.app
       ALLOW_EXTERNAL_TF: "false"
