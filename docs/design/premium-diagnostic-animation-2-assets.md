@@ -7,6 +7,22 @@ Verbindlicher Qualitätsstandard: ursprüngliche fotorealistische PNG-Referenz.
 
 Die Cutaway-Elektronik ist eine **illustrative** Diagnosedarstellung — keine exakte F3-Pro-Teardown-Dokumentation, keine Pinbelegungen, keine Reparaturanleitung.
 
+Caption (Assets / QA): **„Schematische Darstellung — keine Werkstatt-/Teardown-Genauigkeit.“**
+
+## Komponenten-Plausibilität (F-Klasse / Ninebot-Deck-Tendenz)
+
+Quelle: Firmware-Analysten-Briefing. Nur Kategorien und Lagetendenzen — keine gemessene F3-Pro-Geometrie.
+
+| Gruppe | Lage-Tendenz | Confidence | Darstellung |
+|---|---|---|---|
+| Batteriepack | Längliche Masse im Trittbrett, parallel zur Deckfläche | CONFIRMED_GENERAL | Dunkles Gehäuse; Zellen nur als Textur, keine Zellenzahl als Fakt |
+| BMS | Am Pack / Pack-Elektronikzone, nicht frei schwebend | CONFIRMED_GENERAL (Zuordnung); Pose ILLUSTRATIVE_ONLY | Kleine schematische Platine am Packende |
+| VCU / Controller | Deck-Hohlraum, eher heckseitig / Motorkabel-Austritt (Lenker rechts ⇒ Heck links) | CONFIRMED_GENERAL (Tendenz); XY ILLUSTRATIVE_ONLY | Eine klar erkennbare Modul-Platine, kein Fantasie-Wald |
+| Nabenmotor | Hinterrad-Nabe | CONFIRMED_GENERAL | Äußere Form andeuten; keine Phasenleitungs-Doku |
+| Display / BLE | Lenkerkopf / Dashboard | CONFIRMED_GENERAL; Chip-Layout ILLUSTRATIVE_ONLY | Nur Silhouette / dezente Radio-Metapher |
+
+**Verboten:** Pinouts, Steckerbelegungen, Chip-Teilenummern als „echt“, Seidenmasken als Messgenauigkeit, „exakter F3-Pro-Aufbau“.
+
 ## Eingebundene Catalog-Assets (provisorisch)
 
 | Asset | Catalog | Rolle | Status |
