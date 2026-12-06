@@ -40,7 +40,8 @@ struct MehrHubView: View {
                         }
                         .buttonStyle(.plain)
 
-                        if auth.isAdmin {
+                        // AUTH-UI-01: Shell nur bei Live-Admin-Tier — nicht nur cached isAdmin.
+                        if auth.requireAdmin() {
                             NavigationLink {
                                 AdminHubView(auth: auth)
                             } label: {
@@ -52,6 +53,11 @@ struct MehrHubView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("mehr-admin-entry")
+                        } else if auth.isAdmin, !auth.requireAdmin() {
+                            Text("Administration erfordert eine Online-Session mit gültiger Admin-Rolle.")
+                                .font(Theme.meta)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 

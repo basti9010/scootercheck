@@ -305,18 +305,10 @@ private struct CheckPhotoViewer: View {
                     ProgressView()
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar(isCover ? "Titelbild" : "Foto")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fertig", action: onClose)
-                        .foregroundStyle(Theme.accent)
-                }
-                ToolbarItem(placement: .principal) {
-                    if isCover {
-                        Label("Titelbild", systemImage: "star.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.accent)
-                    }
+                    ScootToolbarCloseButton(title: "Fertig", action: onClose)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button {

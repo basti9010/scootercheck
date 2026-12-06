@@ -266,8 +266,8 @@ final class ResultIntegrityP0Tests: XCTestCase {
             source.contains("PageTitle(text: \"Erweiterte technische Daten\")"),
             "RESULT_HEADER_NO_OVERLAP: Extended Hub ohne PageTitle"
         )
-        XCTAssertTrue(source.contains(".navigationTitle(\"Erweiterte technische Daten\")"))
-        XCTAssertTrue(source.contains(".navigationTitle(\"Technische Befunde\")"))
+        XCTAssertTrue(source.contains("scootCompactNavigationBar(\"Erweiterte technische Daten\")"))
+        XCTAssertTrue(source.contains("scootCompactNavigationBar(\"Technische Befunde\")"))
     }
 
     private func findSourceFile(_ name: String) -> URL? {

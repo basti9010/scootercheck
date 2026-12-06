@@ -162,8 +162,7 @@ struct VehicleIdentityView: View {
                 HStack(alignment: .center, spacing: Theme.Space.lg) {
                     ScooterModelThumbnail(
                         assetName: ScooterThumbnailAsset.name(for: profile),
-                        width: 96,
-                        height: 84
+                        preset: .overview
                     )
                     VStack(alignment: .leading, spacing: Theme.Space.xs) {
                         Text(profile.shortLabel)

@@ -2,6 +2,7 @@ import Foundation
 
 /// Kompilierzeit-Schalter für Produktmodule.
 /// Deaktivierte Module bleiben im Quellcode, sind aber nicht in der produktiven UI erreichbar.
+/// ScooterCheck 5.1 internal TestFlight RC — Core Stabilization (#171).
 enum AppFeatureFlags {
     // MARK: - Bestehende Schalter
 
@@ -52,11 +53,18 @@ enum AppFeatureFlags {
             || radarMapEnabled
     }
 
-    /// Sichtbare General-Tabs (ohne Finden, wenn Flag aus).
+    /// Sichtbare General-Tabs.
+    /// 5.1: Prüfen | Fahrzeuge | Akten | Mehr (Home/Finden legacy oder feature-gated).
     static var visibleGeneralTabs: [GeneralTab] {
         GeneralTab.allCases.filter { tab in
-            if tab == .finden { return findenTabVisible }
-            return true
+            switch tab {
+            case .home:
+                return false
+            case .finden:
+                return findenTabVisible
+            case .pruefen, .fahrzeuge, .akten, .mehr:
+                return true
+            }
         }
     }
 }

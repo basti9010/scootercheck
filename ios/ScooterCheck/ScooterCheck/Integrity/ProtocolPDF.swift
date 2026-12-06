@@ -120,23 +120,36 @@ enum ProtocolPack {
         let shareRawPdfURL = baseDir.appendingPathComponent("\(base)_Rohdaten.pdf")
 
         let pdfData = try ProtocolPDF.render(session: session, result: result)
-        try pdfData.write(to: pdfURL, options: .atomic)
-        try pdfData.write(to: sharePdfURL, options: .atomic)
+        try writePackData(pdfData, to: pdfURL)
+        try writePackData(pdfData, to: sharePdfURL)
 
         let rawPdfData = try ProtocolPDF.renderRawRegisters(session: session, result: result)
-        try rawPdfData.write(to: rawCanonicalURL, options: .atomic)
-        try rawPdfData.write(to: shareRawPdfURL, options: .atomic)
+        try writePackData(rawPdfData, to: rawCanonicalURL)
+        try writePackData(rawPdfData, to: shareRawPdfURL)
 
         let jsonData = try ProtocolJSON.makeJSON(session: session, result: result)
         try jsonData.write(to: jsonURL, options: .atomic)
         try jsonData.write(to: shareJsonURL, options: .atomic)
 
+        let resolvedPdf = FileManager.default.fileExists(atPath: sharePdfURL.path)
+            ? sharePdfURL
+            : pdfURL
+        let resolvedRaw = FileManager.default.fileExists(atPath: shareRawPdfURL.path)
+            ? shareRawPdfURL
+            : rawCanonicalURL
+
         return PackURLs(
-            pdfURL: sharePdfURL,
+            pdfURL: resolvedPdf,
             jsonURL: shareJsonURL,
-            rawPdfURL: shareRawPdfURL,
+            rawPdfURL: resolvedRaw,
             directoryURL: baseDir
         )
+    }
+
+    /// Archivierte PDFs werden bei erneutem Speichern nicht still überschrieben.
+    private static func writePackData(_ data: Data, to url: URL) throws {
+        if FileManager.default.fileExists(atPath: url.path) { return }
+        try data.write(to: url, options: .atomic)
     }
 }
 

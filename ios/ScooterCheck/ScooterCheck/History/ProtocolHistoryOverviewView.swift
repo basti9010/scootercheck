@@ -17,8 +17,6 @@ struct ProtocolHistoryOverviewView: View {
 
     @State private var shareItems: [Any] = []
     @State private var showShare = false
-    @State private var pendingDeleteIds: Set<UUID> = []
-    @State private var showDeleteConfirm = false
     @State private var toast: String?
 
     private var visibleEntries: [ProtocolHistoryStore.Entry] {
@@ -52,24 +50,6 @@ struct ProtocolHistoryOverviewView: View {
                         ? "ScooterCheck Prüfberichte"
                         : "ScooterCheck Prüfbericht"
                 )
-            }
-            .confirmationDialog(
-                pendingDeleteIds.count <= 1 ? "Prüfung löschen?" : "Prüfungen löschen?",
-                isPresented: $showDeleteConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("Löschen", role: .destructive) {
-                    confirmDelete()
-                }
-                Button("Abbrechen", role: .cancel) {
-                    pendingDeleteIds = []
-                }
-            } message: {
-                if pendingDeleteIds.count <= 1 {
-                    Text("Diese Prüfung wird dauerhaft gelöscht.")
-                } else {
-                    Text("Die \(pendingDeleteIds.count) ausgewählten Prüfungen werden dauerhaft gelöscht.")
-                }
             }
             .overlay(alignment: .bottom) {
                 if let toast {
@@ -227,7 +207,7 @@ struct ProtocolHistoryOverviewView: View {
         // Trailing swipeActions: first declared sits at the trailing edge (rechts).
         // Gewünschte Sicht links→rechts: Öffnen · Teilen · Archiv/Restore · Löschen
         Button(role: .destructive) {
-            requestDelete(ids: Set([entry.id]))
+            delete(ids: Set([entry.id]))
         } label: {
             Label("Löschen", systemImage: "trash")
         }
@@ -281,25 +261,35 @@ struct ProtocolHistoryOverviewView: View {
                         .accessibilityHidden(true)
                 }
 
-                CheckCoverThumbnail(entry: entry, size: 48)
+                // Primär: gespeichertes Modellbild (Seitenprofil). Foto-Cover optional klein.
+                ZStack(alignment: .bottomTrailing) {
+                    ScooterModelThumbnail(
+                        assetName: ScooterThumbnailAsset.name(for: entry.profile),
+                        preset: .akten
+                    )
+                    if entry.coverPhotoId != nil {
+                        CheckCoverThumbnail(entry: entry, size: 28)
+                            .offset(x: 4, y: 4)
+                    }
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
+                    // 1–3: Modell → Evidenz → Datum
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
-                        Text(entry.protocolNumber)
+                        Text(entry.profile.family.title)
                             .font(Theme.cardTitle)
                             .foregroundStyle(Theme.textTitle)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.85)
                         Spacer(minLength: 4)
                         if let verdict = entry.verdict {
                             VerdictBadge(verdict: verdict, compact: true)
                         }
                     }
-                    Text("\(entry.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(entry.profile.family.title) · \(Int(entry.profile.ratedMaxKmh)) km/h")
+                    Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                         .font(Theme.meta)
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
                     if let serial = entry.serialDisplay, !serial.isEmpty {
                         Text(serial)
                             .font(Theme.meta.monospaced())
@@ -307,13 +297,17 @@ struct ProtocolHistoryOverviewView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
-                    // Personenbezug bewusst abgeschwächt (nicht accent-dominant).
                     if let subject = entry.subjectSummary ?? entry.knownLabel, !subject.isEmpty {
                         Text(subject)
                             .font(Theme.meta)
                             .foregroundStyle(Theme.textMuted)
                             .lineLimit(1)
                     }
+                    // Untersuchungsnummer sekundär
+                    Text(entry.protocolNumber)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.textMuted.opacity(0.9))
+                        .lineLimit(1)
                 }
             }
             .padding(.horizontal, Theme.Space.cardPadding)
@@ -331,7 +325,7 @@ struct ProtocolHistoryOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(entry.protocolNumber)
+        .accessibilityLabel("\(entry.profile.family.title), \(entry.protocolNumber)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -383,7 +377,7 @@ struct ProtocolHistoryOverviewView: View {
                 tint: Theme.danger,
                 enabled: !selectedIds.isEmpty
             ) {
-                requestDelete(ids: selectedIds)
+                delete(ids: selectedIds)
             }
         }
     }
@@ -466,21 +460,16 @@ struct ProtocolHistoryOverviewView: View {
         )
     }
 
-    private func requestDelete(ids: Set<UUID>) {
+    /// Sofort löschen — Swipe/Aktionsleiste sind die Bestätigung; kein zweites Dialog.
+    private func delete(ids: Set<UUID>) {
         guard !ids.isEmpty else { return }
-        pendingDeleteIds = ids
-        showDeleteConfirm = true
-    }
-
-    private func confirmDelete() {
-        let ids = pendingDeleteIds
-        pendingDeleteIds = []
-        guard !ids.isEmpty else { return }
+        let count = ids.count
         withAnimation(.easeInOut(duration: 0.22)) {
             history.delete(ids: ids)
             selectedIds.subtract(ids)
             if selectedIds.isEmpty { selecting = false }
         }
+        presentToast(count == 1 ? "Prüfung gelöscht" : "\(count) Prüfungen gelöscht")
     }
 
     private func presentToast(_ message: String) {

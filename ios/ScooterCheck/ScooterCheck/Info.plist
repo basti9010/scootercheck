@@ -30,9 +30,9 @@
 		<string>bluetooth-central</string>
 	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter in der Nähe zu erkennen, technische Daten auszulesen und optionale BLE-Wächter-/Radar-Hinweise zu liefern.</string>
+	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter zu erkennen und technische Diagnosedaten auszulesen.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter in der Nähe zu erkennen, technische Daten auszulesen und optionale BLE-Wächter-/Radar-Hinweise zu liefern.</string>
+	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter zu erkennen und technische Diagnosedaten auszulesen.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -44,12 +44,13 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Finden-Module sind per Feature-Flag deaktiviert; Keys bleiben, solange die Codepfade im Binary liegen. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ScooterCheck verwendet deinen Standort nur während „Scooter finden“, um eine Signal-Heatmap aus Bluetooth-Messungen und Bewegung aufzubauen. Es findet keine dauerhafte Ortung statt.</string>
+	<string>ScooterCheck kann den Standort für optionale Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>ScooterCheck nutzt Bewegungsdaten nur während „Scooter finden“, um den relativen Suchpfad und die Signal-Heatmap bei schwachem GPS robuster zu führen. Es findet keine exakte Innenraumortung statt.</string>
+	<string>ScooterCheck kann Bewegungsdaten für optionale Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ScooterCheck nutzt die Kamera während „Scooter finden“ und im AR Signal-Finder für räumliches Bewegungs-Tracking und die Darstellung gemessener Bluetooth-Signalstärken in der Umgebung. Es werden keine Videos gespeichert und keine exakte Geräteposition behauptet.</string>
+	<string>ScooterCheck kann die Kamera für optionale AR-Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ScooterCheck benötigt Zugriff auf deine Fotos, damit du Bilder zu einer Prüfung hinzufügen kannst.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

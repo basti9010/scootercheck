@@ -143,7 +143,7 @@ final class IntegrationAuthRegressionGateTests: XCTestCase {
     func testDiagnosticsViewSingleNavigationTitle() throws {
         let view = sourceURL("FirmwareForensics/FirmwareServerDiagnosticsView.swift")
         let src = try String(contentsOf: view, encoding: .utf8)
-        let titleMatches = src.components(separatedBy: "navigationTitle(\"Serverdiagnose\")").count - 1
+        let titleMatches = src.components(separatedBy: "scootCompactNavigationBar(\"Serverdiagnose\")").count - 1
         XCTAssertEqual(titleMatches, 1)
         XCTAssertFalse(src.contains("chevron.left"))
         XCTAssertFalse(src.contains("PageTitle(text: \"Serverdiagnose\")"))

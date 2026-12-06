@@ -72,8 +72,7 @@ struct FirmwareServerDiagnosticsView: View {
             }
         }
         .toolbar(.visible, for: .navigationBar)
-        .navigationTitle("Serverdiagnose")
-        .navigationBarTitleDisplayMode(.inline)
+        .scootCompactNavigationBar("Serverdiagnose")
         .preferredColorScheme(.dark)
         .task { await refreshStatus(showBanner: false) }
         .onDisappear { pollTask?.cancel() }

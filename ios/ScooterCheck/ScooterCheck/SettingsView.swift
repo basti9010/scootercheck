@@ -4,10 +4,13 @@ import SwiftUI
 struct SettingsView: View {
     /// `true` = Push innerhalb von Mehr (kein Sheet-Header / kein eigener NavigationStack).
     var embeddedInNavigation: Bool = false
+    /// Schließen bei Overlay-Präsentation (sonst `dismiss` für Sheet/Push).
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthSessionStore
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var history = ProtocolHistoryStore.shared
     @State private var pairingPasswordCount = BleClient.storedPairingPasswordCount()
     @State private var showClearPairingConfirm = false
     @State private var clearPairingToast: String?
@@ -16,14 +19,13 @@ struct SettingsView: View {
         Group {
             if embeddedInNavigation {
                 settingsChrome
-                    .navigationTitle("Einstellungen")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .scootCompactNavigationBar("Einstellungen")
             } else {
                 NavigationStack {
                     settingsChrome
                         .toolbar(.hidden, for: .navigationBar)
                         .safeAreaInset(edge: .top, spacing: 0) {
-                            AppChromeSheetHeader { dismiss() }
+                            AppChromeSheetHeader { closeSettings() }
                         }
                 }
             }
@@ -41,6 +43,7 @@ struct SettingsView: View {
                     }
 
                     displaySection
+                    untersuchungenBerichteSection
                     auslesenSection
                     if AppFeatureFlags.anyFindModuleEnabled {
                         findenSection
@@ -49,7 +52,7 @@ struct SettingsView: View {
                         firmwareAnalyseSection
                     }
                     privacySection
-                    if auth.isAdmin {
+                    if auth.requireAdmin() {
                         administrationSection
                     }
                     accountSection
@@ -136,6 +139,88 @@ struct SettingsView: View {
             }
             .padding(.top, Theme.Space.xs)
         }
+    }
+
+    // MARK: - Untersuchungen & Berichte
+
+    private var untersuchungenBerichteSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            sectionLabel("Untersuchungen & Berichte")
+
+            Text("Offline-Archiv unter Application Support. Export und Kopfzeile gelten als Voreinstellung.")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text("Standard-Exportformat")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                Picker("Exportformat", selection: $settings.aktenDefaultExportFormat) {
+                    ForEach(AktenExportFormat.allCases) { fmt in
+                        Text(fmt.title).tag(fmt)
+                    }
+                }
+                .scootSegmented()
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text("Bericht-Kopfzeile (optional)")
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                TextField("z. B. Behörde / Dienststelle", text: $settings.reportHeaderText)
+                    .font(Theme.secondary)
+                    .foregroundStyle(Theme.textPrimary)
+                    .textInputAutocapitalization(.sentences)
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Speicherübersicht")
+                        .font(Theme.secondary)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("\(history.historyEntryCount) Einträge · ca. \(Self.formatBytes(history.approximateHistoryStorageBytes()))")
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, Theme.Space.cardPadding)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                    .stroke(Theme.border, lineWidth: Theme.Control.hairline)
+            )
+        }
+    }
+
+    private static func formatBytes(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "0 B" }
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useKB, .useMB, .useGB]
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: bytes)
     }
 
     // MARK: - Auslesen
@@ -364,7 +449,7 @@ struct SettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    dismiss()
+                    closeSettings()
                     auth.logout()
                 } label: {
                     Text("Abmelden")
@@ -547,5 +632,13 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                 .stroke(Theme.border, lineWidth: Theme.Control.hairline)
         )
+    }
+
+    fileprivate func closeSettings() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }

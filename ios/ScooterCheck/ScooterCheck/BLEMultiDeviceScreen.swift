@@ -174,8 +174,7 @@ struct BLEMultiDevicePicker: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Geräte beobachten")
-            .navigationBarTitleDisplayMode(.inline)
+            .scootCompactNavigationBar("Geräte beobachten")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", action: onCancel)

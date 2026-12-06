@@ -6,9 +6,11 @@ enum AppChromeMode: String, Codable, Hashable, Sendable {
 }
 
 enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
+    /// Legacy / Codable — nicht mehr in der Tab-Bar (in Prüfen aufgegangen).
     case home
     case finden
     case pruefen
+    case fahrzeuge
     case akten
     case mehr
 
@@ -19,6 +21,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .home: return "Home"
         case .finden: return "Finden"
         case .pruefen: return "Prüfen"
+        case .fahrzeuge: return "Fahrzeuge"
         case .akten: return "Akten"
         case .mehr: return "Mehr"
         }
@@ -29,9 +32,15 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .home: return "house"
         case .finden: return "dot.radiowaves.left.and.right"
         case .pruefen: return "checkmark.shield"
+        case .fahrzeuge: return "bicycle"
         case .akten: return "folder"
         case .mehr: return "ellipsis.circle"
         }
+    }
+
+    /// Mappt Legacy-Home auf Prüfen (5.1 Unification).
+    var resolvedVisible: GeneralTab {
+        self == .home ? .pruefen : self
     }
 }
 
@@ -73,9 +82,9 @@ enum VehicleConnectionInterruptState: String, Codable, Hashable, Sendable {
 
 struct VehicleSessionState: Equatable, Sendable {
     var chromeMode: AppChromeMode = .general
-    var generalTab: GeneralTab = .home
+    var generalTab: GeneralTab = .pruefen
     var vehicleTab: VehicleTab = .live
-    var previousGeneralTab: GeneralTab = .home
+    var previousGeneralTab: GeneralTab = .pruefen
     var profile: ScooterProfile?
     var peripheralId: UUID?
     var serialHint: String?

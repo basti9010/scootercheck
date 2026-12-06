@@ -1,27 +1,27 @@
-# Fastlane / Xcode build leftovers
-ios/ScooterCheck/build/
-ios/ScooterCheck/vendor/
-ios/ScooterCheck/.bundle/
-ios/ScooterCheck/fastlane/report.xml
-ios/ScooterCheck/fastlane/Preview.html
-ios/ScooterCheck/fastlane/screenshots/**/*.png
-ios/ScooterCheck/fastlane/test_output/
-ios/ScooterCheck/*.ipa
-ios/ScooterCheck/*.dSYM.zip
-ios/ScooterCheck/*.mobileprovision
-*.cer
-*.p12
-*.p8
-AuthKey_*.p8
 
-# Local / host secrets — never commit
+AuthKey_*.p8
+backend/data/
+*.cer
+**/decrypt.env
 .env
 .env.*
 !.env.example
-**/decrypt.env
-server/firmware-analysis/.env
-
-# Python
+# Fastlane / Xcode build leftovers
+ios/ScooterCheck/build/
+ios/ScooterCheck/.bundle/
+ios/ScooterCheck/*.dSYM.zip
+ios/ScooterCheck/fastlane/Preview.html
+ios/ScooterCheck/fastlane/report.xml
+ios/ScooterCheck/fastlane/screenshots/**/*.png
+ios/ScooterCheck/fastlane/test_output/
+ios/ScooterCheck/*.ipa
+ios/ScooterCheck/*.mobileprovision
+ios/ScooterCheck/vendor/
+# Local / host secrets — never commit
+*.p12
+*.p8
 **/__pycache__/
 *.py[cod]
 .pytest_cache/
+# Python
+server/firmware-analysis/.env

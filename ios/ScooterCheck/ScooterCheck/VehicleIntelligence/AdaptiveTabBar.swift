@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Theme-token tab bar scaffold — no final 5.0 visual redesign (§32 WAITING).
+/// Kompakte Bottom-Navigation — Tokens in `Theme.Chrome.TabBar`.
+/// Höhe ohne Safe Area: 54–58 pt. Safe Area nur einmal via `safeAreaInset` / System.
 struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawRepresentable, Tab.RawValue == String {
     let tabs: [Tab]
     @Binding var selection: Tab
@@ -10,36 +11,40 @@ struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawReprese
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
+                let active = selection.id == tab.id
                 Button {
                     selection = tab
                 } label: {
-                    VStack(spacing: Theme.Space.xs) {
+                    VStack(spacing: Theme.Chrome.TabBar.iconLabelSpacing) {
                         Image(systemName: systemImage(tab))
-                            .font(.system(size: Theme.Icon.nav, weight: .semibold))
+                            .font(.system(size: Theme.Chrome.TabBar.iconSize, weight: .medium))
+                            .symbolRenderingMode(.monochrome)
                         Text(title(tab))
-                            .font(Theme.meta)
+                            .font(Theme.tabLabel)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.75)
                     }
-                    .foregroundStyle(selection.id == tab.id ? Theme.accent : Theme.textSecondary)
+                    .foregroundStyle(active ? Theme.accent : Theme.Chrome.TabBar.inactive)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Space.sm)
+                    .frame(minHeight: Theme.Control.buttonMinHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(title(tab))
-                .accessibilityAddTraits(selection.id == tab.id ? .isSelected : [])
+                .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.top, Theme.Space.xs)
-        .padding(.bottom, Theme.Space.sm)
-        .background(Theme.card.opacity(0.96))
+        .padding(.horizontal, Theme.Chrome.TabBar.horizontalInset)
+        .frame(height: Theme.Chrome.TabBar.contentHeight)
+        .frame(maxWidth: .infinity)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(Theme.line)
                 .frame(height: Theme.Control.hairline)
         }
+        // Safe Area: Aufrufer platziert die Bar in `safeAreaInset(edge: .bottom)`.
+        // Hintergrund füllt Home-Indicator; kein extra bottom-Padding (keine Doppel-Insets).
+        .background(Theme.card.opacity(0.96).ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -115,7 +120,12 @@ struct GeneralChromeTabBar: View {
 
     private func clampSelectionIfNeeded() {
         let allowed = AppFeatureFlags.visibleGeneralTabs
-        guard !allowed.contains(selection), let first = allowed.first else { return }
+        let resolved = selection.resolvedVisible
+        if allowed.contains(resolved) {
+            if selection != resolved { selection = resolved }
+            return
+        }
+        guard let first = allowed.first else { return }
         selection = first
     }
 }
