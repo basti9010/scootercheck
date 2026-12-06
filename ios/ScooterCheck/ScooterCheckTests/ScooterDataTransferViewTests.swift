@@ -253,70 +253,54 @@ final class ScooterDataTransferViewTests: XCTestCase {
             ("demo", .reading, true, nil, nil, nil)
         ]
 
-        for (name, state, demo, ecu, veh, bat) in specs {
+        // 2:1-Frame ohne Letterbox-Balken (Höhe = Breite/2).
+        func renderCard(
+            _ name: String,
+            width: CGFloat,
+            scale: CGFloat,
+            ecu: Double?,
+            veh: Double?,
+            bat: Double?,
+            state: DiagnosticAnimationState,
+            demo: Bool = false,
+            glow: Double? = nil,
+            heightCap: CGFloat = 220
+        ) throws {
             let view = ScooterDataTransferView(
                 ecuProgress: ecu,
                 vehicleProgress: veh,
                 batteryProgress: bat,
-                isTransferring: state == .reading,
+                isTransferring: state == .reading || state == .connecting,
                 animationState: state,
                 statusText: demo ? "DEMO Auslesevorschau" : "",
-                height: 220,
-                designPreviewLoop: demo
+                height: heightCap,
+                designPreviewLoop: demo,
+                qaGlowEnvelope: glow
             )
-            .frame(width: 390, height: 260)
-            .background(Color.black)
+            .frame(width: width)
+            .fixedSize(horizontal: false, vertical: true)
 
             let renderer = ImageRenderer(content: view)
-            renderer.scale = 3
+            renderer.scale = scale
             guard let image = renderer.uiImage, let data = image.pngData() else {
                 XCTFail("ImageRenderer failed for \(name)")
-                continue
+                return
             }
-            let url = dir.appendingPathComponent("diag_snapshot_\(name).png")
-            try data.write(to: url)
-            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), name)
-            print("DIAG_SNAPSHOT \(url.path)")
+            try data.write(to: dir.appendingPathComponent("diag_snapshot_\(name).png"))
+            print("DIAG_SNAPSHOT \(dir.appendingPathComponent("diag_snapshot_\(name).png").path)")
         }
 
-        // Zusätzliche iPhone-Größen (compact / large)
-        for (label, width) in [("iphone_se", CGFloat(320)), ("iphone_pro_max", CGFloat(430))] {
-            let view = ScooterDataTransferView(
-                ecuProgress: 0.8,
-                vehicleProgress: 0.4,
-                batteryProgress: 0.15,
-                isTransferring: true,
-                animationState: .reading,
-                height: 200
-            )
-            .frame(width: width, height: 240)
-            .background(Color.black)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = 2
-            if let image = renderer.uiImage, let data = image.pngData() {
-                try data.write(to: dir.appendingPathComponent("diag_snapshot_\(label).png"))
-            }
+        for (name, state, demo, ecu, veh, bat) in specs {
+            try renderCard(name, width: 390, scale: 3, ecu: ecu, veh: veh, bat: bat, state: state, demo: demo)
         }
 
-        // Modul-Glow min / max (native Detailaufnahmen)
-        for (label, env) in [("glow_min", 0.05), ("glow_max", 1.0)] {
-            let view = ScooterDataTransferView(
-                ecuProgress: 1.0,
-                vehicleProgress: 0.5,
-                batteryProgress: 0.2,
-                isTransferring: true,
-                animationState: .reading,
-                height: 220,
-                qaGlowEnvelope: env
-            )
-            .frame(width: 390, height: 260)
-            .background(Color.black)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = 3
-            if let image = renderer.uiImage, let data = image.pngData() {
-                try data.write(to: dir.appendingPathComponent("diag_snapshot_\(label).png"))
-            }
-        }
+        try renderCard("iphone_se", width: 320, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
+        try renderCard("iphone_pro_max", width: 430, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
+        try renderCard("glow_min", width: 390, scale: 3, ecu: 1.0, veh: 0.5, bat: 0.2, state: .reading, glow: 0.05)
+        try renderCard("glow_max", width: 390, scale: 3, ecu: 1.0, veh: 0.5, bat: 0.2, state: .reading, glow: 1.0)
+        // Reduce Motion / Idle / Connecting Coverage
+        try renderCard("connecting", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .connecting)
+        try renderCard("scanning", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .scanning)
 
         let marker = dir.appendingPathComponent("READY.txt")
         try "ok".write(to: marker, atomically: true, encoding: .utf8)

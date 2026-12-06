@@ -714,9 +714,9 @@ private struct BinaryDataStreamCanvas: View {
                 var guide = Path()
                 guide.move(to: path.start)
                 guide.addCurve(to: path.end, control1: path.control1, control2: path.control2)
-                // Weichere, etwas stärkere Bahnspuren (keine Kreise).
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.08)), lineWidth: 3.2)
-                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.16)), lineWidth: 1.35)
+                // Weichere Lichtspuren (Acceptance 2.9) — keine Kreise.
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.05)), lineWidth: 4.0)
+                context.stroke(guide, with: .color(Color(hex: 0x6BDBC2).opacity(0.11)), lineWidth: 1.6)
 
                 let pathPhase = Double(pathIndex) * (0.5 / Double(max(count, 1)))
 
@@ -729,7 +729,7 @@ private struct BinaryDataStreamCanvas: View {
                         progress = (time / travelDuration + slot + pathPhase).truncatingRemainder(dividingBy: 1.0)
                     }
                     // Einblenden unmittelbar am Chip, Ausblenden am Smartphone
-                    let fadeIn = softstep(0, 0.04, progress)
+                    let fadeIn = softstep(0, 0.025, progress)
                     let fadeOut = 1 - softstep(0.86, 0.98, progress)
                     let alpha = fadeIn * fadeOut
                     guard alpha > 0.04 else { continue }
@@ -744,18 +744,19 @@ private struct BinaryDataStreamCanvas: View {
                     occupied.append(p)
 
                     let bit = ((i + pathIndex) % 2 == 0) ? "1" : "0"
-                    let drawAt = CGPoint(x: p.x - digitSize * 0.28, y: p.y - digitSize * 0.55)
+                    // Glyph zentriert auf Bahn-Punkt → optischer Ursprung auf dem Chip (nicht darüber).
+                    let drawAt = CGPoint(x: p.x - digitSize * 0.30, y: p.y - digitSize * 0.48)
                     let core = Text(bit)
                         .font(.system(size: digitSize, weight: .semibold, design: .monospaced))
-                        .foregroundColor(Color(hex: 0x7FE8D2).opacity(min(1, alpha * 1.15)))
+                        .foregroundColor(Color(hex: 0x8FEFDD).opacity(min(1, alpha * 1.22)))
                     let resolved = context.resolve(core)
 
-                    // Moderater Soft-Glow via Shadow — keine Ellipsen / Kreisscheiben.
+                    // Dezenter, etwas stärkerer Soft-Glow — keine Ellipsen / Kreisscheiben.
                     context.drawLayer { layer in
                         layer.addFilter(
                             .shadow(
-                                color: Color(hex: 0x6BDBC2).opacity(0.72 * alpha),
-                                radius: digitSize * 0.38,
+                                color: Color(hex: 0x6BDBC2).opacity(0.82 * alpha),
+                                radius: digitSize * 0.42,
                                 x: 0,
                                 y: 0
                             )
