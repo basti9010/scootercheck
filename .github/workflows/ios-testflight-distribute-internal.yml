@@ -19,7 +19,7 @@ on:
       internal_groups:
         description: "Comma-separated internal TestFlight group names"
         required: true
-        default: "Tester"
+        default: "TE"
         type: string
       changelog:
         description: "Internal TestFlight what-to-test text"
@@ -53,7 +53,7 @@ jobs:
       CONFIRM_DISTRIBUTE: ${{ inputs.confirm_distribute }}
       ALLOW_EXTERNAL_TF: "false"
       # Checkout pin for gems/Fastlane context only (no product rebuild).
-      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      FASTLANE_INFRA_PIN: 528b26c618ca4fb730cf1b369aed62d6310082a2
 
     steps:
       - name: Require DISTRIBUTE confirmation
