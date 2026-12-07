@@ -173,7 +173,6 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("scaleEffect"))
         XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.175"))
         XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.94"))
-        XCTAssertTrue(src.contains("displayAngleDegrees: Double = -4"))
         XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))

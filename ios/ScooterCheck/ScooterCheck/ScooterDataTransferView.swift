@@ -275,11 +275,9 @@ struct ScooterDataTransferView: View {
         static let padX: CGFloat = size.width * 0.03
         static let padTop: CGFloat = size.height * 0.045
         static let padBottom: CGFloat = size.height * 0.05
-        /// Wordmark folgt der leichten Neigung der oberen Displaykante.
         static let wordmarkWidthFactor: CGFloat = 0.94
         static let wordmarkSize: CGFloat = size.width * 0.17
         static let wordmarkBlock: CGFloat = size.height * 0.11
-        static let displayAngleDegrees: Double = -4
         static let gapAfterWordmark: CGFloat = size.height * 0.028
         /// Kartenhöhe / Symbole / Balken unverändert vs. 2.8.
         static let cardHeight: CGFloat = size.height * 0.175
@@ -326,7 +324,6 @@ struct ScooterDataTransferView: View {
             .font(.system(size: PhoneDesign.wordmarkSize, weight: .bold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .rotationEffect(.degrees(PhoneDesign.displayAngleDegrees))
             .frame(width: innerW * PhoneDesign.wordmarkWidthFactor, alignment: .center)
             .frame(maxWidth: .infinity)
             .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
