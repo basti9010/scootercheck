@@ -279,4 +279,111 @@
   .scroll-story-sticky{position:static;min-height:0}
   .scroll-progress{display:none}
   .model-stage-card{transition:none}
+  .sc-bg-orb{animation:none}
+}
+
+/* Ambient glow — TuningScanner vocabulary, ScooterCheck teal */
+body{
+  position:relative;
+  isolation:isolate;
+  --sc-brand-glow:rgba(107,219,194,.32);
+}
+.sc-bg{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.sc-bg-grid{
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(107,219,194,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(107,219,194,.04) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse at 50% 28%,#000 0%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 28%,#000 0%,transparent 72%);
+}
+.sc-bg-orb{
+  position:absolute;
+  border-radius:50%;
+  filter:blur(120px);
+}
+.sc-bg-orb-a{
+  right:-6rem;
+  top:3rem;
+  width:22rem;
+  height:22rem;
+  background:rgba(107,219,194,.14);
+  animation:sc-orb-a 18s ease-in-out infinite alternate;
+}
+.sc-bg-orb-b{
+  left:-5rem;
+  bottom:16%;
+  width:18rem;
+  height:18rem;
+  background:rgba(77,184,160,.1);
+  animation:sc-orb-b 22s ease-in-out infinite alternate;
+}
+.sc-bg-orb-c{
+  left:50%;
+  top:36%;
+  width:15rem;
+  height:15rem;
+  transform:translateX(-50%);
+  background:rgba(156,240,220,.07);
+  animation:sc-orb-c 26s ease-in-out infinite alternate;
+}
+@keyframes sc-orb-a{
+  from{transform:translate(0,0) scale(1)}
+  to{transform:translate(-1.75rem,1.25rem) scale(1.06)}
+}
+@keyframes sc-orb-b{
+  from{transform:translate(0,0) scale(1)}
+  to{transform:translate(1.25rem,-.85rem) scale(1.04)}
+}
+@keyframes sc-orb-c{
+  from{transform:translate(-50%,0) scale(1)}
+  to{transform:translate(calc(-50% + .85rem),-1rem) scale(1.05)}
+}
+.layout,
+.webhead,
+.scroll-story,
+.explorer,
+.site-footer,
+.skip-link{
+  position:relative;
+  z-index:1;
+}
+.scroll-story-sticky > #demo::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:8%;
+  transform:translate(-50%,-40%);
+  width:min(90%,640px);
+  height:160px;
+  background:radial-gradient(ellipse at center,rgba(107,219,194,.18),transparent 70%);
+  pointer-events:none;
+  z-index:0;
+}
+.scroll-story-sticky > #demo > *{
+  position:relative;
+  z-index:1;
+}
+.launch,
+#nav-demo{
+  box-shadow:0 8px 28px var(--sc-brand-glow);
+}
+.scroll-story[data-story-focus="true"] #phone-slot{
+  filter:
+    drop-shadow(0 22px 36px rgba(0,0,0,.42))
+    drop-shadow(0 0 26px rgba(107,219,194,.18));
+}
+.explore-tabs button[aria-selected="true"]{
+  box-shadow:0 0 0 1px rgba(107,219,194,.22),0 6px 20px rgba(107,219,194,.12);
+}
+.model-stage-viewport{
+  box-shadow:inset 0 0 48px rgba(107,219,194,.05);
 }

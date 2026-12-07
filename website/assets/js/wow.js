@@ -61,11 +61,23 @@
       return Math.min(1, Math.max(0, -top / travel));
     };
 
-    // grow+center 0–0.55, hold 0.55–0.78, ease shrink-back 0.78–1
+    // smoothstep for clean grow / glide-back
+    const smo = (t) => {
+      const x = Math.min(1, Math.max(0, t));
+      return x * x * (3 - 2 * x);
+    };
+
+    // Desktop: grow → brief hold → long glide back. Mobile: mild in-place scale only.
     const focusFromProgress = (p) => {
-      if (p <= 0.55) return p / 0.55;
-      if (p <= 0.78) return 1;
-      return Math.max(0, 1 - (p - 0.78) / 0.22);
+      if (!largeMq.matches) {
+        if (p <= 0.5) return smo(p / 0.5);
+        if (p <= 0.72) return 1;
+        return 1 - smo((p - 0.72) / 0.28);
+      }
+      if (p <= 0.4) return smo(p / 0.4);
+      if (p <= 0.52) return 1;
+      // Further scroll glides cleanly back to rest (majority of the remaining travel).
+      return 1 - smo((p - 0.52) / 0.48);
     };
 
     const clearCopyInline = () => {
@@ -78,6 +90,7 @@
     };
 
     const paint = (p) => {
+      const large = largeMq.matches;
       const focus = focusFromProgress(p);
       story.dataset.storyFocus = focus > 0.55 ? "true" : "false";
 
@@ -94,7 +107,7 @@
       const availH = Math.max(1, vp.h - st - sb - PAD * 2);
       const fit = Math.min(availW / Math.max(1, rect.width), availH / Math.max(1, rect.height)) * 0.96;
       // Never zoom past what fits the browser viewport.
-      const zoomMax = Math.min(fit, largeMq.matches ? 1.2 : 1.08);
+      const zoomMax = Math.min(fit, large ? 1.2 : 1.06);
       const zoomMin = Math.min(1, zoomMax);
       const zoom = zoomMin + focus * (Math.max(0, zoomMax - zoomMin));
 
@@ -107,37 +120,42 @@
         return;
       }
 
-      // True viewport center (safe-area aware).
-      const layoutCX = rect.left + rect.width / 2;
-      const layoutCY = rect.top + rect.height / 2;
-      const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
-      const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
-      let dx = (targetCX - layoutCX) * focus;
-      let dy = (targetCY - layoutCY) * focus;
+      let dx = 0;
+      let dy = 0;
 
-      // Clamp scaled box fully inside the visual viewport.
-      const hw = (rect.width * zoom) / 2;
-      const hh = (rect.height * zoom) / 2;
-      let cx = layoutCX + dx;
-      let cy = layoutCY + dy;
-      const minX = vp.ox + sl + PAD + hw;
-      const maxX = vp.ox + vp.w - sr - PAD - hw;
-      const minY = vp.oy + st + PAD + hh;
-      const maxY = vp.oy + vp.h - sb - PAD - hh;
-      if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
-      else cx = targetCX;
-      if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
-      else cy = targetCY;
-      dx = cx - layoutCX;
-      dy = cy - layoutCY;
+      if (large) {
+        // Desktop only: slide to true viewport center, then glide back with focus.
+        const layoutCX = rect.left + rect.width / 2;
+        const layoutCY = rect.top + rect.height / 2;
+        const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
+        const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
+        dx = (targetCX - layoutCX) * focus;
+        dy = (targetCY - layoutCY) * focus;
+
+        const hw = (rect.width * zoom) / 2;
+        const hh = (rect.height * zoom) / 2;
+        let cx = layoutCX + dx;
+        let cy = layoutCY + dy;
+        const minX = vp.ox + sl + PAD + hw;
+        const maxX = vp.ox + vp.w - sr - PAD - hw;
+        const minY = vp.oy + st + PAD + hh;
+        const maxY = vp.oy + vp.h - sb - PAD - hh;
+        if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
+        else cx = targetCX;
+        if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
+        else cy = targetCY;
+        dx = cx - layoutCX;
+        dy = cy - layoutCY;
+      }
+      // Mobile: no center slide — scale in place only (dx/dy stay 0).
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
         "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
 
-      const copyY = -p * 20;
-      const copyScale = 1 - focus * 0.03;
-      const copyOpacity = Math.max(0, 1 - focus * 1.05);
+      const copyY = large ? -p * 20 : 0;
+      const copyScale = 1 - focus * (large ? 0.03 : 0.02);
+      const copyOpacity = Math.max(0, 1 - focus * (large ? 1.05 : 0.85));
 
       if (copyOpacity <= 0.02) {
         copy.style.opacity = "0";
@@ -186,8 +204,14 @@
         running = false;
         return;
       }
-      // Faster catch-up toward 0 so hero text doesn't linger faded/black
-      const ease = target < current ? 0.34 : 0.22;
+      // Desktop glide-back follows scroll closely; scroll-up restores copy a bit faster.
+      const ease = largeMq.matches
+        ? target < current
+          ? 0.28
+          : 0.2
+        : target < current
+          ? 0.34
+          : 0.22;
       current += delta * ease;
       paint(current);
       running = true;
