@@ -81,6 +81,21 @@
   --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
+  isolation:isolate;
+}
+/* Teal grid only around the smartphone — never under the site header */
+.scroll-story #phone-slot::after{
+  content:"";
+  position:absolute;
+  inset:-18% -28%;
+  z-index:-1;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(107,219,194,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(107,219,194,.05) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 45%,#000 18%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 18%,transparent 72%);
 }
 /* Hard stack: following copy always under the story stage — never paints over the phone */
 .faq-teaser,
@@ -335,16 +350,8 @@ body{
   pointer-events:none;
   overflow:hidden;
 }
-.sc-bg-grid{
-  position:absolute;
-  inset:0;
-  background-image:
-    linear-gradient(rgba(107,219,194,.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(107,219,194,.04) 1px,transparent 1px);
-  background-size:64px 64px;
-  mask-image:radial-gradient(ellipse at 50% 28%,#000 0%,transparent 72%);
-  -webkit-mask-image:radial-gradient(ellipse at 50% 28%,#000 0%,transparent 72%);
-}
+/* Full-page grid disabled — lives only behind the demo phone (see #phone-slot) */
+.sc-bg-grid{display:none}
 .sc-bg-orb{
   position:absolute;
   border-radius:50%;
