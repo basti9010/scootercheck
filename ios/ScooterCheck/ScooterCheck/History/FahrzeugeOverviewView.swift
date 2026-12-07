@@ -10,7 +10,9 @@ struct FahrzeugeOverviewView: View {
     @State private var filter = VehicleListFilter.default
 
     private var allVehicles: [DocumentedVehicle] {
-        VehicleCatalog.build(from: history.entries)
+        VehicleCatalog.build(
+            from: history.entries.filter { ScooterVerification.qualifiesAsKnownScooter($0) }
+        )
     }
 
     private var visibleVehicles: [DocumentedVehicle] {

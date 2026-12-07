@@ -501,15 +501,16 @@ struct ContentView: View {
                 case .home:
                     if isBusyPhase {
                         connectingCard
-                    } else if showsStartLanding {
-                        startLanding
                     } else {
-                        devicesSearchHeader
-                        devicesSonarStage
-                        if ble.visibleDevices.isEmpty {
-                            searchEmptyCopy
-                        } else {
-                            deviceSection
+                        startLanding
+                        if !showsStartLanding {
+                            devicesSearchHeader
+                            devicesSonarStage
+                            if ble.visibleDevices.isEmpty {
+                                searchEmptyCopy
+                            } else {
+                                deviceSection
+                            }
                         }
                     }
                 }
@@ -627,6 +628,8 @@ struct ContentView: View {
     /// Diagnose-Startseite (Tab Prüfen): Wordmark im Chrome, dezenter BLE-Status,
     /// zentrale Diagnostik-Karte (statische Transfer-Grafik), letzte Fahrzeuge.
     private var startLanding: some View {
+        let shouldShowRecentVehicles = ble.phase != .scanning
+        let showsActiveSearchAnimation = ble.phase == .scanning
         VStack(spacing: Theme.Space.section) {
             HStack(spacing: Theme.Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
@@ -645,8 +648,8 @@ struct ContentView: View {
                     ecuProgress: nil,
                     vehicleProgress: nil,
                     batteryProgress: nil,
-                    isTransferring: false,
-                    animationState: .idle,
+                    isTransferring: showsActiveSearchAnimation,
+                    animationState: showsActiveSearchAnimation ? .reading : .idle,
                     statusText: "",
                     height: 200
                 )
@@ -679,7 +682,7 @@ struct ContentView: View {
                     .stroke(Theme.border, lineWidth: Theme.Control.hairline)
             )
 
-            if !homeRecentVehicleEntries.isEmpty {
+            if shouldShowRecentVehicles, !homeRecentVehicleEntries.isEmpty {
                 homeRecentVehiclesSection
             }
 
