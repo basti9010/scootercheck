@@ -5,6 +5,7 @@ on:
 
 permissions:
   issues: write
+  pull-requests: read
 
 jobs:
   handoff:
@@ -58,6 +59,40 @@ jobs:
               )
               with urlopen(request, timeout=15) as response:
                   return json.load(response)
+
+          def find_github_result(api, key, repo, task, sha, agent):
+              pulls_url = f"https://api.github.com/repos/{repo}/pulls"
+              expected_path = f"research/cursor-handoff-pilot/{task}.md"
+              expected_lines = [
+                  f"# {task}", "", f"Task ID: {task}", "",
+                  f"Base SHA: {sha}", "", "Cursor handoff received.",
+              ]
+              candidates = api(
+                  f"{pulls_url}?state=open&base=main&sort=created&direction=desc&per_page=100",
+                  key,
+              )
+              matches = []
+              for candidate in candidates:
+                  head = candidate["head"]
+                  if (head.get("repo") or {}).get("full_name") != repo:
+                      continue
+                  if not head["ref"].startswith(f"cursor/{task.lower()}-"):
+                      continue
+                  if not re.search(rf'{re.escape(agent)}(?=[?#"\s<)]|$)', candidate.get("body") or ""):
+                      continue
+                  number = candidate["number"]
+                  files = api(f"{pulls_url}/{number}/files?per_page=2", key)
+                  if len(files) != 1:
+                      continue
+                  file = files[0]
+                  if file["filename"] != expected_path or file["status"] != "added":
+                      continue
+                  lines = [line[1:] for line in file.get("patch", "").splitlines() if line.startswith("+")]
+                  if lines == expected_lines:
+                      matches.append(f"https://github.com/{repo}/pull/{number}")
+              if len(matches) > 1:
+                  raise RuntimeError("Multiple GitHub PRs match the Cursor pilot result")
+              return matches[0] if matches else None
 
           def comment(body):
               api(comments_url, gh_key, {"body": body})
@@ -116,6 +151,10 @@ jobs:
           run_id = (result.get("run") or {}).get("id") or agent.get("latestRunId") or ""
           try:
               for _ in range(24):
+                  pr = find_github_result(api, gh_key, repository, task_id, base_sha, agent_link)
+                  if pr:
+                      comment(f"{task_id} completed. [Result PR]({pr}) · [Actions run]({run_url}).")
+                      break
                   if re.fullmatch(r"[a-zA-Z0-9_-]+", run_id):
                       status_doc = api(f"{cursor_url}/{agent_id}/runs/{run_id}", cursor_key)
                   else:
