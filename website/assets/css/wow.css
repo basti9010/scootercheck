@@ -87,15 +87,19 @@
 .scroll-story #phone-slot::after{
   content:"";
   position:absolute;
-  inset:-18% -28%;
+  /* No negative top: keep grid below the header band */
+  top:6%;
+  right:-26%;
+  bottom:-16%;
+  left:-26%;
   z-index:-1;
   pointer-events:none;
   background-image:
     linear-gradient(rgba(107,219,194,.05) 1px,transparent 1px),
     linear-gradient(90deg,rgba(107,219,194,.05) 1px,transparent 1px);
   background-size:48px 48px;
-  mask-image:radial-gradient(ellipse at 50% 45%,#000 18%,transparent 72%);
-  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 18%,transparent 72%);
+  mask-image:radial-gradient(ellipse at 50% 48%,#000 16%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%,#000 16%,transparent 70%);
 }
 /* Hard stack: following copy always under the story stage — never paints over the phone */
 .faq-teaser,
@@ -402,10 +406,15 @@ body{
 }
 /* Teal menu glow — centered on the nav link span (first↔last item), not the logo */
 .webhead{
-  position:relative;
-  z-index:4;
+  position:sticky;
+  top:0;
+  z-index:20;
   overflow:visible;
   isolation:isolate;
+  /* Solid/glass fill so phone grid never shows through the header */
+  background:rgba(13,18,23,.92);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);
+  backdrop-filter:blur(14px) saturate(1.2);
 }
 .webhead > *{
   position:relative;
