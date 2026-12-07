@@ -187,21 +187,24 @@
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
-        const targetCY = vp.oy + head + st + (vp.h - head - st - sb) / 2;
-        dx = (targetCX - layoutCX) * pinX;
-        dy = (targetCY - layoutCY) * pinY;
-
+        const midCY = vp.oy + head + st + (vp.h - head - st - sb) / 2;
         const hw = (rect.width * zoom) / 2;
         const hh = (rect.height * zoom) / 2;
-        let cx = layoutCX + dx;
-        let cy = layoutCY + dy;
         const minX = vp.ox + sl + PAD + hw;
         const maxX = vp.ox + vp.w - sr - PAD - hw;
         const minY = vp.oy + head + st + PAD + hh;
         const maxY = vp.oy + vp.h - sb - PAD - hh;
+        // On FAQ exit, settle toward the sticky bottom so Kurz erklärt pushes flush.
+        const bottomCY = maxY;
+        const targetCY = midCY + (bottomCY - midCY) * exit;
+        dx = (targetCX - layoutCX) * pinX;
+        dy = (targetCY - layoutCY) * pinY;
+
+        let cx = layoutCX + dx;
+        let cy = layoutCY + dy;
         if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
         else cx = targetCX;
-        if (pinY > 0.001) {
+        if (pinY > 0.001 || exit > 0.001) {
           if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
           else cy = targetCY;
         }

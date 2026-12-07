@@ -36,7 +36,7 @@
   /* Keep scaled phone inside the browser viewport */
   overflow:hidden;
   padding-top:var(--sc-safe-top);
-  padding-bottom:max(12px,var(--sc-safe-bottom));
+  padding-bottom:var(--sc-safe-bottom);
   box-sizing:border-box;
   isolation:isolate;
   background:#0d1217;
@@ -124,7 +124,7 @@
 #wissen-teaser{
   margin-top:0 !important;
   /* Flush against sticky push — no empty band under the phone */
-  padding-top:10px !important;
+  padding-top:0 !important;
   padding-bottom:28px !important;
   background:#0d1217;
   scroll-margin-top:var(--sc-head,0px);
