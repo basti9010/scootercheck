@@ -83,10 +83,10 @@
 .site-footer{
   border-top:1px solid var(--sc-line) !important;
   margin-top:0 !important;
-  padding-top:16px !important;
-  padding-bottom:20px !important;
+  padding-top:12px !important;
+  padding-bottom:14px !important;
   color:var(--sc-muted);
-  font-size:.9rem;
+  font-size:.82rem;
 }
 
 /* Nested explorer panels stay inside the band — no second shell / no extra rules */
@@ -139,13 +139,28 @@
   margin:0;
   display:flex;
   flex-wrap:wrap;
-  gap:10px 24px;
+  gap:8px 20px;
   justify-content:space-between;
   align-items:center;
 }
-.site-footer .footer-inner>div p{margin:.35rem 0 0;max-width:42ch}
-.site-footer nav{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.site-footer a{color:#c9ced1;text-decoration:underline;text-underline-offset:3px}
+.site-footer .footer-brand{
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 8px;
+  color:var(--sc-muted);
+  line-height:1.2;
+}
+.site-footer .footer-brand strong{
+  font-weight:650;
+  letter-spacing:-.03em;
+  color:#f5f6f7;
+}
+.site-footer .footer-brand strong span{color:#6bdbc2}
+.site-footer .footer-sep{opacity:.45}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.site-footer a{color:#c9ced1;text-decoration:none}
 .site-footer a:hover{color:var(--sc-link)}
 
 .wissen-page,
