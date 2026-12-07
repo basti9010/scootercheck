@@ -24,6 +24,7 @@
     let viewW = 0;
     const device = phoneSlot.querySelector(".device");
     const sticky = story.querySelector(".scroll-story-sticky");
+    const track = story.querySelector(".scroll-story-track") || story;
     const followBlocks = [
       document.getElementById("wissen-teaser"),
       document.getElementById("entdecken"),
@@ -52,7 +53,8 @@
     };
 
     const measure = () => {
-      storyH = story.offsetHeight;
+      // Progress runs on the short pin track — FAQ sits right after, no empty gap.
+      storyH = track.offsetHeight;
       const vp = viewportSize();
       viewW = vp.w;
       viewH = vp.h;
@@ -61,7 +63,7 @@
     const readTarget = () => {
       if (reduced.matches) return 0;
       const travel = Math.max(1, storyH - viewH);
-      const top = story.getBoundingClientRect().top;
+      const top = track.getBoundingClientRect().top;
       return Math.min(1, Math.max(0, -top / travel));
     };
 

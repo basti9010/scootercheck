@@ -4,11 +4,16 @@
 
 .scroll-story{
   position:relative;
-  height:260vh;
+  height:auto;
   width:100%;
   --sc-safe-top:env(safe-area-inset-top,0px);
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
   --story-wipe:0;
+}
+/* Short pin runway only — Kurz erklärt follows immediately after */
+.scroll-story-track{
+  position:relative;
+  height:145vh;
 }
 .scroll-story-sticky{
   position:sticky;
@@ -67,12 +72,16 @@
   max-width:100%;
 }
 /* Following copy: JS fades in on scroll, flushed to --story-wipe */
-.scroll-story + .faq-teaser,
+.scroll-story .faq-teaser,
 .explorer{
   position:relative;
   z-index:1;
   transition:none;
   backface-visibility:hidden;
+}
+.scroll-story .faq-teaser{
+  margin-top:0 !important;
+  padding-top:22px !important;
 }
 .scroll-story .device{
   transform:translateZ(0);
@@ -80,7 +89,7 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story{height:300vh}
+  .scroll-story-track{height:155vh}
   .scroll-story #phone-slot{
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
@@ -281,7 +290,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story{height:220vh}
+  .scroll-story-track{height:135vh}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
@@ -289,7 +298,7 @@
   .model-stage-card[data-pos="2"]{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .scroll-story{height:auto}
+  .scroll-story-track{height:auto}
   .scroll-story-sticky{position:static;min-height:0}
   .scroll-progress{display:none}
   .model-stage-card{transition:none}
