@@ -394,8 +394,8 @@
     margin:0 auto;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    /* Almost full remaining viewport — do not reserve a large band for hero copy */
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 16px);
+    /* Fill remaining viewport under nav; keep a few px so the frame isn't clipped */
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 28px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     z-index:2;
   }
