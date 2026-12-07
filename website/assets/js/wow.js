@@ -85,13 +85,11 @@
       return 1 - smo((p - 0.55) / 0.45);
     };
 
-    // Desktop: center pin, then release before FAQ arrives so sticky push owns the exit.
-    // Keeping pin=1 through the end left the phone visually centered while FAQ slid over it.
+    // Desktop: grow to center, then hold. Do not ease pin back to layout X (that slid the phone right).
     const pinFromProgress = (p) => {
       if (!largeMq.matches) return 0;
       if (p <= 0.35) return smo(p / 0.35);
-      if (p <= 0.62) return 1;
-      return 1 - smo((p - 0.62) / 0.38);
+      return 1;
     };
 
     const clearCopyInline = () => {
@@ -135,18 +133,22 @@
     const paint = (p) => {
       const large = largeMq.matches;
       let focus = focusFromProgress(p);
-      let pin = pinFromProgress(p);
+      const grow = pinFromProgress(p);
       const vp = viewportSize();
 
-      // Hard release: as soon as FAQ nears the viewport, drop pin/zoom so layout push owns exit.
+      // FAQ approaching: unlock vertical center only. Keep horizontal center so the phone
+      // scrolls up with sticky push — never slides back right to the layout column first.
+      let exit = 0;
       if (faqEl) {
         const fr = faqEl.getBoundingClientRect();
-        const release = smo(
+        exit = smo(
           Math.min(1, Math.max(0, (vp.h * 0.98 - fr.top) / Math.max(1, vp.h * 0.4)))
         );
-        pin *= 1 - release;
-        focus *= 1 - release * 0.85;
+        focus *= 1 - exit * 0.85;
       }
+      const pinX = grow;
+      const pinY = grow * (1 - exit);
+      const pin = Math.max(pinX, pinY);
 
       story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
 
@@ -181,13 +183,13 @@
       let dy = 0;
 
       if (large && pin > 0.001) {
-        // Desktop: pin to viewport center only while FAQ is still below.
+        // Desktop: independent X/Y pin — X stays centered through exit; Y yields to sticky push.
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
         const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
-        dx = (targetCX - layoutCX) * pin;
-        dy = (targetCY - layoutCY) * pin;
+        dx = (targetCX - layoutCX) * pinX;
+        dy = (targetCY - layoutCY) * pinY;
 
         const hw = (rect.width * zoom) / 2;
         const hh = (rect.height * zoom) / 2;
@@ -199,8 +201,10 @@
         const maxY = vp.oy + vp.h - sb - PAD - hh;
         if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
         else cx = targetCX;
-        if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
-        else cy = targetCY;
+        if (pinY > 0.001) {
+          if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
+          else cy = targetCY;
+        }
         dx = cx - layoutCX;
         dy = cy - layoutCY;
       }
