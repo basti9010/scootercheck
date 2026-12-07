@@ -7,12 +7,12 @@ name: TestFlight
 # upload_to_testflight (distribute_external: false). No rebuild (keeps byte identity).
 #
 # Hardcoded product/Fastlane pins (unchanged):
-#   PRODUCT_PIN       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
-#   FASTLANE_INFRA_PIN= 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   PRODUCT_PIN       = 528b26c618ca4fb730cf1b369aed62d6310082a2
+#   FASTLANE_INFRA_PIN= 528b26c618ca4fb730cf1b369aed62d6310082a2
 #   ALLOWED_BRANCH    = cursor/scootercheck-51-internal-tf-b100
 #
 # ScooterCheck 5.1 internal RC (fill after Signed Preflight):
-#   release_sha       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   release_sha       = 528b26c618ca4fb730cf1b369aed62d6310082a2
 #   preflight_run_id  = (set after Signed Preflight)
 #   expected_ipa_sha256 = (set after Signed Preflight)
 #   CFBundleVersion   = (set after Signed Preflight)
@@ -35,7 +35,7 @@ on:
       preflight_artifact_name:
         description: "Artifact name containing ScooterCheck.ipa"
         required: true
-        default: "ScooterCheck-signed-preflight-960a905"
+        default: "ScooterCheck-signed-preflight-528b26c"
         type: string
       changelog:
         description: "TestFlight changelog (internal)"
@@ -69,8 +69,8 @@ jobs:
       PREFLIGHT_RUN_ID: ${{ inputs.preflight_run_id }}
       EXPECTED_IPA_SHA256: ${{ inputs.expected_ipa_sha256 }}
       PREFLIGHT_ARTIFACT_NAME: ${{ inputs.preflight_artifact_name }}
-      PRODUCT_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
-      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      PRODUCT_PIN: 528b26c618ca4fb730cf1b369aed62d6310082a2
+      FASTLANE_INFRA_PIN: 528b26c618ca4fb730cf1b369aed62d6310082a2
       ALLOWED_RELEASE_BRANCH: cursor/scootercheck-51-internal-tf-b100
       EXPECTED_BUNDLE_ID: com.scootercheck.app
       ALLOW_EXTERNAL_TF: "false"
@@ -260,7 +260,7 @@ jobs:
           VERIFIED_IPA_PATH: ${{ env.VERIFIED_IPA_PATH }}
           EXPECTED_IPA_SHA256: ${{ env.EXPECTED_IPA_SHA256 }}
           TF_BUILD_NUMBER: ${{ steps.verify.outputs.tf_build_number }}
-          TF_INTERNAL_GROUPS: Tester
+          TF_INTERNAL_GROUPS: TE
           TESTFLIGHT_CHANGELOG: ${{ env.TESTFLIGHT_CHANGELOG }}
           ALLOW_EXTERNAL_TF: "false"
         run: |
