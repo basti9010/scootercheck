@@ -61,7 +61,7 @@ struct ScooterDataTransferView: View {
 
     private var showBinaryStream: Bool {
         switch resolvedState {
-        case .reading: return true
+        case .reading, .scanning: return true
         case .connecting where designPreviewLoop: return true
         case .completed: return false // Datenstrom ausblenden
         default: return false
@@ -272,13 +272,15 @@ struct ScooterDataTransferView: View {
         static let padX: CGFloat = size.width * 0.03
         static let padTop: CGFloat = size.height * 0.045
         static let padBottom: CGFloat = size.height * 0.05
-        /// Wordmark ~20 % größer, Breite ~88 % der Innenfläche.
-        static let wordmarkWidthFactor: CGFloat = 0.88
-        static let wordmarkSize: CGFloat = size.width * 0.15
-        static let wordmarkBlock: CGFloat = size.height * 0.088
+        /// Wordmark größer, parallel zum aufrechten Phone in der Szene (0°), ohne Clip.
+        static let wordmarkWidthFactor: CGFloat = 0.94
+        static let wordmarkSize: CGFloat = size.width * 0.17
+        static let wordmarkBlock: CGFloat = size.height * 0.11
+        /// Gemessener Bezel-Winkel der gelieferten Szene — Wordmark bleibt damit achsparallel.
+        static let displayAngleDegrees: Double = 0
         static let gapAfterWordmark: CGFloat = size.height * 0.028
         /// Kartenhöhe / Symbole / Balken unverändert vs. 2.8.
-        static let cardHeight: CGFloat = size.height * 0.16
+        static let cardHeight: CGFloat = size.height * 0.175
         static let cardRadius: CGFloat = cardHeight * 0.18
         static let cardPadH: CGFloat = size.width * 0.028
         static let cardPadV: CGFloat = cardHeight * 0.14
@@ -322,6 +324,7 @@ struct ScooterDataTransferView: View {
             .font(.system(size: PhoneDesign.wordmarkSize, weight: .bold))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+            .rotationEffect(.degrees(PhoneDesign.displayAngleDegrees))
             .frame(width: innerW * PhoneDesign.wordmarkWidthFactor, alignment: .center)
             .frame(maxWidth: .infinity)
             .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
@@ -390,7 +393,7 @@ struct ScooterDataTransferView: View {
                                     .frame(width: g.size.width * clamped)
                                     .animation(.easeInOut(duration: 0.45), value: clamped)
                             }
-                        } else if resolvedState == .connecting || resolvedState == .scanning || resolvedState == .reading {
+                        } else if resolvedState == .connecting || resolvedState == .reading {
                             IndeterminateBarCapsule(active: animationsAllowed)
                                 .frame(width: g.size.width * 0.36)
                         }
@@ -698,10 +701,8 @@ private struct BinaryDataStreamCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            // 2.8: sichtbare Ziffernhöhe Ziel 1,4–1,8 % der Szenenbreite (Cap 2 %).
-            // Font etwas über Ziel, weil Glyph-Höhe < Point-Size (CI-Messung).
-            // Bei 1774 px → Font ~35 / sichtbar ~28 px.
-            let digitSize = min(size.width * 0.02, size.width * 0.021)
+            // Lesbare Ziffern auf dem Weg Scooter → Phone (~3,2 % der Szenenbreite).
+            let digitSize = size.width * 0.032
             var occupied: [CGPoint] = []
 
             for (pathIndex, path) in paths.enumerated() {

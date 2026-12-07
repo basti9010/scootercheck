@@ -69,6 +69,8 @@ struct ContentView: View {
     /// Scooter gewählt → Profil bestätigen, dann auslesen.
     @State private var showProfileConfirm = false
     @State private var pendingDevice: ScannedDevice? = nil
+    /// Auswahl in der Startliste — verbindet erst über „Fahrzeug verbinden“.
+    @State private var homeSelectedDeviceID: UUID? = nil
     @State private var identifyBusy = false
     @State private var identifyNote: String? = nil
     /// Detailansicht für allgemeine BLE-Geräte (kein Scooter-Persistieren).
@@ -499,13 +501,8 @@ struct ContentView: View {
                 case .overview, .fahrzeuge, .find, .pedelec, .investigate, .result, .mehr:
                     EmptyView()
                 case .home:
-                    if isBusyPhase {
-                        connectingCard
-                            .transition(homeSectionTransition)
-                    } else {
-                        startLanding
-                            .transition(homeSectionTransition)
-                    }
+                    startLanding
+                        .transition(homeSectionTransition)
                 }
             }
             .scootPagePadding()
@@ -651,13 +648,16 @@ struct ContentView: View {
         }
     }
 
-    /// Diagnose-Startseite (Tab Prüfen): Grafik bleibt; bei Scan verschwinden
-    /// „Letzte Fahrzeuge“ animiert und Nearby-Scooter / Suchstatus fahren ein.
+    /// Diagnose-Startseite: die Szene bleibt bei Suche, Auswahl, Verbindung und Auslese.
     private var startLanding: some View {
         let isScanning = ble.phase == .scanning
-        let shouldShowRecentVehicles = !isScanning && ble.phase != .done
-        let showsActiveSearchAnimation = isScanning
-        let showsNearbySearch = !showsStartLanding
+        let bars = ScooterTransferProgressMapper.bars(
+            phase: ble.phase,
+            dumpCurrent: ble.dumpProgressCurrent,
+            dumpTotal: ble.dumpProgressTotal
+        )
+        let shouldShowRecentVehicles = !isScanning && !isBusyPhase && ble.phase != .done && homeSelectedDeviceID == nil
+        let showsNearbySearch = isScanning || isBusyPhase || homeSelectedDeviceID != nil || !ble.visibleDevices.isEmpty
         return VStack(spacing: Theme.Space.section) {
             HStack(spacing: Theme.Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
@@ -673,12 +673,15 @@ struct ContentView: View {
 
             VStack(spacing: Theme.Space.md) {
                 ScooterDataTransferView(
-                    ecuProgress: nil,
-                    vehicleProgress: nil,
-                    batteryProgress: nil,
-                    isTransferring: showsActiveSearchAnimation,
-                    animationState: showsActiveSearchAnimation ? .reading : .idle,
-                    statusText: "",
+                    ecuProgress: bars.ecu,
+                    vehicleProgress: bars.vehicle,
+                    batteryProgress: bars.battery,
+                    isTransferring: isVehicleDumpTransfer,
+                    animationState: DiagnosticAnimationState.from(
+                        phase: ble.phase,
+                        isVehicleDump: isVehicleDumpTransfer
+                    ),
+                    statusText: ble.statusMessage,
                     height: 200
                 )
 
@@ -687,19 +690,36 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(
-                    isScanning
-                        ? "Suche nach E-Scootern in der Nähe…"
-                        : "Scooter per Bluetooth verbinden und technisch auslesen."
-                )
-                .font(Theme.caption)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(homeDiagnosticSubtitle)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if ble.phase == .waitingButton {
+                    HStack(alignment: .top, spacing: Theme.Space.md) {
+                        Image(systemName: "power")
+                            .accessibilityHidden(true)
+                        Text("Power-Knopf drücken")
+                            .font(Theme.cardTitle)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .padding(Theme.Space.md)
+                    .background(Theme.warn)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                }
+
+                if ble.detectedStack != .unknown {
+                    Text("Stack: \(ble.detectedStack.label)")
+                        .font(Theme.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 ScootPrimaryButton(
-                    title: isScanning ? "Suche stoppen" : "Fahrzeug verbinden",
-                    systemImage: isScanning ? "stop.fill" : "link",
+                    title: homePrimaryTitle,
+                    systemImage: homePrimaryIcon,
                     enabled: primaryEnabled,
                     busy: busy && !isScanning
                 ) {
@@ -724,21 +744,60 @@ struct ContentView: View {
                     .transition(homeSearchEnterTransition)
             }
 
-            if !isScanning {
-                AppCopyrightFooter()
-                    .padding(.top, Theme.Space.xs)
-                    .transition(.opacity)
-            }
+            AppCopyrightFooter()
+                .padding(.top, Theme.Space.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity)
-        .padding(.bottom, Theme.Space.sm)
+        .onChange(of: ble.visibleDevices.count) { _ in
+            pruneHomeSelection()
+        }
+        .onChange(of: ble.phase) { _ in
+            pruneHomeSelection()
+        }
+    }
+
+    private var homePrimaryTitle: String {
+        if ble.phase == .scanning { return "Suche stoppen" }
+        if ble.phase == .done { return "Manipulation prüfen" }
+        if homeSelectedDeviceID != nil { return "Fahrzeug verbinden" }
+        return "Nach E-Scootern suchen"
+    }
+
+    private var homePrimaryIcon: String {
+        if ble.phase == .scanning { return "stop.fill" }
+        if ble.phase == .done { return "checkmark.shield" }
+        if homeSelectedDeviceID != nil { return "link" }
+        return "magnifyingglass"
+    }
+
+    private var homeDiagnosticSubtitle: String {
+        if ble.phase == .scanning {
+            return "Suche nach E-Scootern in der Nähe…"
+        }
+        if homeSelectedDeviceID != nil {
+            return "Ausgewähltes Fahrzeug verbinden und auslesen."
+        }
+        if isBusyPhase || ble.phase == .done {
+            return ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+        }
+        return "Scooter per Bluetooth suchen und technisch auslesen."
+    }
+
+    private func pruneHomeSelection() {
+        guard let id = homeSelectedDeviceID else { return }
+        if !ble.visibleDevices.contains(where: { $0.id == id }) {
+            homeSelectedDeviceID = nil
+        }
     }
 
     /// Nearby-Scooter / aktiver Suchstatus unter der Diagnostik-Grafik.
     private var homeNearbySearchSection: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             devicesSearchHeader
-            devicesSonarStage
+            if ble.phase == .scanning {
+                devicesSonarStage
+            }
             if ble.visibleDevices.isEmpty {
                 if ble.phase == .scanning {
                     homeSearchingPlaceholder
@@ -956,67 +1015,6 @@ struct ContentView: View {
         ble.phase == .dumping && ble.dumpProgressTotal != nil
     }
 
-    private var connectingCard: some View {
-        let bars = ScooterTransferProgressMapper.bars(
-            phase: ble.phase,
-            dumpCurrent: ble.dumpProgressCurrent,
-            dumpTotal: ble.dumpProgressTotal
-        )
-        return VStack(spacing: 14) {
-            if isVehicleDumpTransfer || ble.phase == .done {
-                ScooterDataTransferView(
-                    ecuProgress: bars.ecu,
-                    vehicleProgress: bars.vehicle,
-                    batteryProgress: bars.battery,
-                    isTransferring: isVehicleDumpTransfer,
-                    animationState: DiagnosticAnimationState.from(
-                        phase: ble.phase,
-                        isVehicleDump: isVehicleDumpTransfer
-                    ),
-                    statusText: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage,
-                    height: 196
-                )
-            } else if ble.phase == .failed {
-                ScooterDataTransferView(
-                    ecuProgress: bars.ecu,
-                    vehicleProgress: bars.vehicle,
-                    batteryProgress: bars.battery,
-                    isTransferring: false,
-                    animationState: .error,
-                    statusText: ble.statusMessage.isEmpty ? "Auslese fehlgeschlagen" : ble.statusMessage,
-                    height: 196
-                )
-            } else {
-                CompactBluetoothSearchIndicator(
-                    isScanning: false,
-                    deviceCount: 0,
-                    statusHint: ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
-                )
-                Text(connectTitle)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
-            }
-            if ble.phase == .waitingButton {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "power").font(.title3)
-                    Text("Power-Knopf drücken").font(.subheadline.weight(.semibold))
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(.black)
-                .padding(14)
-                .background(Theme.warn)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            if ble.detectedStack != .unknown {
-                Text("Stack: \(ble.detectedStack.label)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-    }
-
     private var connectTitle: String {
         switch ble.phase {
         case .waitingButton: return "Power-Knopf drücken"
@@ -1032,7 +1030,7 @@ struct ContentView: View {
         return VStack(spacing: 10) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { index, item in
                 Button {
-                    selectScannedDevice(item)
+                    homeSelectedDeviceID = item.id
                 } label: {
                     ScooterDeviceCard(
                         device: item,
@@ -1042,6 +1040,11 @@ struct ContentView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                        .stroke(homeSelectedDeviceID == item.id ? Theme.accent : Color.clear, lineWidth: 1.5)
+                )
+                .accessibilityAddTraits(homeSelectedDeviceID == item.id ? .isSelected : [])
                 .disabled(busy || isBusyPhase)
                 .opacity(item.isStale ? 0.45 : 1)
                 .transition(homeSearchEnterTransition)
@@ -1523,43 +1526,15 @@ struct ContentView: View {
                 // Selection bar lives inside ProtocolHistoryOverviewView (safeAreaInset).
                 EmptyView()
             } else if screen == .home {
-                // Während Scan steuert die Diagnostik-Karte Start/Stop — kein zweites Bottom-Chrome.
-                if ble.phase == .scanning {
-                    EmptyView()
-                } else {
-                    VStack(spacing: 10) {
-                        if ble.phase == .done {
-                            ScootPrimaryButton(
-                                title: "Manipulation prüfen",
-                                systemImage: "checkmark.shield",
-                                enabled: primaryEnabled,
-                                busy: busy || isBusyPhase
-                            ) {
-                                primaryAction()
-                            }
-                        } else {
-                            ScootPrimaryButton(
-                                title: "Scooter suchen",
-                                systemImage: "magnifyingglass",
-                                enabled: primaryEnabled,
-                                busy: busy || isBusyPhase
-                            ) {
-                                primaryAction()
-                            }
-                        }
-                    }
-                    .padding(.horizontal, Theme.Space.page)
-                    .padding(.top, 12)
-                    .padding(.bottom, 16)
-                    .background(.ultraThinMaterial)
-                }
+                // Start/Stop und „Fahrzeug verbinden“ sitzen in der Diagnostik-Karte.
+                EmptyView()
             }
         }
     }
 
     /// Zusätzlicher Scroll-Abstand: Ergebnisseite braucht Luft über der festen Action Bar.
     private var scrollBottomPadding: CGFloat {
-        if showsStartLanding { return 120 }
+        if screen == .home { return Theme.Chrome.copyrightToTabBarSpacing }
         if screen == .result { return 20 }
         return 28
     }
@@ -1706,8 +1681,14 @@ struct ContentView: View {
                 }
                 return
             }
+            if let id = homeSelectedDeviceID,
+               let device = ble.visibleDevices.first(where: { $0.id == id }) {
+                selectScannedDevice(device)
+                return
+            }
             result = nil
             session = nil
+            homeSelectedDeviceID = nil
             withAnimation(homeScanAnimation) {
                 ble.startScan()
             }

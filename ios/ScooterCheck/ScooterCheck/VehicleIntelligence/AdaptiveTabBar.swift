@@ -25,7 +25,7 @@ struct AdaptiveTabBar<Tab>: View where Tab: Hashable & Identifiable & RawReprese
                             .minimumScaleFactor(0.75)
                     }
                     .foregroundStyle(active ? Theme.accent : Theme.Chrome.TabBar.inactive)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                     .frame(minHeight: Theme.Control.buttonMinHeight)
                     .contentShape(Rectangle())
                 }

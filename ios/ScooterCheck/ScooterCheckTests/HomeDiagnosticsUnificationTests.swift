@@ -24,6 +24,8 @@ final class HomeDiagnosticsUnificationTests: XCTestCase {
         XCTAssertTrue(src.contains("ScooterDataTransferView("))
         XCTAssertTrue(src.contains("Fahrzeugdiagnostik"))
         XCTAssertTrue(src.contains("Fahrzeug verbinden"))
+        XCTAssertTrue(src.contains("Nach E-Scootern suchen"))
+        XCTAssertTrue(src.contains("copyrightToTabBarSpacing"))
         XCTAssertTrue(src.contains("homeRecentVehicleEntries"))
         XCTAssertTrue(src.contains("homeNearbySearchSection"))
         XCTAssertTrue(src.contains("homeSearchingPlaceholder"))
