@@ -42,7 +42,13 @@
   transition:none;
   transform:translate3d(0,0,0);
   backface-visibility:hidden;
+  color:#f5f6f7;
 }
+.scroll-story .herotext h1,
+.scroll-story .herotext p{
+  color:inherit;
+}
+.scroll-story .herotext .kicker{color:#6bdbc2}
 .scroll-story #phone-slot{
   transform-origin:center bottom;
   transform:translate3d(0,0,0) scale(.86);

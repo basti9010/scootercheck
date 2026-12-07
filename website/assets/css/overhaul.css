@@ -186,9 +186,14 @@
 }
 .legal-page .lg-meta{margin-top:28px;font-size:.85rem;color:var(--sc-muted)}
 
-.viewport [data-car].is-revealing{opacity:0;pointer-events:none}
+/* Brief appear cue — never leave opacity stuck at 0 (iOS Safari WAAPI hang). */
+.viewport [data-car].is-revealing{
+  opacity:.35;
+  transform:translateY(6px);
+  transition:opacity .18s ease-out,transform .18s ease-out;
+}
 @media (prefers-reduced-motion:reduce){
-  .viewport [data-car].is-revealing{opacity:1;pointer-events:auto}
+  .viewport [data-car].is-revealing{opacity:1;transform:none;transition:none}
 }
 
 @media (max-width:800px){

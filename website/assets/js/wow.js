@@ -58,19 +58,41 @@
       return Math.min(1, Math.max(0, -top / travel));
     };
 
+    const clearCopyInline = () => {
+      copy.style.opacity = "";
+      copy.style.transform = "";
+      copy.style.pointerEvents = "";
+      copy.style.visibility = "";
+      copy.style.color = "";
+      copyBlocked = false;
+    };
+
     const paint = (p) => {
+      // Snap ends so scroll-up always restores hero copy (iOS left opacity stuck before).
+      if (p <= 0.02) {
+        phoneSlot.style.transform =
+          "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
+        clearCopyInline();
+        if (progressFill) progressFill.style.transform = "scaleX(0)";
+        story.style.setProperty("--story-p", "0");
+        story.dataset.storyDone = "false";
+        return;
+      }
+
       const fade = Math.min(1, p / 0.55);
       const zoom = zoomMin + p * (zoomMax - zoomMin);
-      // Keep bottom of phone anchored so home-indicator edge stays in frame
       const lift = (1 - p) * -4;
       const copyY = -p * 28;
       const copyScale = 1 - p * 0.04;
+      const copyOpacity = Math.max(0.08, 1 - fade * 0.92);
 
       phoneSlot.style.transform =
         "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
-      copy.style.opacity = (1 - fade * 0.92).toFixed(4);
+      copy.style.opacity = copyOpacity.toFixed(4);
       copy.style.transform =
         "translate3d(0," + copyY.toFixed(2) + "px,0) scale(" + copyScale.toFixed(4) + ")";
+      copy.style.visibility = "visible";
+      copy.style.color = "#f5f6f7";
 
       if (progressFill) {
         progressFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
@@ -92,22 +114,24 @@
     const tick = () => {
       raf = 0;
       if (reduced.matches) {
-        current = target = 1;
-        paint(1);
+        current = target = 0;
+        paint(0);
         running = false;
         return;
       }
 
       target = readTarget();
-      // Critically-damped-ish lerp — smooth without rubber-banding past the scroll
+      // Critically-damped-ish lerp — snap when close so scroll-up fully restores copy
       const delta = target - current;
-      if (Math.abs(delta) < 0.00035) {
+      if (Math.abs(delta) < 0.0008) {
         current = target;
         paint(current);
         running = false;
         return;
       }
-      current += delta * 0.22;
+      // Faster catch-up toward 0 so hero text doesn't linger faded/black
+      const ease = target < current ? 0.34 : 0.22;
+      current += delta * ease;
       paint(current);
       running = true;
       raf = requestAnimationFrame(tick);
@@ -119,9 +143,8 @@
     };
 
     const onScroll = () => {
-      // Keep the loop warm while the user scrolls
+      target = readTarget();
       if (!running) kick();
-      else target = readTarget();
     };
 
     const onResize = () => {
@@ -140,12 +163,10 @@
       if (reduced.matches) {
         phoneSlot.style.transform = "";
         phoneSlot.style.filter = "";
-        copy.style.opacity = "";
-        copy.style.transform = "";
-        copy.style.pointerEvents = "";
+        clearCopyInline();
         if (progressFill) progressFill.style.transform = "";
-        story.style.setProperty("--story-p", "1");
-        story.dataset.storyDone = "true";
+        story.style.setProperty("--story-p", "0");
+        story.dataset.storyDone = "false";
         return;
       }
       phoneSlot.style.willChange = "transform";

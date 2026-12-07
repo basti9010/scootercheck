@@ -43,14 +43,16 @@ const records=[
  }
 
  const sampleKeys={maxlimit:'DEMO-MAX-35-25',custom:'DEMO-CFW-22',city:'DEMO-CITY-02',tour:'DEMO-TOUR-02',session:'DEMO-SESSION-03',persist:'DEMO-PERSIST-04',hardware:'DEMO-BOARD-05'};
- const scannerButtons=[...document.querySelectorAll('[data-car]')];
- const DISCOVER_GAP_MS=1400;
- const REVEAL_MS=1100;
+ // Only the in-phone demo list — never page-wide [data-car].
+ const scannerButtons=[...document.querySelectorAll('#devices [data-car]')];
+ // App shows devices as they appear; keep demo snappy (no WAAPI.finished — hangs on iOS Safari).
+ const DISCOVER_GAP_MS=reduced.matches?0:420;
  let discoveryTimer,found=0,revealingIndex=-1,allSignals=false,discoverToken=0;
  function resetDeviceReveal(btn){
    btn.getAnimations?.().forEach(a=>a.cancel());
    btn.classList.remove('is-revealing');
    btn.style.opacity='';
+   btn.style.transform='';
    btn.style.pointerEvents='';
  }
  function scanList(){
@@ -60,44 +62,38 @@ const records=[
      b.hidden=false;
    });
    element('ble-extra').hidden=!(allSignals&&searching&&found===scannerButtons.length&&revealingIndex<0);
-   element('discovery-status').textContent=found?found+' E-Scooter gefunden':'Suche E-Scooter in der Nähe…';
+   // Match iOS captions: "sucht · Signal live" while scanning, count when hits exist.
+   if(!searching){
+     element('discovery-status').textContent='';
+   }else if(found){
+     element('discovery-status').textContent=found+' gefunden · sucht · Signal live';
+   }else{
+     element('discovery-status').textContent='sucht · Signal live';
+   }
  }
  function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
  function revealDevice(btn){
-   if(reduced.matches){
-     resetDeviceReveal(btn);btn.hidden=false;
-     return Promise.resolve();
-   }
-  btn.hidden=false;
-  btn.classList.add('is-revealing');
-  btn.style.opacity='0';
-  btn.style.pointerEvents='none';
-  void btn.offsetWidth;
-  // Simple list fade — matches iOS device rows appearing, not a radar/glow scan.
-  const anim=btn.animate(
-    [{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
-    {duration:REVEAL_MS,easing:'ease-out',fill:'forwards'}
-  );
-  return anim.finished.then(()=>{
-    btn.classList.remove('is-revealing');
-    btn.style.opacity='';
-    btn.style.pointerEvents='';
-  }).catch(()=>resetDeviceReveal(btn));
-}
+   // App lists devices immediately — no WAAPI (hangs on iOS), no stuck opacity:0.
+   resetDeviceReveal(btn);
+   btn.hidden=false;
+   return Promise.resolve();
+ }
  async function discover(){
    clearInterval(discoveryTimer);discoveryTimer=null;
    const token=++discoverToken;
    found=0;revealingIndex=-1;scanList();
    if(!searching)return;
-   element('discovery-status').textContent='Suche E-Scooter in der Nähe…';
+   element('discovery-status').textContent='sucht · Signal live';
    for(let i=0;i<scannerButtons.length;i++){
      await wait(DISCOVER_GAP_MS);
      if(!searching||token!==discoverToken)return;
-     // Fade first; only then count the scooter as found in the list/status.
      revealingIndex=i;scanList();
      await revealDevice(scannerButtons[i]);
      if(!searching||token!==discoverToken)return;
      revealingIndex=-1;found=i+1;scanList();
+   }
+   if(searching&&token===discoverToken){
+     element('discovery-status').textContent=found+' in der Nähe';
    }
  }
  function recent(){
@@ -121,15 +117,18 @@ const records=[
  }
  function controls(){
    element('primary').textContent=selected?'Fahrzeug verbinden':searching?'Suche stoppen':'Nach E-Scootern suchen';
-   element('ble-status').textContent=selected?examples[selected].model+' ausgewählt':searching?'Suche aktiv':'Bluetooth bereit';
+   element('ble-status').textContent=selected?examples[selected].model+' ausgewählt':searching?'sucht · Signal live':'Bluetooth bereit';
    element('devices').hidden=!searching;recent();syncChrome();
-   document.querySelectorAll('[data-car]').forEach(b=>b.setAttribute('aria-pressed',String(selected===b.dataset.car)));
+   scannerButtons.forEach(b=>b.setAttribute('aria-pressed',String(selected===b.dataset.car)));
  }
  element('primary').onclick=()=>{
    if(selected){element('confirm-model').textContent=examples[selected].model;element('identified').textContent='';screen('confirm');return}
-   searching=!searching;discover();controls();
+   searching=!searching;
+   if(!searching){found=0;revealingIndex=-1;discoverToken++;scannerButtons.forEach(resetDeviceReveal)}
+   controls();
+   discover();
  };
- document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{selected=b.dataset.car;controls();element('primary').focus()});
+ scannerButtons.forEach(b=>b.onclick=()=>{selected=b.dataset.car;controls();element('primary').focus()});
  element('cancel').onclick=()=>screen('home');
  element('identify').onclick=()=>{element('identified').textContent='Demo-Fahrzeug identifiziert. Profil bereit zum Auslesen.'};
  element('read').onclick=()=>{
@@ -203,7 +202,7 @@ const records=[
    const home=!aux&&activeScreen==='home';
    element('statusline').hidden=!home;element('primary').hidden=!home;
    element('statuscopy').textContent=element('ble-status').textContent;
-   element('subtitle').textContent=selected?'Ausgewähltes Fahrzeug verbinden und auslesen.':searching?'Suche nach E-Scootern in der Nähe…':'Scooter per Bluetooth suchen und technisch auslesen.';
+   element('subtitle').textContent=selected?'Ausgewähltes Fahrzeug verbinden und auslesen.':searching?'sucht · Signal live':'Scooter per Bluetooth suchen und technisch auslesen.';
    if(home)element('screen-title').textContent='';
    element('disconnect').hidden=!connected;
  }
