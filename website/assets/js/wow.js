@@ -310,62 +310,10 @@
     paint();
   }
 
-  /* ---------- Cinematic BLE search ---------- */
-  function initCinematicSearch() {
-    const devices = document.getElementById("devices");
-    const phone = document.querySelector(".device");
-    if (!devices) return;
-
-    let cinema = document.getElementById("ble-cinema");
-    if (!cinema) {
-      cinema = document.createElement("div");
-      cinema.id = "ble-cinema";
-      cinema.className = "ble-cinema";
-      cinema.hidden = true;
-      cinema.innerHTML =
-        '<div class="ble-radar" aria-hidden="true"><span class="ble-radar-core"></span><i></i></div>' +
-        '<span class="ble-cinema-label">Bluetooth-Scan · Demo</span>';
-      const status = document.getElementById("discovery-status");
-      if (status) status.before(cinema);
-      else devices.prepend(cinema);
-    }
-
-    const sync = () => {
-      const searching = !devices.hidden;
-      cinema.hidden = !searching;
-      phone?.classList.toggle("is-scanning", searching);
-    };
-
-    new MutationObserver(sync).observe(devices, {
-      attributes: true,
-      attributeFilter: ["hidden"],
-    });
-
-    // Upgrade device reveal styling when buttons appear
-    new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        const btn = m.target;
-        if (!(btn instanceof HTMLElement) || !btn.hasAttribute("data-car")) continue;
-        if (m.attributeName === "class" && btn.classList.contains("is-revealing")) {
-          btn.classList.remove("is-cinematic-in");
-        }
-        if (m.attributeName === "hidden" && !btn.hidden && !reduced.matches) {
-          btn.classList.add("is-cinematic-in");
-        }
-      }
-    }).observe(devices, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ["hidden", "class"],
-    });
-
-    sync();
-  }
-
   function boot() {
     initScrollStory();
     initModelStage();
-    initCinematicSearch();
+    // No glowing BLE radar/scan chrome — iOS app has a device list + status text only.
   }
 
   if (document.readyState === "loading") {
