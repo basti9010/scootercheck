@@ -180,3 +180,17 @@ footer.site-footer,
   padding-right:clamp(18px,5vw,60px) !important;
   box-sizing:border-box !important;
 }
+
+/* Hard shell for Kurz erklärt — same as .explorer in site.css (survives stale cache once HTML busts) */
+section.faq-teaser#wissen-teaser,
+section.faq-teaser,
+#wissen-teaser{
+  display:block !important;
+  width:min(1200px,100%) !important;
+  max-width:1200px !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  padding:28px clamp(18px,5vw,60px) !important;
+  border-top:1px solid #ffffff17 !important;
+  box-sizing:border-box !important;
+}
