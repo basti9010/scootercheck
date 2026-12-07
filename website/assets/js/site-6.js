@@ -24,10 +24,13 @@
  function restore(){const id=location.hash.slice(1);show(id,tabs.some(b=>b.getAttribute('aria-controls')===id))}
  window.addEventListener('hashchange',restore);restore();
  const input=document.getElementById('model-query'),cards=[...document.querySelectorAll('.model-grid article')];
- function filter(){
-   const query=input.value.toLocaleLowerCase('de').trim();let count=0;
-   for(const c of cards){c.hidden=!c.querySelector('h3').textContent.toLocaleLowerCase('de').includes(query);if(!c.hidden)count++}
-   document.getElementById('model-count').textContent=count===0?'Kein passendes Modellprofil gefunden.':count+' von '+cards.length+' Modellfamilien';
+ if(input){
+   function filter(){
+     const query=input.value.toLocaleLowerCase('de').trim();let count=0;
+     for(const c of cards){c.hidden=!c.querySelector('h3').textContent.toLocaleLowerCase('de').includes(query);if(!c.hidden)count++}
+     const mc=document.getElementById('model-count');
+     if(mc)mc.textContent=count===0?'Kein passendes Modellprofil gefunden.':count+' von '+cards.length+' Modellfamilien';
+   }
+   input.addEventListener('input',filter);filter();
  }
- input.addEventListener('input',filter);filter();
 })();
