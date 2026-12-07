@@ -37,11 +37,14 @@
   align-items:center;
 }
 .scroll-story .herotext{
-  /* No CSS transition — JS lerp owns opacity/transform to avoid fighting scroll */
+  /* JS drives scroll-past translate (rides sticky travel upward) */
+  position:relative;
+  z-index:1;
   transition:none;
   transform:translate3d(0,0,0);
   backface-visibility:hidden;
   color:#f5f6f7;
+  will-change:transform,opacity;
 }
 .scroll-story .herotext h1,
 .scroll-story .herotext p{
@@ -49,6 +52,8 @@
 }
 .scroll-story .herotext .kicker{color:#6bdbc2}
 .scroll-story #phone-slot{
+  position:relative;
+  z-index:2;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
   transition:none;
@@ -59,6 +64,11 @@
   --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
+}
+/* Lower page copy waits below the tall sticky runway, then enters after release */
+.scroll-story + .faq-teaser{
+  position:relative;
+  z-index:1;
 }
 .scroll-story .device{
   transform:translateZ(0);

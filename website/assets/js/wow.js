@@ -102,7 +102,7 @@
       const large = largeMq.matches;
       const focus = focusFromProgress(p);
       const pin = pinFromProgress(p);
-      story.dataset.storyFocus = pin > 0.55 ? "true" : "false";
+      story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
@@ -163,22 +163,22 @@
       phoneSlot.style.transform =
         "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
 
-      const copyY = large ? -p * 20 : 0;
-      // Desktop copy follows pin (stays hidden while phone stays centered).
-      const copyAmt = large ? pin : focus;
-      const copyScale = 1 - copyAmt * (large ? 0.03 : 0.02);
-      const copyOpacity = Math.max(0, 1 - copyAmt * (large ? 1.05 : 0.85));
+      // Scroll-past: left/top copy rides real sticky travel upward while phone stays put.
+      // Lower page sections sit below .scroll-story and push down until sticky releases.
+      const travel = Math.max(1, storyH - viewH);
+      const copyY = -p * travel;
+      const copyOpacity = Math.max(0, 1 - smo(Math.min(1, p / 0.42)) * 1.05);
 
       if (copyOpacity <= 0.02) {
         copy.style.opacity = "0";
         copy.style.visibility = "hidden";
         copy.style.pointerEvents = "none";
+        copy.style.transform = "translate3d(0," + copyY.toFixed(2) + "px,0)";
         copyBlocked = true;
       } else {
         copy.style.visibility = "visible";
         copy.style.opacity = copyOpacity.toFixed(4);
-        copy.style.transform =
-          "translate3d(0," + copyY.toFixed(2) + "px,0) scale(" + copyScale.toFixed(4) + ")";
+        copy.style.transform = "translate3d(0," + copyY.toFixed(2) + "px,0)";
         copy.style.color = "#f5f6f7";
         const block = copyOpacity < 0.2;
         if (block !== copyBlocked) {
