@@ -36,12 +36,12 @@ assert_fail() {
 
 echo "== Unit: SHA normalize / require =="
 assert_ok "full sha accepted" sc_require_full_sha test 528b26c618ca4fb730cf1b369aed62d6310082a2
-assert_fail "short prefix rejected" sc_require_full_sha test 960a905
+assert_fail "short prefix rejected" sc_require_full_sha test 528b26c
 assert_fail "empty rejected" sc_require_full_sha test ""
 assert_fail "non-hex rejected" sc_require_full_sha test gggggggggggggggggggggggggggggggggggggggg
 assert_fail "41 chars rejected" sc_require_full_sha test 528b26c618ca4fb730cf1b369aed62d6310082a2a
 
-NORM="$(sc_normalize_sha '  960A9059DB8E12F9EE2F1DE476581A1E4D09B3D0  ')"
+NORM="$(sc_normalize_sha '  528B26C618CA4FB730CF1B369AED62D6310082A2  ')"
 if [[ "$NORM" == "528b26c618ca4fb730cf1b369aed62d6310082a2" ]]; then
   echo "PASS: normalize lowercases and trims"
   PASS=$((PASS + 1))
