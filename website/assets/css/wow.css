@@ -108,12 +108,12 @@
 @media (min-width:900px){
   .scroll-story-track{height:calc(100dvh + 55vh)}
   .scroll-story #phone-slot{
-    /* Fully visible on load next to hero; scroll-focus may still enlarge within fit */
-    --phone-max-h:min(560px,calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 120px));
+    /* Full 390pt app look on load; height capped to stay inside viewport */
+    --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 72px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
   .scroll-story .device{
-    width:min(100%,300px,var(--phone-w-from-h)) !important;
+    width:min(100%,390px,var(--phone-w-from-h)) !important;
   }
   .scroll-story-sticky > #demo{
     transition:none;
@@ -393,26 +393,34 @@ body{
   position:relative;
   z-index:1;
 }
-/* Teal menu glow — sits in the top nav band (not the sticky phone stage) */
+/* Teal menu glow — centered on the nav link span (first↔last item), not the logo */
 .webhead{
   position:relative;
   z-index:4;
   overflow:visible;
   isolation:isolate;
 }
-.webhead::before{
+.webhead > *{
+  position:relative;
+  z-index:1;
+}
+.webhead nav{
+  position:relative;
+  isolation:isolate;
+}
+.webhead nav::before{
   content:"";
   position:absolute;
   left:50%;
   top:50%;
   transform:translate(-50%,-55%);
-  width:min(110%,720px);
+  width:min(140%,720px);
   height:120px;
   background:radial-gradient(ellipse at center,rgba(107,219,194,.26),transparent 68%);
   pointer-events:none;
   z-index:0;
 }
-.webhead > *{
+.webhead nav > *{
   position:relative;
   z-index:1;
 }

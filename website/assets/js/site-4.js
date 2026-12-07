@@ -256,7 +256,11 @@ const records=[
      readings([['Ladezustand',battery],['Spannung',voltage],['Temperatur','24 °C'],['Ladezyklen','Nicht erfasst']]);return
    }
  }
- element('disconnect').onclick=()=>{if(window.confirm('Bluetooth-Verbindung zum Fahrzeug trennen?'))element('again').click()};
+ const disconnectAlert=element('disconnect-alert');
+ function hideDisconnectAlert(){if(disconnectAlert)disconnectAlert.hidden=true;}
+ element('disconnect').onclick=()=>{if(!disconnectAlert)return;disconnectAlert.hidden=false;element('disconnect-cancel').focus({preventScroll:true})};
+ element('disconnect-cancel').onclick=hideDisconnectAlert;
+ element('disconnect-confirm').onclick=()=>{hideDisconnectAlert();element('again').click()};
  element('searchmodes').onclick=e=>{
    if(e.target.tagName!=='BUTTON')return;
    for(const b of element('searchmodes').children)b.setAttribute('aria-pressed',String(b===e.target));
