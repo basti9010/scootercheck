@@ -68,21 +68,27 @@ const records=[
      resetDeviceReveal(btn);btn.hidden=false;
      return Promise.resolve();
    }
-   btn.hidden=false;
-   btn.classList.add('is-revealing');
-   btn.style.opacity='0';
-   btn.style.pointerEvents='none';
-   void btn.offsetWidth;
-   const anim=btn.animate(
-     [{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
-     {duration:REVEAL_MS,easing:'ease-out',fill:'forwards'}
-   );
-   return anim.finished.then(()=>{
-     btn.classList.remove('is-revealing');
-     btn.style.opacity='';
-     btn.style.pointerEvents='';
-   }).catch(()=>resetDeviceReveal(btn));
- }
+  btn.hidden=false;
+  btn.classList.add('is-revealing');
+  btn.classList.remove('is-cinematic-in');
+  btn.style.opacity='0';
+  btn.style.pointerEvents='none';
+  void btn.offsetWidth;
+  const anim=btn.animate(
+    [
+      {opacity:0,filter:'blur(8px)',transform:'translateY(16px) scale(.96)'},
+      {opacity:1,filter:'blur(0px)',transform:'translateY(0) scale(1)'}
+    ],
+    {duration:REVEAL_MS,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'}
+  );
+  return anim.finished.then(()=>{
+    btn.classList.remove('is-revealing');
+    btn.classList.add('is-cinematic-in');
+    btn.style.opacity='';
+    btn.style.filter='';
+    btn.style.pointerEvents='';
+  }).catch(()=>resetDeviceReveal(btn));
+}
  async function discover(){
    clearInterval(discoveryTimer);discoveryTimer=null;
    const token=++discoverToken;

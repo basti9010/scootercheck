@@ -1,0 +1,315 @@
+/* ScooterCheck wow layer — scroll story, 3D model stage, cinematic BLE search.
+   Keeps the shared --sc-band shell from overhaul.css. */
+
+.scroll-story{
+  position:relative;
+  height:220vh;
+  width:100%;
+}
+.scroll-story-sticky{
+  position:sticky;
+  top:0;
+  min-height:100svh;
+  display:flex;
+  align-items:center;
+  width:100%;
+  overflow:clip;
+}
+.scroll-story-sticky > #demo{
+  width:min(var(--sc-band),100%) !important;
+  max-width:var(--sc-band) !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  padding-left:var(--sc-gutter) !important;
+  padding-right:var(--sc-gutter) !important;
+  box-sizing:border-box !important;
+  transform-origin:center center;
+}
+.scroll-story .herotext{
+  transition:opacity .2s linear, transform .2s linear;
+  will-change:opacity, transform;
+}
+.scroll-story #phone-slot{
+  transform-origin:center center;
+  will-change:transform, filter;
+  transition:none;
+}
+.scroll-story[data-story-done="true"] .herotext{opacity:1;transform:none}
+.scroll-progress{
+  position:absolute;
+  left:var(--sc-gutter);
+  bottom:18px;
+  width:min(180px,40%);
+  height:3px;
+  border-radius:99px;
+  background:#ffffff14;
+  overflow:hidden;
+  pointer-events:none;
+}
+.scroll-progress > i{
+  display:block;
+  height:100%;
+  width:calc(var(--story-p, 0) * 100%);
+  background:linear-gradient(90deg,#4db8a0,#9cf0dc);
+}
+
+/* 3D model stage carousel */
+.model-stage{
+  position:relative;
+  margin:8px 0 22px;
+  perspective:1400px;
+  --stage-tilt: 0deg;
+}
+.model-stage-chrome{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:10px;
+}
+.model-stage-chrome p{
+  margin:0;
+  color:var(--sc-muted);
+  font-size:.88rem;
+}
+.model-stage-nav{
+  display:flex;
+  gap:8px;
+}
+.model-stage-nav button{
+  width:40px;
+  height:40px;
+  border:1px solid var(--sc-line);
+  border-radius:10px;
+  background:#1a242a;
+  color:#e8f7f3;
+  font:650 1.1rem/1 system-ui;
+  cursor:pointer;
+}
+.model-stage-nav button:hover{border-color:#6bdbc266;color:#9cf0dc}
+.model-stage-nav button:disabled{opacity:.35;cursor:default}
+.model-stage-viewport{
+  position:relative;
+  height:clamp(220px,38vw,320px);
+  border-radius:16px;
+  border:1px solid var(--sc-line);
+  background:
+    radial-gradient(ellipse at 50% 78%,#3a5a5588 0%,transparent 55%),
+    linear-gradient(180deg,#1a242a,#12181d 70%);
+  overflow:hidden;
+  transform-style:preserve-3d;
+}
+.model-stage-floor{
+  position:absolute;
+  left:8%;
+  right:8%;
+  bottom:14%;
+  height:28%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,#6bdbc222,#0000 70%);
+  filter:blur(2px);
+  pointer-events:none;
+}
+.model-stage-track{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  transform-style:preserve-3d;
+}
+.model-stage-card{
+  position:absolute;
+  width:min(72%,340px);
+  text-align:center;
+  transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.16,1,.3,1), opacity .45s ease, filter .45s ease;
+  cursor:pointer;
+  border:0;
+  background:transparent;
+  color:inherit;
+  padding:0;
+}
+.model-stage-card img{
+  display:block;
+  width:100%;
+  height:clamp(140px,28vw,220px);
+  object-fit:contain;
+  filter:drop-shadow(0 18px 28px #0008);
+  pointer-events:none;
+}
+.model-stage-card[data-pos="0"]{
+  opacity:1;
+  filter:none;
+  z-index:5;
+  transform:translate3d(0,0,80px) rotateY(0deg) scale(1);
+}
+.model-stage-card[data-pos="-1"]{
+  opacity:.55;
+  filter:saturate(.7) brightness(.75);
+  z-index:3;
+  transform:translate3d(-42%,8px,-40px) rotateY(32deg) scale(.82);
+}
+.model-stage-card[data-pos="1"]{
+  opacity:.55;
+  filter:saturate(.7) brightness(.75);
+  z-index:3;
+  transform:translate3d(42%,8px,-40px) rotateY(-32deg) scale(.82);
+}
+.model-stage-card[data-pos="-2"],
+.model-stage-card[data-pos="2"]{
+  opacity:.22;
+  filter:saturate(.4) brightness(.55);
+  z-index:1;
+  pointer-events:none;
+}
+.model-stage-card[data-pos="-2"]{transform:translate3d(-68%,16px,-120px) rotateY(48deg) scale(.68)}
+.model-stage-card[data-pos="2"]{transform:translate3d(68%,16px,-120px) rotateY(-48deg) scale(.68)}
+.model-stage-card[data-pos="far"]{
+  opacity:0;
+  pointer-events:none;
+  transform:translate3d(0,40px,-220px) scale(.5);
+  z-index:0;
+}
+.model-stage-meta{
+  margin-top:14px;
+  max-width:52ch;
+}
+.model-stage-meta h3{
+  margin:0 0 4px;
+  font-size:1.15rem;
+}
+.model-stage-meta p{
+  margin:0;
+  color:#c9ced1;
+  font-size:.95rem;
+}
+.model-stage-dots{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:12px;
+}
+.model-stage-dots button{
+  width:8px;
+  height:8px;
+  padding:0;
+  border:0;
+  border-radius:99px;
+  background:#ffffff2e;
+  cursor:pointer;
+}
+.model-stage-dots button[aria-current="true"]{
+  width:22px;
+  background:#6bdbc2;
+}
+
+/* Keep the searchable grid, but quieter under the stage */
+#modelle .model-grid{
+  margin-top:18px;
+}
+#modelle[data-stage="on"] .model-grid article{
+  transition:opacity .2s ease, transform .2s ease;
+}
+#modelle[data-stage="on"] .model-grid article.is-stage-active{
+  outline:1px solid #6bdbc255;
+  box-shadow:0 0 0 1px #6bdbc222;
+}
+
+/* Cinematic BLE search */
+#devices{
+  position:relative;
+}
+.ble-cinema{
+  position:relative;
+  margin:8px 0 10px;
+  height:96px;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid #ffffff14;
+  background:
+    radial-gradient(circle at 50% 55%,#2a4a4688 0%,#141b20 62%),
+    #141b20;
+}
+.ble-cinema[hidden]{display:none !important}
+.ble-radar{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
+.ble-radar::before,
+.ble-radar::after,
+.ble-radar i{
+  content:"";
+  position:absolute;
+  border:1px solid #6bdbc255;
+  border-radius:50%;
+  width:18px;
+  height:18px;
+  animation:ble-pulse 2.4s ease-out infinite;
+}
+.ble-radar::after{animation-delay:.8s}
+.ble-radar i{animation-delay:1.6s;width:18px;height:18px;display:block}
+.ble-radar-core{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#9cf0dc;
+  box-shadow:0 0 12px #6bdbc2,0 0 28px #6bdbc266;
+  z-index:2;
+}
+.ble-cinema-label{
+  position:absolute;
+  left:12px;
+  bottom:8px;
+  font:600 11px/1.2 system-ui;
+  color:#9acec1;
+  letter-spacing:.02em;
+}
+@keyframes ble-pulse{
+  0%{transform:scale(1);opacity:.85}
+  100%{transform:scale(7.2);opacity:0}
+}
+
+.viewport [data-car].is-revealing{
+  opacity:0;
+  filter:blur(6px);
+  transform:translateY(14px) scale(.97);
+}
+.viewport [data-car].is-cinematic-in{
+  animation:ble-device-in 1.1s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes ble-device-in{
+  0%{opacity:0;filter:blur(8px);transform:translateY(16px) scale(.96)}
+  55%{opacity:1;filter:blur(0);transform:translateY(0) scale(1.02)}
+  100%{opacity:1;filter:none;transform:none}
+}
+
+.device.is-scanning{
+  animation:device-scan-glow 2.2s ease-in-out infinite alternate;
+}
+@keyframes device-scan-glow{
+  from{box-shadow:0 12px 26px #0005,0 0 0 1px #6bdbc228}
+  to{box-shadow:0 12px 26px #0005,0 0 0 1px #6bdbc26a,0 0 42px #6bdbc230}
+}
+
+@media (max-width:740px){
+  .scroll-story{height:180vh}
+  .model-stage-viewport{height:240px}
+  .model-stage-card[data-pos="-1"],
+  .model-stage-card[data-pos="1"]{opacity:.4}
+  .model-stage-card[data-pos="-2"],
+  .model-stage-card[data-pos="2"]{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .scroll-story{height:auto}
+  .scroll-story-sticky{position:static;min-height:0}
+  .scroll-progress{display:none}
+  .model-stage-card{transition:none}
+  .ble-radar::before,
+  .ble-radar::after,
+  .ble-radar i{animation:none;opacity:.35;transform:scale(3)}
+  .viewport [data-car].is-cinematic-in{animation:none}
+  .device.is-scanning{animation:none}
+}
