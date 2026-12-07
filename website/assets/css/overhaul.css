@@ -142,3 +142,41 @@ footer.site-footer,
   .cta-row{flex-direction:column;align-items:stretch}
   .site-footer .footer-inner{align-items:flex-start}
 }
+
+/* BLE search result reveal */
+.viewport [data-car].is-revealing{
+  opacity:0;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:reduce){
+  .viewport [data-car].is-revealing{opacity:1;pointer-events:auto}
+}
+
+/* Subpage centering — match landing shells */
+.layout{
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.layout > main{
+  display:block;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:0 !important;
+}
+.layout .webhead,
+.layout .wissen-page,
+.layout .legal-page,
+.layout .faq-teaser,
+.layout .site-footer{
+  width:min(1200px,100%) !important;
+  max-width:1200px !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  padding-left:clamp(18px,5vw,60px) !important;
+  padding-right:clamp(18px,5vw,60px) !important;
+  box-sizing:border-box !important;
+}

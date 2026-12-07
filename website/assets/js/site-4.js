@@ -44,16 +44,60 @@ const records=[
 
  const sampleKeys={maxlimit:'DEMO-MAX-35-25',custom:'DEMO-CFW-22',city:'DEMO-CITY-02',tour:'DEMO-TOUR-02',session:'DEMO-SESSION-03',persist:'DEMO-PERSIST-04',hardware:'DEMO-BOARD-05'};
  const scannerButtons=[...document.querySelectorAll('[data-car]')];
- let discoveryTimer,found=0,allSignals=false;
+ const DISCOVER_GAP_MS=1400;
+ const REVEAL_MS=1100;
+ let discoveryTimer,found=0,revealingIndex=-1,allSignals=false,discoverToken=0;
+ function resetDeviceReveal(btn){
+   btn.getAnimations?.().forEach(a=>a.cancel());
+   btn.classList.remove('is-revealing');
+   btn.style.opacity='';
+   btn.style.pointerEvents='';
+ }
  function scanList(){
-   scannerButtons.forEach((b,index)=>b.hidden=!searching||index>=found);
-   element('ble-extra').hidden=!(allSignals&&searching&&found===scannerButtons.length);
+   scannerButtons.forEach((b,index)=>{
+     const show=searching&&(index<found||index===revealingIndex);
+     if(!show){resetDeviceReveal(b);b.hidden=true;return}
+     b.hidden=false;
+   });
+   element('ble-extra').hidden=!(allSignals&&searching&&found===scannerButtons.length&&revealingIndex<0);
    element('discovery-status').textContent=found?found+' E-Scooter gefunden':'Suche E-Scooter in der Nähe…';
  }
- function discover(){
-   clearInterval(discoveryTimer);found=0;scanList();
+ function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+ function revealDevice(btn){
+   if(reduced.matches){
+     resetDeviceReveal(btn);btn.hidden=false;
+     return Promise.resolve();
+   }
+   btn.hidden=false;
+   btn.classList.add('is-revealing');
+   btn.style.opacity='0';
+   btn.style.pointerEvents='none';
+   void btn.offsetWidth;
+   const anim=btn.animate(
+     [{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
+     {duration:REVEAL_MS,easing:'ease-out',fill:'forwards'}
+   );
+   return anim.finished.then(()=>{
+     btn.classList.remove('is-revealing');
+     btn.style.opacity='';
+     btn.style.pointerEvents='';
+   }).catch(()=>resetDeviceReveal(btn));
+ }
+ async function discover(){
+   clearInterval(discoveryTimer);discoveryTimer=null;
+   const token=++discoverToken;
+   found=0;revealingIndex=-1;scanList();
    if(!searching)return;
-   discoveryTimer=setInterval(()=>{found++;scanList();if(found>=scannerButtons.length)clearInterval(discoveryTimer)},320);
+   element('discovery-status').textContent='Suche E-Scooter in der Nähe…';
+   for(let i=0;i<scannerButtons.length;i++){
+     await wait(DISCOVER_GAP_MS);
+     if(!searching||token!==discoverToken)return;
+     // Fade first; only then count the scooter as found in the list/status.
+     revealingIndex=i;scanList();
+     await revealDevice(scannerButtons[i]);
+     if(!searching||token!==discoverToken)return;
+     revealingIndex=-1;found=i+1;scanList();
+   }
  }
  function recent(){
    element('recent-demo').hidden=searching;
