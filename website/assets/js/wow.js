@@ -81,12 +81,17 @@
       return 1 - smo((p - 0.52) / 0.48);
     };
 
-    // Desktop only: rise to center, then stay pinned for the rest of the sticky story.
-    // Must NOT fall with focus — that made the phone slide down on further scroll.
+    // Desktop only: rise to center, then stay pinned (no slide-down with focus).
     const pinFromProgress = (p) => {
       if (!largeMq.matches) return 0;
       if (p <= 0.4) return smo(p / 0.4);
       return 1;
+    };
+
+    // End of sticky runway: wipe phone upward off-screen before/as sticky releases.
+    const wipeFromProgress = (p) => {
+      if (p <= 0.78) return 0;
+      return smo((p - 0.78) / 0.22);
     };
 
     const clearCopyInline = () => {
@@ -102,7 +107,9 @@
       const large = largeMq.matches;
       const focus = focusFromProgress(p);
       const pin = pinFromProgress(p);
-      story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
+      const wipe = wipeFromProgress(p);
+      story.dataset.storyFocus =
+        wipe < 0.35 && (large ? pin : focus) > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
@@ -142,26 +149,38 @@
         dx = (targetCX - layoutCX) * pin;
         dy = (targetCY - layoutCY) * pin;
 
-        const hw = (rect.width * zoom) / 2;
-        const hh = (rect.height * zoom) / 2;
-        let cx = layoutCX + dx;
-        let cy = layoutCY + dy;
-        const minX = vp.ox + sl + PAD + hw;
-        const maxX = vp.ox + vp.w - sr - PAD - hw;
-        const minY = vp.oy + st + PAD + hh;
-        const maxY = vp.oy + vp.h - sb - PAD - hh;
-        if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
-        else cx = targetCX;
-        if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
-        else cy = targetCY;
-        dx = cx - layoutCX;
-        dy = cy - layoutCY;
+        // While wiping upward, skip vertical clamp so the phone can leave the viewport.
+        if (wipe < 0.02) {
+          const hw = (rect.width * zoom) / 2;
+          const hh = (rect.height * zoom) / 2;
+          let cx = layoutCX + dx;
+          let cy = layoutCY + dy;
+          const minX = vp.ox + sl + PAD + hw;
+          const maxX = vp.ox + vp.w - sr - PAD - hw;
+          const minY = vp.oy + st + PAD + hh;
+          const maxY = vp.oy + vp.h - sb - PAD - hh;
+          if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
+          else cx = targetCX;
+          if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
+          else cy = targetCY;
+          dx = cx - layoutCX;
+          dy = cy - layoutCY;
+        }
       }
-      // Mobile: no center slide — scale in place only (dx/dy stay 0).
+      // Mobile: no center slide during story — scale in place only (dx/dy stay 0).
+
+      // After sticky story: wipe phone upward off-screen (normal exit into lower page).
+      const wipeY = -wipe * (vp.h + rect.height);
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
-        "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
+        "translate3d(" +
+        dx.toFixed(2) +
+        "px," +
+        (dy + wipeY).toFixed(2) +
+        "px,0) scale(" +
+        zoom.toFixed(4) +
+        ")";
 
       // Scroll-past: left/top copy rides real sticky travel upward while phone stays put.
       // Lower page sections sit below .scroll-story and push down until sticky releases.
