@@ -322,8 +322,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         )
         let host = UIHostingController(rootView: ContentView()
             .environmentObject(AppSettings.shared)
-            .environmentObject(AuthSessionStore.shared)
-            .environment(\.accessibilityReduceMotion, true))
+            .environmentObject(AuthSessionStore.shared))
         host.overrideUserInterfaceStyle = .dark
         parent.addChild(host)
         let view = try XCTUnwrap(host.view)
