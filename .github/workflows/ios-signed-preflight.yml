@@ -5,8 +5,8 @@ name: iOS Signed Preflight – No Upload
 # Codemagic is NOT part of this release path.
 #
 # Hardcoded pins (not workflow inputs):
-#   PRODUCT_PIN       = 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
-#   FASTLANE_INFRA_PIN= 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+#   PRODUCT_PIN       = 528b26c618ca4fb730cf1b369aed62d6310082a2
+#   FASTLANE_INFRA_PIN= 528b26c618ca4fb730cf1b369aed62d6310082a2
 #   ALLOWED_BRANCH    = cursor/scootercheck-51-internal-tf-b100
 
 on:
@@ -39,8 +39,8 @@ jobs:
       # Non-secret policy pins only (job-wide). Signing secrets are step-scoped below.
       EXPECTED_RELEASE_SHA: ${{ inputs.release_sha }}
       PREFLIGHT_BUILD_NUMBER: ${{ inputs.preflight_build_number }}
-      PRODUCT_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
-      FASTLANE_INFRA_PIN: 960a9059db8e12f9ee2f1de476581a1e4d09b3d0
+      PRODUCT_PIN: 528b26c618ca4fb730cf1b369aed62d6310082a2
+      FASTLANE_INFRA_PIN: 528b26c618ca4fb730cf1b369aed62d6310082a2
       ALLOWED_RELEASE_BRANCH: cursor/scootercheck-51-internal-tf-b100
       EXPECTED_BUNDLE_ID: com.scootercheck.app
 

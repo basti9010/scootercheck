@@ -10,8 +10,8 @@
 
 | Pin | Value |
 |-----|-------|
-| `PRODUCT_PIN` | `960a9059db8e12f9ee2f1de476581a1e4d09b3d0` |
-| `FASTLANE_INFRA_PIN` | `960a9059db8e12f9ee2f1de476581a1e4d09b3d0` |
+| `PRODUCT_PIN` | `528b26c618ca4fb730cf1b369aed62d6310082a2` |
+| `FASTLANE_INFRA_PIN` | `528b26c618ca4fb730cf1b369aed62d6310082a2` |
 | `ALLOWED_RELEASE_BRANCH` | `cursor/scootercheck-51-internal-tf-b100` |
 | `EXPECTED_BUNDLE_ID` | `com.scootercheck.app` |
 
@@ -59,7 +59,7 @@ Ohne dieses Environment kann der gehärtete TestFlight-Job nach Merge nicht erfo
 2. **MANDATORY before any upload:** Create Environment `testflight-release` with required reviewers.
 3. Merge **#155 only** into `main` (infra + docs + scripts). Do **not** merge #154 in this step.
 4. Confirm Actions lists **iOS Signed Preflight – No Upload**.
-5. Run signed preflight with `release_sha=960a9059db8e12f9ee2f1de476581a1e4d09b3d0` (full 40 hex). Expect IPA artifact + verify env; `upload_status=NOT_EXECUTED`.
+5. Run signed preflight with `release_sha=528b26c618ca4fb730cf1b369aed62d6310082a2` (full 40 hex). Expect IPA artifact + verify env; `upload_status=NOT_EXECUTED`.
 6. Separate explicit Owner Freigabe required before **TestFlight** dispatch (`confirm_upload=UPLOAD`).
 
 ## Security controls implemented
