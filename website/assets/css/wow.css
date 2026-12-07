@@ -387,19 +387,20 @@
     padding-top:8px !important;
     padding-bottom:8px !important;
   }
-  /* Phone first — fully in the first screen under the nav */
+  /* Phone first — fill the first screen under the nav (hero copy sits below and can scroll) */
   .scroll-story #phone-slot{
     order:-1;
-    width:min(100%,340px);
+    width:min(100%,360px);
     margin:0 auto;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 120px);
+    /* Almost full remaining viewport — do not reserve a large band for hero copy */
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 16px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     z-index:2;
   }
   .scroll-story .device{
-    width:min(100%,min(340px,var(--phone-w-from-h))) !important;
+    width:min(92vw,min(360px,var(--phone-w-from-h))) !important;
     max-width:100% !important;
     margin:0 auto;
   }
