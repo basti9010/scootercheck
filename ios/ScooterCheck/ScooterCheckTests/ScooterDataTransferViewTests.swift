@@ -304,8 +304,57 @@ final class ScooterDataTransferViewTests: XCTestCase {
         try renderCard("connecting", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .connecting)
         try renderCard("scanning", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .scanning)
 
+        try renderXRHomeSnapshot(in: dir)
+
         let marker = dir.appendingPathComponent("READY.txt")
         try "ok".write(to: marker, atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
+    private func renderXRHomeSnapshot(in directory: URL) throws {
+        let size = CGSize(width: 414, height: 896)
+        let parent = try XCTUnwrap(
+            UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+                .first(where: { $0.isKeyWindow })?
+                .rootViewController
+        )
+        let host = UIHostingController(rootView: ContentView()
+            .environmentObject(AppSettings.shared)
+            .environmentObject(AuthSessionStore.shared)
+            .environment(\.accessibilityReduceMotion, true))
+        host.overrideUserInterfaceStyle = .dark
+        parent.addChild(host)
+        let view = try XCTUnwrap(host.view)
+        view.frame = CGRect(origin: .zero, size: size)
+        parent.view.addSubview(view)
+        host.didMove(toParent: parent)
+        defer {
+            host.willMove(toParent: nil)
+            view.removeFromSuperview()
+            host.removeFromParent()
+        }
+
+        view.layoutIfNeeded()
+        // Match the XR portrait insets even when CI runs on a newer simulator.
+        host.additionalSafeAreaInsets = UIEdgeInsets(
+            top: 44 - view.safeAreaInsets.top,
+            left: 0,
+            bottom: 34 - view.safeAreaInsets.bottom,
+            right: 0
+        )
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if !view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) {
+                view.layer.render(in: context.cgContext)
+            }
+        }
+        let png = try XCTUnwrap(image.pngData())
+        try png.write(to: directory.appendingPathComponent("diag_snapshot_iphone_xr_home.png"))
     }
 
     // MARK: - Helpers
