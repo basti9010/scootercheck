@@ -22,11 +22,11 @@ To enable autonomous Preflight/TestFlight dispatch later:
 | Field | Value |
 |-------|-------|
 | Release SHA | `528b26c618ca4fb730cf1b369aed62d6310082a2` |
-| Preflight run | _(pending — start Signed Preflight for UX tip)_ |
+| Preflight run | [47784738595](https://github.com/basti9010/scootercheck/actions/runs/47784738595) |
 | Artifact | `ScooterCheck-signed-preflight-528b26c` |
-| IPA SHA-256 | _(set after Signed Preflight)_ |
+| IPA SHA-256 | `72ff21ba92eb3f35b281959bb629ae9ec159da6945e2424b53b465a32ec63a61` |
 | CFBundleShortVersionString | `1.0.0` |
-| CFBundleVersion (TF build) | `911` (pending Preflight) |
+| CFBundleVersion (TF build) | `911` |
 | Bundle ID | `com.scootercheck.app` |
 | Signing | Apple Distribution (Match readonly) |
 | get-task-allow | false |
