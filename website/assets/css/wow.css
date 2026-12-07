@@ -4,10 +4,11 @@
 
 .scroll-story{
   position:relative;
-  height:220vh;
+  height:260vh;
   width:100%;
   --sc-safe-top:env(safe-area-inset-top,0px);
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
+  --story-wipe:0;
 }
 .scroll-story-sticky{
   position:sticky;
@@ -65,10 +66,13 @@
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
 }
-/* Lower page copy waits below the tall sticky runway, then enters after release */
-.scroll-story + .faq-teaser{
+/* Following copy: JS fades in on scroll, flushed to --story-wipe */
+.scroll-story + .faq-teaser,
+.explorer{
   position:relative;
   z-index:1;
+  transition:none;
+  backface-visibility:hidden;
 }
 .scroll-story .device{
   transform:translateZ(0);
@@ -76,7 +80,7 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story{height:240vh}
+  .scroll-story{height:300vh}
   .scroll-story #phone-slot{
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
@@ -277,7 +281,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story{height:180vh}
+  .scroll-story{height:220vh}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}

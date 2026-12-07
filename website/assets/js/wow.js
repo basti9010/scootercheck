@@ -24,6 +24,10 @@
     let viewW = 0;
     const device = phoneSlot.querySelector(".device");
     const sticky = story.querySelector(".scroll-story-sticky");
+    const followBlocks = [
+      document.getElementById("wissen-teaser"),
+      document.getElementById("entdecken"),
+    ].filter(Boolean);
     const largeMq = matchMedia("(min-width: 900px)");
     const PAD = 12;
 
@@ -88,10 +92,10 @@
       return 1;
     };
 
-    // End of sticky runway: wipe phone upward off-screen before/as sticky releases.
+    // Slow upward wipe across the second half of the sticky runway.
     const wipeFromProgress = (p) => {
-      if (p <= 0.78) return 0;
-      return smo((p - 0.78) / 0.22);
+      if (p <= 0.48) return 0;
+      return smo((p - 0.48) / 0.52);
     };
 
     const clearCopyInline = () => {
@@ -101,6 +105,34 @@
       copy.style.visibility = "";
       copy.style.color = "";
       copyBlocked = false;
+    };
+
+    const clearFollowInline = () => {
+      for (const el of followBlocks) {
+        el.style.opacity = "";
+        el.style.transform = "";
+        el.style.willChange = "";
+      }
+    };
+
+    // Following copy fades in on scroll, flushed to the same wipe ease as the phone exit.
+    const paintFollow = (wipeAmt, vp) => {
+      if (reduced.matches) {
+        clearFollowInline();
+        return;
+      }
+      for (const el of followBlocks) {
+        const r = el.getBoundingClientRect();
+        const start = vp.h * 0.96;
+        const end = vp.h * 0.38;
+        const byScroll = smo(
+          Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)))
+        );
+        const t = Math.max(byScroll, wipeAmt);
+        el.style.willChange = "opacity, transform";
+        el.style.opacity = t.toFixed(4);
+        el.style.transform = "translate3d(0," + ((1 - t) * 36).toFixed(2) + "px,0)";
+      }
     };
 
     const paint = (p) => {
@@ -131,8 +163,10 @@
       if (p <= 0.02) {
         phoneSlot.style.transform = "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
         clearCopyInline();
+        paintFollow(0, vp);
         if (progressFill) progressFill.style.transform = "scaleX(0)";
         story.style.setProperty("--story-p", "0");
+        story.style.setProperty("--story-wipe", "0");
         story.dataset.storyDone = "false";
         return;
       }
@@ -169,8 +203,8 @@
       }
       // Mobile: no center slide during story — scale in place only (dx/dy stay 0).
 
-      // After sticky story: wipe phone upward off-screen (normal exit into lower page).
-      const wipeY = -wipe * (vp.h + rect.height);
+      // Slow wipe upward — distance matched so exit lands flush with following copy.
+      const wipeY = -wipe * (vp.h * 0.72 + rect.height * 0.4);
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
@@ -183,7 +217,6 @@
         ")";
 
       // Scroll-past: left/top copy rides real sticky travel upward while phone stays put.
-      // Lower page sections sit below .scroll-story and push down until sticky releases.
       const travel = Math.max(1, storyH - viewH);
       const copyY = -p * travel;
       const copyOpacity = Math.max(0, 1 - smo(Math.min(1, p / 0.42)) * 1.05);
@@ -206,11 +239,14 @@
         }
       }
 
+      paintFollow(wipe, vp);
+
       if (progressFill) {
         progressFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
       }
 
       story.style.setProperty("--story-p", p.toFixed(4));
+      story.style.setProperty("--story-wipe", wipe.toFixed(4));
       const done = p > 0.97;
       if ((story.dataset.storyDone === "true") !== done) {
         story.dataset.storyDone = done ? "true" : "false";
@@ -222,6 +258,7 @@
       if (reduced.matches) {
         current = target = 0;
         paint(0);
+        clearFollowInline();
         running = false;
         return;
       }
