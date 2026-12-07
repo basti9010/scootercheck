@@ -6,48 +6,140 @@
     const story = document.getElementById("scroll-story");
     const phoneSlot = document.getElementById("phone-slot");
     const copy = document.querySelector("#demo .herotext");
+    const progressFill = story?.querySelector(".scroll-progress > i");
     if (!story || !phoneSlot || !copy) return;
 
-    const apply = () => {
+    // Compositor-only props: transform + opacity. No per-frame filter/width.
+    phoneSlot.style.willChange = "transform";
+    copy.style.willChange = "transform, opacity";
+    if (progressFill) progressFill.style.willChange = "transform";
+
+    let target = 0;
+    let current = 0;
+    let raf = 0;
+    let running = false;
+    let copyBlocked = false;
+    let storyH = 0;
+    let viewH = 0;
+
+    const measure = () => {
+      storyH = story.offsetHeight;
+      viewH = innerHeight;
+    };
+
+    const readTarget = () => {
+      if (reduced.matches) return 1;
+      const travel = Math.max(1, storyH - viewH);
+      // Avoid layout thrash: offsetTop + pageYOffset instead of getBoundingClientRect each frame
+      const top = story.getBoundingClientRect().top;
+      return Math.min(1, Math.max(0, -top / travel));
+    };
+
+    const paint = (p) => {
+      const fade = Math.min(1, p / 0.55);
+      const zoom = 0.86 + p * 0.28;
+      const lift = (1 - p) * -6.3;
+      const copyY = -p * 28;
+      const copyScale = 1 - p * 0.04;
+
+      // translate3d + scale keep the phone on the GPU layer
+      phoneSlot.style.transform =
+        "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
+      copy.style.opacity = (1 - fade * 0.92).toFixed(4);
+      copy.style.transform =
+        "translate3d(0," + copyY.toFixed(2) + "px,0) scale(" + copyScale.toFixed(4) + ")";
+
+      if (progressFill) {
+        progressFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
+      }
+
+      const block = fade > 0.85;
+      if (block !== copyBlocked) {
+        copyBlocked = block;
+        copy.style.pointerEvents = block ? "none" : "";
+      }
+
+      story.style.setProperty("--story-p", p.toFixed(4));
+      const done = p > 0.97;
+      if ((story.dataset.storyDone === "true") !== done) {
+        story.dataset.storyDone = done ? "true" : "false";
+      }
+    };
+
+    const tick = () => {
+      raf = 0;
       if (reduced.matches) {
-        story.style.setProperty("--story-p", "1");
-        story.dataset.storyDone = "true";
-        copy.style.opacity = "";
-        copy.style.transform = "";
-        phoneSlot.style.transform = "";
-        phoneSlot.style.filter = "";
+        current = target = 1;
+        paint(1);
+        running = false;
         return;
       }
-      const rect = story.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - innerHeight);
-      const raw = Math.min(1, Math.max(0, -rect.top / travel));
-      story.style.setProperty("--story-p", raw.toFixed(4));
-      story.dataset.storyDone = raw > 0.97 ? "true" : "false";
 
-      // 0 → copy dominant; 1 → phone fills focus
-      const fade = Math.min(1, raw / 0.55);
-      const zoom = 0.86 + raw * 0.28; // 0.86 → 1.14
-      const lift = (1 - raw) * 18;
-      copy.style.opacity = String(1 - fade * 0.92);
-      copy.style.transform = `translateY(${-raw * 28}px) scale(${1 - raw * 0.04})`;
-      copy.style.pointerEvents = fade > 0.85 ? "none" : "";
-      phoneSlot.style.transform = `translateY(${lift * -0.35}px) scale(${zoom})`;
-      phoneSlot.style.filter = `drop-shadow(0 ${12 + raw * 28}px ${24 + raw * 40}px rgba(0,0,0,${0.28 + raw * 0.25}))`;
+      target = readTarget();
+      // Critically-damped-ish lerp — smooth without rubber-banding past the scroll
+      const delta = target - current;
+      if (Math.abs(delta) < 0.00035) {
+        current = target;
+        paint(current);
+        running = false;
+        return;
+      }
+      current += delta * 0.22;
+      paint(current);
+      running = true;
+      raf = requestAnimationFrame(tick);
     };
 
-    let ticking = false;
+    const kick = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(tick);
+    };
+
     const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        apply();
-      });
+      // Keep the loop warm while the user scrolls
+      if (!running) kick();
+      else target = readTarget();
     };
+
+    const onResize = () => {
+      measure();
+      current = target = readTarget();
+      paint(current);
+    };
+
+    const resetReduced = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      running = false;
+      phoneSlot.style.willChange = "";
+      copy.style.willChange = "";
+      if (progressFill) progressFill.style.willChange = "";
+      if (reduced.matches) {
+        phoneSlot.style.transform = "";
+        phoneSlot.style.filter = "";
+        copy.style.opacity = "";
+        copy.style.transform = "";
+        copy.style.pointerEvents = "";
+        if (progressFill) progressFill.style.transform = "";
+        story.style.setProperty("--story-p", "1");
+        story.dataset.storyDone = "true";
+        return;
+      }
+      phoneSlot.style.willChange = "transform";
+      copy.style.willChange = "transform, opacity";
+      if (progressFill) progressFill.style.willChange = "transform";
+      measure();
+      current = target = readTarget();
+      paint(current);
+    };
+
+    measure();
+    current = target = readTarget();
+    paint(current);
+
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll, { passive: true });
-    reduced.addEventListener("change", apply);
-    apply();
+    addEventListener("resize", onResize, { passive: true });
+    reduced.addEventListener("change", resetReduced);
   }
 
   /* ---------- 3D model stage carousel ---------- */

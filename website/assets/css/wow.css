@@ -26,15 +26,24 @@
   transform-origin:center center;
 }
 .scroll-story .herotext{
-  transition:opacity .2s linear, transform .2s linear;
-  will-change:opacity, transform;
+  /* No CSS transition — JS lerp owns opacity/transform to avoid fighting scroll */
+  transition:none;
+  transform:translate3d(0,0,0);
+  backface-visibility:hidden;
 }
 .scroll-story #phone-slot{
   transform-origin:center center;
-  will-change:transform, filter;
+  transform:translate3d(0,0,0) scale(.86);
   transition:none;
+  backface-visibility:hidden;
+  /* Static shadow — per-frame filter drop-shadow was the main stutter source */
+  filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
+  contain:layout style;
 }
-.scroll-story[data-story-done="true"] .herotext{opacity:1;transform:none}
+.scroll-story .device{
+  transform:translateZ(0);
+  backface-visibility:hidden;
+}
 .scroll-progress{
   position:absolute;
   left:var(--sc-gutter);
@@ -49,8 +58,11 @@
 .scroll-progress > i{
   display:block;
   height:100%;
-  width:calc(var(--story-p, 0) * 100%);
+  width:100%;
+  transform-origin:left center;
+  transform:scaleX(var(--story-p, 0));
   background:linear-gradient(90deg,#4db8a0,#9cf0dc);
+  will-change:transform;
 }
 
 /* 3D model stage carousel */
