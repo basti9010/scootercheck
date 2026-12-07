@@ -16,13 +16,18 @@
 .scroll-story-track{
   position:relative;
   z-index:1;
-  height:140vh;
+  /* Always taller than the locked sticky viewport so FAQ stays below the stage */
+  height:calc(100dvh + 45vh);
 }
 .scroll-story-sticky{
   position:sticky;
   top:0;
+  /* Hard lock to one viewport — growing past this let FAQ intersect the phone stage */
+  height:100svh;
+  height:100dvh;
   min-height:100svh;
   min-height:100dvh;
+  max-height:100dvh;
   display:flex;
   align-items:center;
   width:100%;
@@ -117,7 +122,7 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story-track{height:150vh}
+  .scroll-story-track{height:calc(100dvh + 55vh)}
   .scroll-story #phone-slot{
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
@@ -317,7 +322,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:132vh}
+  .scroll-story-track{height:calc(100dvh + 40vh)}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
