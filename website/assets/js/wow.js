@@ -21,28 +21,51 @@
     let copyBlocked = false;
     let storyH = 0;
     let viewH = 0;
+    let zoomMin = 0.86;
+    let zoomMax = 1.14;
+    const device = phoneSlot.querySelector(".device");
+    const sticky = story.querySelector(".scroll-story-sticky");
+
+    const safeInset = (side) => {
+      const probe = getComputedStyle(story).getPropertyValue("--sc-safe-" + side);
+      const n = parseFloat(probe);
+      return Number.isFinite(n) ? n : 0;
+    };
 
     const measure = () => {
       storyH = story.offsetHeight;
-      viewH = innerHeight;
+      viewH = visualViewport?.height || innerHeight;
+      // Cap zoom so the scaled phone stays inside the safe sticky viewport
+      const baseH = device?.offsetHeight || 0;
+      const avail =
+        (sticky?.clientHeight || viewH) -
+        safeInset("top") -
+        safeInset("bottom") -
+        24;
+      if (baseH > 0 && avail > 0) {
+        zoomMax = Math.min(1.14, Math.max(0.82, (avail / baseH) * 0.98));
+        zoomMin = Math.min(0.86, zoomMax * 0.78);
+      } else {
+        zoomMin = 0.86;
+        zoomMax = 1.14;
+      }
     };
 
     const readTarget = () => {
       if (reduced.matches) return 1;
       const travel = Math.max(1, storyH - viewH);
-      // Avoid layout thrash: offsetTop + pageYOffset instead of getBoundingClientRect each frame
       const top = story.getBoundingClientRect().top;
       return Math.min(1, Math.max(0, -top / travel));
     };
 
     const paint = (p) => {
       const fade = Math.min(1, p / 0.55);
-      const zoom = 0.86 + p * 0.28;
-      const lift = (1 - p) * -6.3;
+      const zoom = zoomMin + p * (zoomMax - zoomMin);
+      // Keep bottom of phone anchored so home-indicator edge stays in frame
+      const lift = (1 - p) * -4;
       const copyY = -p * 28;
       const copyScale = 1 - p * 0.04;
 
-      // translate3d + scale keep the phone on the GPU layer
       phoneSlot.style.transform =
         "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
       copy.style.opacity = (1 - fade * 0.92).toFixed(4);
@@ -139,6 +162,8 @@
 
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onResize, { passive: true });
+    visualViewport?.addEventListener("resize", onResize, { passive: true });
+    visualViewport?.addEventListener("scroll", onScroll, { passive: true });
     reduced.addEventListener("change", resetReduced);
   }
 

@@ -5,15 +5,23 @@
   position:relative;
   height:220vh;
   width:100%;
+  --sc-safe-top:env(safe-area-inset-top,0px);
+  --sc-safe-bottom:env(safe-area-inset-bottom,0px);
 }
 .scroll-story-sticky{
   position:sticky;
   top:0;
   min-height:100svh;
+  min-height:100dvh;
   display:flex;
   align-items:center;
   width:100%;
-  overflow:clip;
+  /* Allow scaled phone to stay visible; clip only horizontal bleed */
+  overflow-x:clip;
+  overflow-y:visible;
+  padding-top:var(--sc-safe-top);
+  padding-bottom:max(12px,var(--sc-safe-bottom));
+  box-sizing:border-box;
 }
 .scroll-story-sticky > #demo{
   width:min(var(--sc-band),100%) !important;
@@ -22,8 +30,11 @@
   margin-right:auto !important;
   padding-left:var(--sc-gutter) !important;
   padding-right:var(--sc-gutter) !important;
+  padding-top:clamp(12px,2vh,28px) !important;
+  padding-bottom:clamp(12px,2vh,28px) !important;
   box-sizing:border-box !important;
   transform-origin:center center;
+  align-items:center;
 }
 .scroll-story .herotext{
   /* No CSS transition — JS lerp owns opacity/transform to avoid fighting scroll */
@@ -32,28 +43,32 @@
   backface-visibility:hidden;
 }
 .scroll-story #phone-slot{
-  transform-origin:center center;
+  transform-origin:center bottom;
   transform:translate3d(0,0,0) scale(.86);
   transition:none;
   backface-visibility:hidden;
   /* Static shadow — per-frame filter drop-shadow was the main stutter source */
   filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
-  contain:layout style;
+  /* Leave headroom so max scroll-zoom (~1.14) still fits the safe viewport */
+  --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 64px);
+  --phone-w-from-h:calc(var(--phone-max-h) / 1.14 * 390 / 844);
 }
 .scroll-story .device{
   transform:translateZ(0);
   backface-visibility:hidden;
+  width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 .scroll-progress{
   position:absolute;
   left:var(--sc-gutter);
-  bottom:18px;
+  bottom:max(18px,calc(var(--sc-safe-bottom) + 8px));
   width:min(180px,40%);
   height:3px;
   border-radius:99px;
   background:#ffffff14;
   overflow:hidden;
   pointer-events:none;
+  z-index:2;
 }
 .scroll-progress > i{
   display:block;
