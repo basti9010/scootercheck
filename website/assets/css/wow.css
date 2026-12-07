@@ -38,22 +38,6 @@
   box-sizing:border-box;
   isolation:isolate;
   background:#0d1217;
-  /* Mid-top glow pinned to sticky viewport; fades while swiping so it never looks lost */
-  --story-p:0;
-}
-.scroll-story-sticky::before{
-  content:"";
-  position:absolute;
-  left:50%;
-  top:max(12%,calc(var(--sc-safe-top) + 48px));
-  transform:translate(-50%,0);
-  width:min(92%,640px);
-  height:150px;
-  background:radial-gradient(ellipse at center,rgba(107,219,194,.2),transparent 70%);
-  pointer-events:none;
-  z-index:0;
-  opacity:calc(1 - (var(--story-p) * 1.25));
-  transition:none;
 }
 .scroll-story-sticky > #demo{
   width:min(var(--sc-band),100%) !important;
@@ -404,9 +388,31 @@ body{
   to{transform:translate(calc(-50% + .85rem),-1rem) scale(1.05)}
 }
 .layout,
-.webhead,
 .site-footer,
 .skip-link{
+  position:relative;
+  z-index:1;
+}
+/* Teal menu glow — sits in the top nav band (not the sticky phone stage) */
+.webhead{
+  position:relative;
+  z-index:4;
+  overflow:visible;
+  isolation:isolate;
+}
+.webhead::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-55%);
+  width:min(110%,720px);
+  height:120px;
+  background:radial-gradient(ellipse at center,rgba(107,219,194,.26),transparent 68%);
+  pointer-events:none;
+  z-index:0;
+}
+.webhead > *{
   position:relative;
   z-index:1;
 }
