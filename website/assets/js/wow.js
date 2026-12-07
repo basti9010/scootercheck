@@ -67,7 +67,8 @@
       return x * x * (3 - 2 * x);
     };
 
-    // Desktop: grow → brief hold → long glide back. Mobile: mild in-place scale only.
+    // Zoom focus: grow → brief hold → long glide back (scale only).
+    // Mobile: mild in-place scale. Desktop translation uses pinFromProgress separately.
     const focusFromProgress = (p) => {
       if (!largeMq.matches) {
         if (p <= 0.5) return smo(p / 0.5);
@@ -76,8 +77,16 @@
       }
       if (p <= 0.4) return smo(p / 0.4);
       if (p <= 0.52) return 1;
-      // Further scroll glides cleanly back to rest (majority of the remaining travel).
+      // Further scroll glides zoom cleanly back — position stays pinned (see pinFromProgress).
       return 1 - smo((p - 0.52) / 0.48);
+    };
+
+    // Desktop only: rise to center, then stay pinned for the rest of the sticky story.
+    // Must NOT fall with focus — that made the phone slide down on further scroll.
+    const pinFromProgress = (p) => {
+      if (!largeMq.matches) return 0;
+      if (p <= 0.4) return smo(p / 0.4);
+      return 1;
     };
 
     const clearCopyInline = () => {
@@ -92,7 +101,8 @@
     const paint = (p) => {
       const large = largeMq.matches;
       const focus = focusFromProgress(p);
-      story.dataset.storyFocus = focus > 0.55 ? "true" : "false";
+      const pin = pinFromProgress(p);
+      story.dataset.storyFocus = pin > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
@@ -124,13 +134,13 @@
       let dy = 0;
 
       if (large) {
-        // Desktop only: slide to true viewport center, then glide back with focus.
+        // Desktop: pin to viewport center; stay there while zoom glides back (no slide-down).
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
         const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
-        dx = (targetCX - layoutCX) * focus;
-        dy = (targetCY - layoutCY) * focus;
+        dx = (targetCX - layoutCX) * pin;
+        dy = (targetCY - layoutCY) * pin;
 
         const hw = (rect.width * zoom) / 2;
         const hh = (rect.height * zoom) / 2;
@@ -154,8 +164,10 @@
         "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
 
       const copyY = large ? -p * 20 : 0;
-      const copyScale = 1 - focus * (large ? 0.03 : 0.02);
-      const copyOpacity = Math.max(0, 1 - focus * (large ? 1.05 : 0.85));
+      // Desktop copy follows pin (stays hidden while phone stays centered).
+      const copyAmt = large ? pin : focus;
+      const copyScale = 1 - copyAmt * (large ? 0.03 : 0.02);
+      const copyOpacity = Math.max(0, 1 - copyAmt * (large ? 1.05 : 0.85));
 
       if (copyOpacity <= 0.02) {
         copy.style.opacity = "0";
