@@ -10,11 +10,11 @@
 | Field | Value |
 |-------|-------|
 | Release SHA | `960a9059db8e12f9ee2f1de476581a1e4d09b3d0` |
-| Preflight run | `(set after Signed Preflight)` |
+| Preflight run | [47759214015](https://github.com/basti9010/scootercheck/actions/runs/47759214015) |
 | Artifact | `ScooterCheck-signed-preflight-960a905` |
-| IPA SHA-256 | `(set after Signed Preflight)` |
+| IPA SHA-256 | `6ced94bb2428b9630e572fefd39ffe6ce77853daab6bdb56a4b2393f43faf312` |
 | CFBundleShortVersionString | `1.0.0` |
-| CFBundleVersion (TF build) | `(set after Signed Preflight)` |
+| CFBundleVersion (TF build) | `910` |
 | Bundle ID | `com.scootercheck.app` |
 | Signing | Apple Distribution (Match readonly) |
 | get-task-allow | false |
