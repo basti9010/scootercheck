@@ -111,7 +111,7 @@
       }
     };
 
-    // Following copy fades in as it enters — it pushes the sticky phone up; never covers it.
+    // Fade following copy in as it enters from below — opacity only (no translate over the phone).
     const paintFollow = (vp) => {
       if (reduced.matches) {
         clearFollowInline();
@@ -120,13 +120,13 @@
       for (const el of followBlocks) {
         const r = el.getBoundingClientRect();
         const start = vp.h * 0.98;
-        const end = vp.h * 0.45;
+        const end = vp.h * 0.5;
         const t = smo(
           Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)))
         );
-        el.style.willChange = "opacity, transform";
+        el.style.willChange = "opacity";
+        el.style.transform = "";
         el.style.opacity = Math.max(0.001, t).toFixed(4);
-        el.style.transform = "translate3d(0," + ((1 - t) * 20).toFixed(2) + "px,0)";
       }
     };
 

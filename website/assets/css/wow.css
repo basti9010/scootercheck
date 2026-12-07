@@ -10,9 +10,10 @@
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
   --story-wipe:0;
 }
-/* Pin/zoom runway only — following text comes next and pushes the phone up normally */
+/* Pin/zoom runway — FAQ is a sibling AFTER scroll-story and pushes sticky up (never overlays) */
 .scroll-story-track{
   position:relative;
+  z-index:2;
   height:140vh;
 }
 .scroll-story-sticky{
@@ -28,8 +29,6 @@
   padding-top:var(--sc-safe-top);
   padding-bottom:max(12px,var(--sc-safe-bottom));
   box-sizing:border-box;
-  /* Above following copy so the phone never vanishes behind text */
-  z-index:3;
   isolation:isolate;
   background:#0d1217;
 }
@@ -76,15 +75,15 @@
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
 }
-/* Following copy sits after the track and pushes the sticky phone up on release */
-.scroll-story .faq-teaser,
+/* Following copy is below the story in DOM — no z-index, never paints over the phone */
+.faq-teaser,
 .explorer{
   position:relative;
-  z-index:1;
+  z-index:auto;
   transition:none;
   backface-visibility:hidden;
 }
-.scroll-story .faq-teaser{
+.faq-teaser{
   margin-top:0 !important;
   padding-top:28px !important;
   padding-bottom:28px !important;
