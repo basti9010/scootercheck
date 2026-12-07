@@ -94,12 +94,6 @@
       return 1;
     };
 
-    // Slow wipe across most of the remaining runway (long track = gradual exit).
-    const wipeFromProgress = (p) => {
-      if (p <= 0.32) return 0;
-      return smo((p - 0.32) / 0.68);
-    };
-
     const clearCopyInline = () => {
       copy.style.opacity = "";
       copy.style.transform = "";
@@ -117,27 +111,22 @@
       }
     };
 
-    // Following copy fades in with the wipe / viewport enter (stays hidden under sticky phone).
-    const paintFollow = (wipeAmt, vp) => {
+    // Following copy fades in as it enters — it pushes the sticky phone up; never covers it.
+    const paintFollow = (vp) => {
       if (reduced.matches) {
         clearFollowInline();
         return;
       }
       for (const el of followBlocks) {
         const r = el.getBoundingClientRect();
-        const start = vp.h * 0.92;
-        const end = vp.h * 0.4;
-        const byScroll = smo(
+        const start = vp.h * 0.98;
+        const end = vp.h * 0.45;
+        const t = smo(
           Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)))
         );
-        // FAQ sits under sticky; fade in with the slow wipe so space never goes empty.
-        const t =
-          el.id === "wissen-teaser"
-            ? Math.max(smo(wipeAmt), byScroll * wipeAmt)
-            : Math.max(byScroll, wipeAmt);
         el.style.willChange = "opacity, transform";
-        el.style.opacity = t.toFixed(4);
-        el.style.transform = "translate3d(0," + ((1 - t) * 24).toFixed(2) + "px,0)";
+        el.style.opacity = Math.max(0.001, t).toFixed(4);
+        el.style.transform = "translate3d(0," + ((1 - t) * 20).toFixed(2) + "px,0)";
       }
     };
 
@@ -145,9 +134,7 @@
       const large = largeMq.matches;
       const focus = focusFromProgress(p);
       const pin = pinFromProgress(p);
-      const wipe = wipeFromProgress(p);
-      story.dataset.storyFocus =
-        wipe < 0.35 && (large ? pin : focus) > 0.55 ? "true" : "false";
+      story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
@@ -169,10 +156,9 @@
       if (p <= 0.02) {
         phoneSlot.style.transform = "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
         clearCopyInline();
-        paintFollow(0, vp);
+        paintFollow(vp);
         if (progressFill) progressFill.style.transform = "scaleX(0)";
         story.style.setProperty("--story-p", "0");
-        story.style.setProperty("--story-wipe", "0");
         story.dataset.storyDone = "false";
         return;
       }
@@ -181,7 +167,7 @@
       let dy = 0;
 
       if (large) {
-        // Desktop: pin to viewport center; stay there while zoom glides back (no slide-down).
+        // Desktop: pin to viewport center; stay pinned — exit is normal sticky push-up.
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
@@ -189,40 +175,28 @@
         dx = (targetCX - layoutCX) * pin;
         dy = (targetCY - layoutCY) * pin;
 
-        // While wiping upward, skip vertical clamp so the phone can leave the viewport.
-        if (wipe < 0.02) {
-          const hw = (rect.width * zoom) / 2;
-          const hh = (rect.height * zoom) / 2;
-          let cx = layoutCX + dx;
-          let cy = layoutCY + dy;
-          const minX = vp.ox + sl + PAD + hw;
-          const maxX = vp.ox + vp.w - sr - PAD - hw;
-          const minY = vp.oy + st + PAD + hh;
-          const maxY = vp.oy + vp.h - sb - PAD - hh;
-          if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
-          else cx = targetCX;
-          if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
-          else cy = targetCY;
-          dx = cx - layoutCX;
-          dy = cy - layoutCY;
-        }
+        const hw = (rect.width * zoom) / 2;
+        const hh = (rect.height * zoom) / 2;
+        let cx = layoutCX + dx;
+        let cy = layoutCY + dy;
+        const minX = vp.ox + sl + PAD + hw;
+        const maxX = vp.ox + vp.w - sr - PAD - hw;
+        const minY = vp.oy + st + PAD + hh;
+        const maxY = vp.oy + vp.h - sb - PAD - hh;
+        if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
+        else cx = targetCX;
+        if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
+        else cy = targetCY;
+        dx = cx - layoutCX;
+        dy = cy - layoutCY;
       }
-      // Mobile: no center slide during story — scale in place only (dx/dy stay 0).
-
-      // Gradual wipe — shorter distance + long progress span so it doesn't fly away.
-      const wipeY = -wipe * (vp.h * 0.42 + rect.height * 0.2);
+      // Mobile: no center slide — scale in place. Exit = following text pushes sticky up.
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
-        "translate3d(" +
-        dx.toFixed(2) +
-        "px," +
-        (dy + wipeY).toFixed(2) +
-        "px,0) scale(" +
-        zoom.toFixed(4) +
-        ")";
+        "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
 
-      // Scroll-past: left/top copy rides real sticky travel upward while phone stays put.
+      // Scroll-past: left/top copy rides sticky travel upward while phone stays put.
       const travel = Math.max(1, storyH - viewH);
       const copyY = -p * travel;
       const copyOpacity = Math.max(0, 1 - smo(Math.min(1, p / 0.42)) * 1.05);
@@ -245,14 +219,13 @@
         }
       }
 
-      paintFollow(wipe, vp);
+      paintFollow(vp);
 
       if (progressFill) {
         progressFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
       }
 
       story.style.setProperty("--story-p", p.toFixed(4));
-      story.style.setProperty("--story-wipe", wipe.toFixed(4));
       const done = p > 0.97;
       if ((story.dataset.storyDone === "true") !== done) {
         story.dataset.storyDone = done ? "true" : "false";
@@ -278,19 +251,13 @@
         running = false;
         return;
       }
-      // Slower lerp while wiping so the phone eases out instead of snapping away.
-      const wiping = current > 0.32 || target > 0.32;
-      const ease = wiping
+      const ease = largeMq.matches
         ? target < current
-          ? 0.16
-          : 0.1
-        : largeMq.matches
-          ? target < current
-            ? 0.28
-            : 0.2
-          : target < current
-            ? 0.34
-            : 0.22;
+          ? 0.28
+          : 0.2
+        : target < current
+          ? 0.34
+          : 0.22;
       current += delta * ease;
       paint(current);
       running = true;
