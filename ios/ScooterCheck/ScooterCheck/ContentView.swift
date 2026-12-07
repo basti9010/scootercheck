@@ -658,7 +658,7 @@ struct ContentView: View {
         let shouldShowRecentVehicles = !isScanning && ble.phase != .done
         let showsActiveSearchAnimation = isScanning
         let showsNearbySearch = !showsStartLanding
-        VStack(spacing: Theme.Space.section) {
+        return VStack(spacing: Theme.Space.section) {
             HStack(spacing: Theme.Space.sm) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
                     .font(.system(size: Theme.Icon.compact, weight: .medium))
