@@ -10,7 +10,8 @@
 .site-footer nav{display:flex;flex-wrap:wrap;gap:14px 18px}
 .site-footer a{color:#c9ced1;text-decoration:underline;text-underline-offset:3px}
 .site-footer a:hover{color:#83e5cd}
-.faq-teaser{margin-top:42px}
+.faq-teaser{width:min(1200px,100%);margin:42px auto 0;padding:24px clamp(18px,5vw,60px) 8px;border-top:1px solid #ffffff17;box-sizing:border-box}
+.faq-teaser>p{max-width:70ch}
 .faq-teaser .teaser-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:14px}
 .faq-teaser article{background:#1d232a;border:1px solid #ffffff17;border-radius:12px;padding:17px}
 .faq-teaser .more-link{display:inline-block;margin-top:16px;color:#83e5cd;font-weight:650;text-decoration:underline;text-underline-offset:3px}
