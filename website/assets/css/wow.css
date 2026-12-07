@@ -17,9 +17,8 @@
   display:flex;
   align-items:center;
   width:100%;
-  /* Allow scaled phone to stay visible; clip only horizontal bleed */
-  overflow-x:clip;
-  overflow-y:visible;
+  /* Keep scaled phone inside the browser viewport */
+  overflow:hidden;
   padding-top:var(--sc-safe-top);
   padding-bottom:max(12px,var(--sc-safe-bottom));
   box-sizing:border-box;
@@ -54,10 +53,12 @@
   transform:translate3d(0,0,0) scale(1);
   transition:none;
   backface-visibility:hidden;
-  /* Static shadow — per-frame filter drop-shadow was the main stutter source */
+  /* Static shadow — per-frame filter was a stutter source */
   filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
-  --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 64px);
+  /* Base size already viewport-clamped; JS zoom never exceeds fit */
+  --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+  max-width:100%;
 }
 .scroll-story .device{
   transform:translateZ(0);

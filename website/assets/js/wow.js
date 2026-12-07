@@ -21,39 +21,37 @@
     let copyBlocked = false;
     let storyH = 0;
     let viewH = 0;
-    let zoomMin = 1;
-    let zoomMax = 1.12;
-    let centerShift = 0;
+    let viewW = 0;
     const device = phoneSlot.querySelector(".device");
     const sticky = story.querySelector(".scroll-story-sticky");
     const largeMq = matchMedia("(min-width: 900px)");
+    const PAD = 12;
 
     const safeInset = (side) => {
-      const probe = getComputedStyle(story).getPropertyValue("--sc-safe-" + side);
-      const n = parseFloat(probe);
+      const probe = getComputedStyle(document.documentElement).getPropertyValue(
+        "env(safe-area-inset-" + side + ")"
+      );
+      // env() via getPropertyValue on root may be empty — read from story vars / fallback 0
+      const fromStory = getComputedStyle(story).getPropertyValue("--sc-safe-" + side);
+      const n = parseFloat(fromStory || probe || "0");
       return Number.isFinite(n) ? n : 0;
+    };
+
+    const viewportSize = () => {
+      const vv = visualViewport;
+      return {
+        w: vv?.width || innerWidth,
+        h: vv?.height || innerHeight,
+        ox: vv?.offsetLeft || 0,
+        oy: vv?.offsetTop || 0,
+      };
     };
 
     const measure = () => {
       storyH = story.offsetHeight;
-      viewH = visualViewport?.height || innerHeight;
-      const baseH = device?.offsetHeight || 0;
-      const avail =
-        (sticky?.clientHeight || viewH) -
-        safeInset("top") -
-        safeInset("bottom") -
-        24;
-      const large = largeMq.matches;
-      // Large screens: never start tiny — base scale 1, grow to fit viewport.
-      if (baseH > 0 && avail > 0) {
-        zoomMax = Math.min(large ? 1.22 : 1.12, Math.max(1, (avail / baseH) * 0.96));
-        zoomMin = large ? 1 : Math.min(1, zoomMax * 0.9);
-      } else {
-        zoomMin = 1;
-        zoomMax = large ? 1.18 : 1.1;
-      }
-      // Pull phone toward band center as copy fades (desktop two-column).
-      centerShift = large ? Math.min(220, Math.max(0, (copy.offsetWidth || 0) * 0.42)) : 0;
+      const vp = viewportSize();
+      viewW = vp.w;
+      viewH = vp.h;
     };
 
     const readTarget = () => {
@@ -63,8 +61,7 @@
       return Math.min(1, Math.max(0, -top / travel));
     };
 
-    // Map raw scroll progress → focus curve:
-    // grow+center 0–0.55, hold peak 0.55–0.78, ease shrink-back 0.78–1 (exit).
+    // grow+center 0–0.55, hold 0.55–0.78, ease shrink-back 0.78–1
     const focusFromProgress = (p) => {
       if (p <= 0.55) return p / 0.55;
       if (p <= 0.78) return 1;
@@ -84,6 +81,23 @@
       const focus = focusFromProgress(p);
       story.dataset.storyFocus = focus > 0.55 ? "true" : "false";
 
+      // Measure unscaled layout box (sync clear+apply avoids flicker).
+      phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
+      const rect = (device || phoneSlot).getBoundingClientRect();
+      const vp = viewportSize();
+      const st = safeInset("top");
+      const sb = safeInset("bottom");
+      const sl = safeInset("left");
+      const sr = safeInset("right");
+
+      const availW = Math.max(1, vp.w - sl - sr - PAD * 2);
+      const availH = Math.max(1, vp.h - st - sb - PAD * 2);
+      const fit = Math.min(availW / Math.max(1, rect.width), availH / Math.max(1, rect.height)) * 0.96;
+      // Never zoom past what fits the browser viewport.
+      const zoomMax = Math.min(fit, largeMq.matches ? 1.2 : 1.08);
+      const zoomMin = Math.min(1, zoomMax);
+      const zoom = zoomMin + focus * (Math.max(0, zoomMax - zoomMin));
+
       if (p <= 0.02) {
         phoneSlot.style.transform = "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
         clearCopyInline();
@@ -93,18 +107,37 @@
         return;
       }
 
-      const zoom = zoomMin + focus * (zoomMax - zoomMin);
-      const shiftX = -centerShift * focus;
+      // True viewport center (safe-area aware).
+      const layoutCX = rect.left + rect.width / 2;
+      const layoutCY = rect.top + rect.height / 2;
+      const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
+      const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
+      let dx = (targetCX - layoutCX) * focus;
+      let dy = (targetCY - layoutCY) * focus;
+
+      // Clamp scaled box fully inside the visual viewport.
+      const hw = (rect.width * zoom) / 2;
+      const hh = (rect.height * zoom) / 2;
+      let cx = layoutCX + dx;
+      let cy = layoutCY + dy;
+      const minX = vp.ox + sl + PAD + hw;
+      const maxX = vp.ox + vp.w - sr - PAD - hw;
+      const minY = vp.oy + st + PAD + hh;
+      const maxY = vp.oy + vp.h - sb - PAD - hh;
+      if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
+      else cx = targetCX;
+      if (minY <= maxY) cy = Math.min(maxY, Math.max(minY, cy));
+      else cy = targetCY;
+      dx = cx - layoutCX;
+      dy = cy - layoutCY;
+
+      phoneSlot.style.transformOrigin = "center center";
+      phoneSlot.style.transform =
+        "translate3d(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
+
       const copyY = -p * 20;
       const copyScale = 1 - focus * 0.03;
       const copyOpacity = Math.max(0, 1 - focus * 1.05);
-
-      phoneSlot.style.transform =
-        "translate3d(" +
-        shiftX.toFixed(2) +
-        "px,0,0) scale(" +
-        zoom.toFixed(4) +
-        ")";
 
       if (copyOpacity <= 0.02) {
         copy.style.opacity = "0";
