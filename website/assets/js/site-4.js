@@ -294,17 +294,10 @@ const records=[
 
  let opener,flight,closing=false;
  function fly(from,to,reverse=false){
-   const inView=from.bottom>0&&from.top<innerHeight&&from.right>0&&from.left<innerWidth;
-   if(reduced.matches||!inView||!from.width||!to.width){
-     return dialog.animate(reverse?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],{duration:120});
-   }
-   const scale=from.width/to.width;
-   const box=dialog.getBoundingClientRect();
-   const x=from.left-box.left-(to.left-box.left)*scale;
-   const y=from.top-box.top-(to.top-box.top)*scale;
-   const small={transform:'translate('+x+'px,'+y+'px) scale('+scale+')',transformOrigin:'0 0'};
-   const full={transform:'none',transformOrigin:'0 0'};
-   return dialog.animate(reverse?[full,small]:[small,full],{duration:reverse?270:470,easing:reverse?'cubic-bezier(.4,0,.7,1)':'cubic-bezier(.16,1,.3,1)'});
+   // No WAAPI — iOS Safari can hang on Animation.finished. CSS class + timer only.
+   const ms=reduced.matches?0:(reverse?270:470);
+   dialog.classList.toggle('is-flying',!reduced.matches);
+   return{finished:new Promise(resolve=>setTimeout(resolve,ms)),cancel(){dialog.classList.remove('is-flying')},ms};
  }
  function enlarge(button){
    if(dialog.open)return;
@@ -330,7 +323,7 @@ const records=[
    const near=normal.getBoundingClientRect(),large=phone.getBoundingClientRect();
    const h=parseFloat(normal.style.minHeight),w=h*390/844;
    const target={width:w,top:near.top,bottom:near.top+h,left:near.left+(near.width-w)/2,right:near.right};
-   flight=fly(target,large,true);flight.finished.then(()=>{if(dialog.open)dialog.close()},()=>{if(dialog.open)dialog.close()});
+   flight=fly(target,large,true);flight.finished.then(()=>{dialog.classList.remove('is-flying');if(dialog.open)dialog.close()});
  }
  element('enlarge').onclick=element('nav-demo').onclick=e=>enlarge(e.currentTarget);
  element('leave-zoom').onclick=dismiss;
