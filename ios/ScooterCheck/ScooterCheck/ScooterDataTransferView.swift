@@ -26,6 +26,8 @@ struct ScooterDataTransferView: View {
     /// Komponenten illustrativ — keine Teardown-Doku.
     private enum Layout {
         static let sceneAspect: CGFloat = 2.0
+        // Zoom the unified layers together so the phone, clip masks and data path stay aligned.
+        static let sceneScale: CGFloat = 1.04
         static let primaryChipCenter = CGPoint(x: 0.39177, y: 0.755355)
         /// Ursprung exakt auf Chip-Oberfläche (2.9) — nicht oberhalb des Trittbretts.
         static let streamOrigin = CGPoint(x: 0.39177, y: 0.755355)
@@ -61,7 +63,7 @@ struct ScooterDataTransferView: View {
 
     private var showBinaryStream: Bool {
         switch resolvedState {
-        case .reading: return true
+        case .reading, .scanning: return true
         case .connecting where designPreviewLoop: return true
         case .completed: return false // Datenstrom ausblenden
         default: return false
@@ -239,6 +241,7 @@ struct ScooterDataTransferView: View {
                             .position(x: space.origin.x + 28, y: space.origin.y + 14)
                     }
                         }
+                        .scaleEffect(Layout.sceneScale, anchor: .top)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
@@ -272,13 +275,12 @@ struct ScooterDataTransferView: View {
         static let padX: CGFloat = size.width * 0.03
         static let padTop: CGFloat = size.height * 0.045
         static let padBottom: CGFloat = size.height * 0.05
-        /// Wordmark ~20 % größer, Breite ~88 % der Innenfläche.
-        static let wordmarkWidthFactor: CGFloat = 0.88
-        static let wordmarkSize: CGFloat = size.width * 0.15
-        static let wordmarkBlock: CGFloat = size.height * 0.088
+        static let wordmarkWidthFactor: CGFloat = 0.94
+        static let wordmarkSize: CGFloat = size.width * 0.17
+        static let wordmarkBlock: CGFloat = size.height * 0.11
         static let gapAfterWordmark: CGFloat = size.height * 0.028
         /// Kartenhöhe / Symbole / Balken unverändert vs. 2.8.
-        static let cardHeight: CGFloat = size.height * 0.16
+        static let cardHeight: CGFloat = size.height * 0.175
         static let cardRadius: CGFloat = cardHeight * 0.18
         static let cardPadH: CGFloat = size.width * 0.028
         static let cardPadV: CGFloat = cardHeight * 0.14
@@ -390,7 +392,7 @@ struct ScooterDataTransferView: View {
                                     .frame(width: g.size.width * clamped)
                                     .animation(.easeInOut(duration: 0.45), value: clamped)
                             }
-                        } else if resolvedState == .connecting || resolvedState == .scanning || resolvedState == .reading {
+                        } else if resolvedState == .connecting || resolvedState == .reading {
                             IndeterminateBarCapsule(active: animationsAllowed)
                                 .frame(width: g.size.width * 0.36)
                         }
@@ -698,10 +700,8 @@ private struct BinaryDataStreamCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            // 2.8: sichtbare Ziffernhöhe Ziel 1,4–1,8 % der Szenenbreite (Cap 2 %).
-            // Font etwas über Ziel, weil Glyph-Höhe < Point-Size (CI-Messung).
-            // Bei 1774 px → Font ~35 / sichtbar ~28 px.
-            let digitSize = min(size.width * 0.02, size.width * 0.021)
+            // Lesbare Ziffern auf dem Weg Scooter → Phone (~3,2 % der Szenenbreite).
+            let digitSize = size.width * 0.032
             var occupied: [CGPoint] = []
 
             for (pathIndex, path) in paths.enumerated() {

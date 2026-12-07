@@ -166,9 +166,12 @@ enum Theme {
         static let navHeaderHeight: CGFloat = 46
         static let drawerWidthFraction: CGFloat = 0.76
 
+        /// Luft zwischen Copyright-Fußzeile und Bottom-Navigation (zusätzlich zur Safe Area).
+        static let copyrightToTabBarSpacing: CGFloat = 18
+
         /// Bottom-Navigation — Höhe ohne untere Safe Area (54–58 pt).
         enum TabBar {
-            static let contentHeight: CGFloat = 56
+            static let contentHeight: CGFloat = 54
             static let iconSize: CGFloat = Icon.tab
             static let iconLabelSpacing: CGFloat = 3
             static let horizontalInset: CGFloat = Space.xs

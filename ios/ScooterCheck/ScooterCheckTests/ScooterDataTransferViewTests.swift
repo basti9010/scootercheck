@@ -161,7 +161,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("diag_phone_receive_mask"))
         XCTAssertTrue(src.contains("diag_phone_ui_clip_mask"))
         XCTAssertTrue(src.contains("arcLengthSamples"))
-        XCTAssertTrue(src.contains("0.021"))
+        XCTAssertTrue(src.contains("0.032"))
         XCTAssertTrue(src.contains("streamPathsLocal"))
         XCTAssertTrue(src.contains("aspectRatio(Layout.sceneAspect"))
         XCTAssertTrue(src.contains("qaGlowEnvelope"))
@@ -171,8 +171,8 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("PhoneDesign"))
         XCTAssertTrue(src.contains("phoneDisplayDesign"))
         XCTAssertTrue(src.contains("scaleEffect"))
-        XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.16"))
-        XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.88"))
+        XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.175"))
+        XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.94"))
         XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))
@@ -294,6 +294,8 @@ final class ScooterDataTransferViewTests: XCTestCase {
             try renderCard(name, width: 390, scale: 3, ecu: ecu, veh: veh, bat: bat, state: state, demo: demo)
         }
 
+        let xrSceneWidth: CGFloat = 414 - 2 * (Theme.Space.page + Theme.Space.cardPadding)
+        try renderCard("iphone_xr_scanning", width: xrSceneWidth, scale: 2, ecu: nil, veh: nil, bat: nil, state: .scanning, heightCap: 200)
         try renderCard("iphone_se", width: 320, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
         try renderCard("iphone_pro_max", width: 430, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
         try renderCard("glow_min", width: 390, scale: 3, ecu: 1.0, veh: 0.5, bat: 0.2, state: .reading, glow: 0.05)
@@ -302,8 +304,56 @@ final class ScooterDataTransferViewTests: XCTestCase {
         try renderCard("connecting", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .connecting)
         try renderCard("scanning", width: 390, scale: 3, ecu: nil, veh: nil, bat: nil, state: .scanning)
 
+        try renderXRHomeSnapshot(in: dir)
+
         let marker = dir.appendingPathComponent("READY.txt")
         try "ok".write(to: marker, atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
+    private func renderXRHomeSnapshot(in directory: URL) throws {
+        let size = CGSize(width: 414, height: 896)
+        let parent = try XCTUnwrap(
+            UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+                .first(where: { $0.isKeyWindow })?
+                .rootViewController
+        )
+        let host = UIHostingController(rootView: ContentView()
+            .environmentObject(AppSettings.shared)
+            .environmentObject(AuthSessionStore.shared))
+        host.overrideUserInterfaceStyle = .dark
+        parent.addChild(host)
+        let view = try XCTUnwrap(host.view)
+        view.frame = CGRect(origin: .zero, size: size)
+        parent.view.addSubview(view)
+        host.didMove(toParent: parent)
+        defer {
+            host.willMove(toParent: nil)
+            view.removeFromSuperview()
+            host.removeFromParent()
+        }
+
+        view.layoutIfNeeded()
+        // Match the XR portrait insets even when CI runs on a newer simulator.
+        host.additionalSafeAreaInsets = UIEdgeInsets(
+            top: 44 - view.safeAreaInsets.top,
+            left: 0,
+            bottom: 34 - view.safeAreaInsets.bottom,
+            right: 0
+        )
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if !view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) {
+                view.layer.render(in: context.cgContext)
+            }
+        }
+        let png = try XCTUnwrap(image.pngData())
+        try png.write(to: directory.appendingPathComponent("diag_snapshot_iphone_xr_home.png"))
     }
 
     // MARK: - Helpers
