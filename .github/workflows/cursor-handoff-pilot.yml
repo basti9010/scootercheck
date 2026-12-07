@@ -1,0 +1,139 @@
+name: Cursor handoff pilot
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  handoff:
+    if: >-
+      github.repository == 'basti9010/scootercheck' &&
+      github.event.sender.id == 126069918 &&
+      github.event.issue.user.id == 126069918 &&
+      github.event.label.name == 'cursor-pilot-approved' &&
+      github.event.issue.title == 'ScooterCheck Cursor handoff pilot' &&
+      github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    environment: cursor-handoff-pilot
+    timeout-minutes: 12
+    concurrency:
+      group: cursor-handoff-pilot
+      cancel-in-progress: false
+    steps:
+      - name: Send the fixed pilot task and report status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_PILOT_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          from urllib.request import Request, urlopen
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
+              issue = json.load(event_file)["issue"]["number"]
+          repository = "basti9010/scootercheck"
+          issue_url = f"https://api.github.com/repos/{repository}/issues/{issue}"
+          comments_url = f"{issue_url}/comments"
+          marker = "<!-- scootercheck-cursor-pilot-claimed -->"
+          run_url = f"https://github.com/{repository}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          gh_key = os.environ["GH_TOKEN"]
+          cursor_key = os.environ.get("CURSOR_API_KEY", "").strip()
+          if not cursor_key:
+              raise SystemExit("Set CURSOR_PILOT_API_KEY in the cursor-handoff-pilot environment.")
+
+          def api(url, key, payload=None):
+              request = Request(
+                  url,
+                  data=json.dumps(payload).encode() if payload is not None else None,
+                  headers={
+                      "Authorization": f"Bearer {key}",
+                      "Accept": "application/json",
+                      "Content-Type": "application/json",
+                  },
+              )
+              with urlopen(request, timeout=15) as response:
+                  return json.load(response)
+
+          def comment(body):
+              api(comments_url, gh_key, {"body": body})
+
+          current_issue = api(issue_url, gh_key)
+          if current_issue["state"] != "open" or current_issue["title"] != "ScooterCheck Cursor handoff pilot":
+              raise SystemExit("The pilot issue is no longer eligible.")
+          if not any(label["name"] == "cursor-pilot-approved" for label in current_issue["labels"]):
+              raise SystemExit("The pilot approval label is no longer present.")
+
+          # All pilot runs are serialized. Record the attempt before calling Cursor.
+          # An ambiguous API failure requires reconciliation before a fresh issue.
+          for page in range(1, 21):
+              comments = api(f"{comments_url}?per_page=100&page={page}", gh_key)
+              if any(
+                  item.get("user", {}).get("login") == "github-actions[bot]"
+                  and item.get("body", "").startswith(marker)
+                  for item in comments
+              ):
+                  print("This pilot issue already has a start attempt.")
+                  raise SystemExit(0)
+              if len(comments) < 100:
+                  break
+          else:
+              raise SystemExit("Could not verify the full pilot attempt history.")
+
+          comment(f"{marker}\nCursor pilot attempt recorded. [Actions run]({run_url}).")
+          task_id = f"SC-CURSOR-PILOT-{issue}"
+          base_sha = os.environ["GITHUB_SHA"]
+          payload = {
+              "name": task_id,
+              "prompt": {"text": (
+                  f"Communication smoke test {task_id}. Create only "
+                  f"research/cursor-handoff-pilot/{task_id}.md with the task ID, "
+                  f"base SHA {base_sha}, and the sentence 'Cursor handoff received.' "
+                  "Open a pull request referencing the pilot issue. "
+                  "Do not change product, CI, deployment, or release files. "
+                  "Do not use secrets or real user data. Do not merge or deploy."
+              )},
+              "repos": [{"url": f"https://github.com/{repository}", "startingRef": base_sha}],
+              "autoCreatePR": True,
+          }
+          cursor_url = "https://api.cursor.com/v1/agents"
+          try:
+              result = api(cursor_url, cursor_key, payload)
+              agent = result.get("agent") or result
+              agent_id = agent.get("id", "")
+              if not re.fullmatch(r"[a-zA-Z0-9_-]+", agent_id):
+                  raise ValueError("Missing or invalid agent ID")
+          except Exception as error:
+              comment(f"Cursor start could not be confirmed ({type(error).__name__}). Check Cursor before submitting a fresh pilot issue.")
+              raise SystemExit("Cursor start could not be confirmed.") from None
+
+          agent_link = f"https://cursor.com/agents/{agent_id}"
+          comment(f"{task_id} started. [Cursor agent]({agent_link}).")
+          run_id = (result.get("run") or {}).get("id") or agent.get("latestRunId") or ""
+          try:
+              for _ in range(24):
+                  if re.fullmatch(r"[a-zA-Z0-9_-]+", run_id):
+                      status_doc = api(f"{cursor_url}/{agent_id}/runs/{run_id}", cursor_key)
+                  else:
+                      status_doc = api(f"{cursor_url}/{agent_id}", cursor_key)
+                  status = str(status_doc.get("status", "")).upper()
+                  links = status_doc.get("git") or status_doc.get("target") or {}
+                  pr = links.get("pullRequestUrl") or links.get("prUrl") or ""
+                  if status == "FINISHED" and re.fullmatch(
+                      rf"https://github\.com/{repository}/pull/[1-9][0-9]*", pr
+                  ):
+                      comment(f"{task_id} completed. [Result PR]({pr}) · [Actions run]({run_url}).")
+                      break
+                  if status in {"ERROR", "CANCELLED", "EXPIRED", "FAILED"}:
+                      raise RuntimeError("Cursor reported a terminal failure")
+                  time.sleep(8)
+              else:
+                  raise TimeoutError("Result PR not confirmed within the polling window")
+          except Exception as error:
+              comment(f"{task_id} result not confirmed ({type(error).__name__}). [Cursor agent]({agent_link}) · [Actions run]({run_url}).")
+              raise SystemExit("Cursor result not confirmed.") from None
+          PY
