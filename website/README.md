@@ -30,6 +30,5 @@ Does **not** touch TestFlight/ASC, Codemagic, or `/opt/scootercheck` API code.
 
 ## Notes
 
-- App Store / TestFlight CTAs are **placeholders** until public links exist (`#app-store-placeholder`, `#testflight-placeholder`).
 - nginx on tuningscanner.de already caches `.css|.js|.webp|…` for 1 day; HTML stays `no-cache`.
 - Historical nginx snippet on `api.tuningscanner.de` proxies `/scootercheck/` to the API — marketing is served only on `tuningscanner.de` static root.
