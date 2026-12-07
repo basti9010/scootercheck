@@ -10,10 +10,10 @@
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
   --story-wipe:0;
 }
-/* Short pin runway only — Kurz erklärt follows immediately after */
+/* Tight pin runway — FAQ overlaps the end so no empty scroll gap */
 .scroll-story-track{
   position:relative;
-  height:145vh;
+  height:120vh;
 }
 .scroll-story-sticky{
   position:sticky;
@@ -60,6 +60,7 @@
 .scroll-story #phone-slot{
   position:relative;
   z-index:2;
+  cursor:pointer;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
   transition:none;
@@ -80,8 +81,10 @@
   backface-visibility:hidden;
 }
 .scroll-story .faq-teaser{
-  margin-top:0 !important;
-  padding-top:22px !important;
+  /* Pull under the sticky phone so Kurz erklärt follows flush — no dead runway */
+  margin-top:-38vh !important;
+  padding-top:28px !important;
+  padding-bottom:28px !important;
 }
 .scroll-story .device{
   transform:translateZ(0);
@@ -89,7 +92,9 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story-track{height:155vh}
+  .scroll-story-track{height:124vh}
+  .scroll-story .faq-teaser{margin-top:-36vh !important}
+}
   .scroll-story #phone-slot{
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
@@ -290,7 +295,8 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:135vh}
+  .scroll-story-track{height:116vh}
+  .scroll-story .faq-teaser{margin-top:-32vh !important}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}

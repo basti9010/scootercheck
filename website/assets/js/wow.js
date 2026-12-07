@@ -94,10 +94,10 @@
       return 1;
     };
 
-    // Slow upward wipe across the second half of the sticky runway.
+    // Wipe as the short track ends — FAQ overlaps underneath (no empty gap).
     const wipeFromProgress = (p) => {
-      if (p <= 0.48) return 0;
-      return smo((p - 0.48) / 0.52);
+      if (p <= 0.58) return 0;
+      return smo((p - 0.58) / 0.42);
     };
 
     const clearCopyInline = () => {
@@ -117,7 +117,7 @@
       }
     };
 
-    // Following copy fades in on scroll, flushed to the same wipe ease as the phone exit.
+    // Following copy fades in with the wipe / viewport enter (stays hidden under sticky phone).
     const paintFollow = (wipeAmt, vp) => {
       if (reduced.matches) {
         clearFollowInline();
@@ -125,15 +125,19 @@
       }
       for (const el of followBlocks) {
         const r = el.getBoundingClientRect();
-        const start = vp.h * 0.96;
-        const end = vp.h * 0.38;
+        const start = vp.h * 0.92;
+        const end = vp.h * 0.4;
         const byScroll = smo(
           Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)))
         );
-        const t = Math.max(byScroll, wipeAmt);
+        // FAQ overlaps the track — only reveal once wipe starts or it truly enters.
+        const t =
+          el.id === "wissen-teaser"
+            ? Math.max(wipeAmt, byScroll * (wipeAmt > 0.08 ? 1 : 0.2))
+            : Math.max(byScroll, wipeAmt);
         el.style.willChange = "opacity, transform";
         el.style.opacity = t.toFixed(4);
-        el.style.transform = "translate3d(0," + ((1 - t) * 36).toFixed(2) + "px,0)";
+        el.style.transform = "translate3d(0," + ((1 - t) * 28).toFixed(2) + "px,0)";
       }
     };
 
@@ -332,16 +336,27 @@
     current = target = readTarget();
     paint(current);
 
-    // Click "Demo öffnen" can jump to the same center+grow hold peak as scroll.
-    window.__scScrollPhoneFocus = () => {
+    // Scroll until the phone is at the large hold peak (pin/focus ≈ 1).
+    const scrollPhoneUntilLarge = () => {
       measure();
       const travel = Math.max(1, storyH - viewH);
-      const topDoc = story.getBoundingClientRect().top + (scrollY || pageYOffset);
-      const y = topDoc + travel * 0.62;
+      const topDoc = track.getBoundingClientRect().top + (scrollY || pageYOffset);
+      // Desktop hold 0.4–0.52; mobile hold 0.5–0.72 — aim mid-hold.
+      const peak = largeMq.matches ? 0.46 : 0.6;
+      const y = topDoc + travel * peak;
       scrollTo({ top: Math.max(0, y), behavior: reduced.matches ? "auto" : "smooth" });
-      target = readTarget();
+      target = peak;
       kick();
     };
+    window.__scScrollPhoneFocus = scrollPhoneUntilLarge;
+
+    // Click the phone → auto-scroll until large (leave in-app controls alone).
+    phoneSlot.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, input, label, select, textarea")) return;
+      const need = largeMq.matches ? 0.4 : 0.5;
+      if (current >= need && readTarget() >= need) return;
+      scrollPhoneUntilLarge();
+    });
 
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onResize, { passive: true });
