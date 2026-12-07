@@ -339,12 +339,113 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 16vh)}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
   .model-stage-card[data-pos="-2"],
   .model-stage-card[data-pos="2"]{display:none}
+}
+
+/* Mobile: phone must be fully visible & tappable — sticky pin + hero stack pushed it below the fold
+   and let Kurz erklärt paint over it. Desktop (≥900px) keeps the scroll-story wow. */
+@media (max-width:899px){
+  .webhead{
+    /* Compact header so the demo keeps vertical room */
+    padding-top:10px !important;
+    padding-bottom:10px !important;
+  }
+  .webhead nav{
+    gap:8px 10px;
+    font-size:.82rem;
+  }
+  .webhead .scroll-progress{display:none}
+
+  .scroll-story{
+    z-index:3;
+  }
+  .scroll-story-track{
+    height:auto !important;
+  }
+  .scroll-story-sticky{
+    position:relative !important;
+    top:auto !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+    display:block;
+    padding-top:8px;
+    padding-bottom:12px;
+    background:#0d1217;
+  }
+  .scroll-story-sticky > #demo{
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    gap:14px !important;
+    min-height:0 !important;
+    padding-top:8px !important;
+    padding-bottom:8px !important;
+  }
+  /* Phone first — fully in the first screen under the nav */
+  .scroll-story #phone-slot{
+    order:-1;
+    width:min(100%,340px);
+    margin:0 auto;
+    transform:none !important;
+    filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 120px);
+    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+    z-index:2;
+  }
+  .scroll-story .device{
+    width:min(100%,min(340px,var(--phone-w-from-h))) !important;
+    max-width:100% !important;
+    margin:0 auto;
+  }
+  .scroll-story .herotext{
+    order:0;
+    width:100%;
+    max-width:36ch;
+    margin:0 auto;
+    text-align:center;
+    transform:none !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    pointer-events:auto !important;
+    will-change:auto;
+  }
+  .scroll-story .herotext h1{
+    font-size:clamp(1.85rem,7.5vw,2.6rem) !important;
+    line-height:1.05 !important;
+    max-width:16ch !important;
+    margin:8px auto 10px !important;
+  }
+  .scroll-story .herotext > p:not(.kicker){
+    font-size:.95rem !important;
+    margin:0 auto 12px !important;
+  }
+  .scroll-story .herotext .cta-row{
+    justify-content:center;
+  }
+  .scroll-progress{display:none}
+
+  /* Kurz erklärt must never cover the phone */
+  .faq-teaser,
+  #wissen-teaser,
+  .explorer{
+    position:relative !important;
+    z-index:0 !important;
+    transform:none !important;
+    margin-top:8px !important;
+    background:#0d1217 !important;
+  }
+  .faq-teaser.sc-reveal,
+  #wissen-teaser.sc-reveal,
+  .explorer.sc-reveal{
+    opacity:1;
+    transform:none !important;
+  }
 }
 @media (prefers-reduced-motion:reduce){
   .scroll-story-track{height:auto}

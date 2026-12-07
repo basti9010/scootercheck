@@ -129,9 +129,25 @@
 
     const paint = (p) => {
       const large = largeMq.matches;
+      const vp = viewportSize();
+      syncHeadOffset();
+
+      // Mobile: CSS owns layout (phone first, fully visible). Do not pin/scale/translate.
+      if (!large) {
+        phoneSlot.style.transform = "";
+        clearCopyInline();
+        paintFollow();
+        if (progressFill) progressFill.style.transform = "scaleX(0)";
+        story.style.setProperty("--story-p", "0");
+        sticky?.style.setProperty("--story-p", "0");
+        document.querySelector(".webhead")?.style.setProperty("--story-p", "0");
+        story.dataset.storyFocus = "false";
+        story.dataset.storyDone = "false";
+        return;
+      }
+
       let focus = focusFromProgress(p);
       const grow = pinFromProgress(p);
-      const vp = viewportSize();
 
       // FAQ approaching: unlock vertical center only. Keep horizontal center so the phone
       // scrolls up with sticky push — never slides back right to the layout column first.
@@ -148,7 +164,7 @@
       const pinY = grow * (1 - exit);
       const pin = Math.max(pinX, pinY);
 
-      story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
+      story.dataset.storyFocus = pin > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
@@ -163,7 +179,7 @@
       const availH = Math.max(1, vp.h - head - st - sb - PAD * 2);
       const fit = Math.min(availW / Math.max(1, rect.width), availH / Math.max(1, rect.height)) * 0.96;
       // Never zoom past what fits the browser viewport.
-      const zoomMax = Math.min(fit, large ? 1.2 : 1.06);
+      const zoomMax = Math.min(fit, 1.2);
       const zoomMin = Math.min(1, zoomMax);
       const zoom = zoomMin + focus * (Math.max(0, zoomMax - zoomMin));
 
