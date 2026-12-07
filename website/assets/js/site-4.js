@@ -37,7 +37,12 @@ const records=[
  const titles={home:'E-Scooter auslesen',confirm:'Profil bestätigen',reading:'E-Scooter auslesen',done:'E-Scooter auslesen',subject:'Zuordnung',report:'Prüfbericht',pdf:'PDF-Prüfbericht'};
  function screen(name){
    activeScreen=name;activeTab='prüfen';aux='';element('secondary-pane').hidden=true;element('knowledge').hidden=true;
-   document.querySelectorAll('[data-screen]').forEach(p=>p.hidden=p.dataset.screen!==name);
+   document.querySelectorAll('[data-screen]').forEach(p=>{
+     const on=p.dataset.screen===name;
+     p.hidden=!on;
+     p.classList.toggle('is-screen-in',on);
+     if(on){p.classList.remove('is-screen-in');void p.offsetWidth;p.classList.add('is-screen-in')}
+   });
    element('screen-title').textContent=titles[name];
    element('art').hidden=!['home','reading','done'].includes(name);
    if(name==='home'&&searching)setScanChrome(true);

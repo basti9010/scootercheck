@@ -17,8 +17,8 @@
 .scroll-story-track{
   position:relative;
   z-index:1;
-  /* Always taller than the locked sticky viewport so FAQ stays below the stage */
-  height:calc(100dvh - var(--sc-head) + 45vh);
+  /* Short runway: grow → hold → FAQ push — no orphan phone mid-scroll */
+  height:calc(100dvh - var(--sc-head) + 18vh);
 }
 .scroll-story-sticky{
   position:sticky;
@@ -110,16 +110,24 @@
   position:relative !important;
   z-index:0 !important;
   isolation:isolate;
-  transition:none;
   backface-visibility:hidden;
+}
+/* Keep following sections from translating over the phone during story;
+   reveal motion is allowed once .sc-reveal.is-in settles via opacity-first. */
+.faq-teaser:not(.sc-reveal),
+#wissen-teaser:not(.sc-reveal),
+.explorer:not(.sc-reveal){
   transform:none !important;
+  transition:none;
 }
 .faq-teaser,
 #wissen-teaser{
   margin-top:0 !important;
-  padding-top:28px !important;
+  /* Flush against sticky push — no empty band under the phone */
+  padding-top:10px !important;
   padding-bottom:28px !important;
   background:#0d1217;
+  scroll-margin-top:var(--sc-head,0px);
 }
 .scroll-story .device{
   transform:translateZ(0);
@@ -127,10 +135,10 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 55vh)}
+  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 22vh)}
   .scroll-story #phone-slot{
-    /* Full 390pt app look on load; height capped to stay inside viewport */
-    --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 72px);
+    /* Full 390pt app look on load; height capped under sticky header */
+    --phone-max-h:calc(100dvh - var(--sc-head) - var(--sc-safe-top) - var(--sc-safe-bottom) - 56px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
   .scroll-story .device{
@@ -143,19 +151,21 @@
     pointer-events:none;
   }
 }
-.scroll-progress{
+/* Story progress lives in the sticky glass nav */
+.webhead .scroll-progress{
   position:absolute;
-  left:var(--sc-gutter);
-  bottom:max(18px,calc(var(--sc-safe-bottom) + 8px));
-  width:min(180px,40%);
-  height:3px;
-  border-radius:99px;
-  background:#ffffff14;
+  left:var(--sc-gutter, clamp(18px,5vw,60px));
+  right:var(--sc-gutter, clamp(18px,5vw,60px));
+  bottom:0;
+  width:auto;
+  height:2px;
+  border-radius:0;
+  background:#ffffff10;
   overflow:hidden;
   pointer-events:none;
   z-index:2;
 }
-.scroll-progress > i{
+.webhead .scroll-progress > i{
   display:block;
   height:100%;
   width:100%;
@@ -164,6 +174,7 @@
   background:linear-gradient(90deg,#4db8a0,#9cf0dc);
   will-change:transform;
 }
+.scroll-story .scroll-progress{display:none}
 
 /* 3D model stage carousel */
 .model-stage{
@@ -328,7 +339,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 40vh)}
+  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 16vh)}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
@@ -470,4 +481,113 @@ body{
 }
 .model-stage-viewport{
   box-shadow:inset 0 0 48px rgba(107,219,194,.05);
+  transition:box-shadow .45s ease, background-color .45s ease;
+}
+
+/* 6 — bigger hero typography */
+.scroll-story .herotext h1{
+  font-size:clamp(3.35rem,7.4vw,6.4rem) !important;
+  line-height:.95 !important;
+  letter-spacing:-.075em !important;
+  max-width:11ch !important;
+  margin:14px 0 22px !important;
+}
+.scroll-story .herotext > p:not(.kicker){
+  font-size:clamp(1.08rem,1.35vw,1.28rem) !important;
+  line-height:1.55 !important;
+  max-width:38ch !important;
+}
+.scroll-story .herotext .kicker{
+  font-size:.95rem;
+  letter-spacing:.02em;
+}
+
+/* 2 — section reveals */
+.sc-reveal{
+  opacity:0;
+  transform:translate3d(0,22px,0);
+  transition:opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1);
+  will-change:opacity,transform;
+}
+.sc-reveal.is-in{
+  opacity:1;
+  transform:translate3d(0,0,0);
+}
+@media (prefers-reduced-motion:reduce){
+  .sc-reveal{opacity:1;transform:none;transition:none}
+}
+
+/* 4 — desktop cursor spotlight */
+#sc-spotlight{
+  display:none;
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(
+    520px circle at var(--spot-x,50%) var(--spot-y,30%),
+    rgba(107,219,194,.11),
+    transparent 55%
+  );
+  opacity:0;
+  transition:opacity .35s ease;
+  mix-blend-mode:screen;
+}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  #sc-spotlight{display:block}
+  body.is-spotlit #sc-spotlight{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  #sc-spotlight{display:none !important}
+}
+
+/* 8 — footer glow like menu */
+.site-footer{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.site-footer::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:0;
+  transform:translate(-50%,-40%);
+  width:min(140%,720px);
+  height:120px;
+  background:radial-gradient(ellipse at center,rgba(107,219,194,.22),transparent 68%);
+  pointer-events:none;
+  z-index:0;
+}
+.site-footer > *{
+  position:relative;
+  z-index:1;
+}
+
+/* 5 — app-like demo screen transitions (inside phone only) */
+#panels [data-screen]{
+  transition:opacity .28s ease, transform .28s ease;
+}
+#panels [data-screen].is-screen-in{
+  animation:sc-screen-in .32s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes sc-screen-in{
+  from{opacity:0;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  #panels [data-screen]{transition:none}
+  #panels [data-screen].is-screen-in{animation:none}
+}
+
+/* 3 — model stage ambient follows active model color */
+.model-stage{
+  --stage-tint:rgba(107,219,194,.12);
+}
+.model-stage-viewport{
+  background:
+    radial-gradient(ellipse at 50% 70%, var(--stage-tint), transparent 62%),
+    linear-gradient(180deg,#12181d,#0d1217 70%);
+}
+.model-stage-floor{
+  background:radial-gradient(ellipse at center, var(--stage-tint), transparent 70%);
 }
