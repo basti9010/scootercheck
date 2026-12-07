@@ -10,6 +10,7 @@
   width:100%;
   --sc-safe-top:env(safe-area-inset-top,0px);
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
+  --sc-head:0px;
   --story-p:0;
 }
 /* Pin/zoom runway — FAQ is a sibling AFTER scroll-story and pushes sticky up (never overlays) */
@@ -17,17 +18,18 @@
   position:relative;
   z-index:1;
   /* Always taller than the locked sticky viewport so FAQ stays below the stage */
-  height:calc(100dvh + 45vh);
+  height:calc(100dvh - var(--sc-head) + 45vh);
 }
 .scroll-story-sticky{
   position:sticky;
-  top:0;
-  /* Hard lock to one viewport — growing past this let FAQ intersect the phone stage */
-  height:100svh;
-  height:100dvh;
-  min-height:100svh;
-  min-height:100dvh;
-  max-height:100dvh;
+  /* Sit under the glass header so phone grid never enters the nav band */
+  top:var(--sc-head);
+  /* Hard lock to one viewport under the header */
+  height:calc(100svh - var(--sc-head));
+  height:calc(100dvh - var(--sc-head));
+  min-height:calc(100svh - var(--sc-head));
+  min-height:calc(100dvh - var(--sc-head));
+  max-height:calc(100dvh - var(--sc-head));
   display:flex;
   align-items:center;
   width:100%;
@@ -125,7 +127,7 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story-track{height:calc(100dvh + 55vh)}
+  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 55vh)}
   .scroll-story #phone-slot{
     /* Full 390pt app look on load; height capped to stay inside viewport */
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 72px);
@@ -326,7 +328,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:calc(100dvh + 40vh)}
+  .scroll-story-track{height:calc(100dvh - var(--sc-head) + 40vh)}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
@@ -411,8 +413,8 @@ body{
   z-index:20;
   overflow:visible;
   isolation:isolate;
-  /* Solid/glass fill so phone grid never shows through the header */
-  background:rgba(13,18,23,.92);
+  /* Opaque fill — translucent glass let the phone grid show through the nav */
+  background:#0d1217;
   -webkit-backdrop-filter:blur(14px) saturate(1.2);
   backdrop-filter:blur(14px) saturate(1.2);
 }

@@ -52,8 +52,17 @@
       };
     };
 
+    const syncHeadOffset = () => {
+      const head = document.querySelector(".webhead");
+      const h = head ? Math.ceil(head.getBoundingClientRect().height) : 0;
+      story.style.setProperty("--sc-head", h + "px");
+      document.documentElement.style.setProperty("--sc-head", h + "px");
+      return h;
+    };
+
     const measure = () => {
       // Progress runs on the short pin track — FAQ sits right after, no empty gap.
+      syncHeadOffset();
       storyH = track.offsetHeight;
       const vp = viewportSize();
       viewW = vp.w;
@@ -160,8 +169,9 @@
       const sl = safeInset("left");
       const sr = safeInset("right");
 
+      const head = parseFloat(getComputedStyle(story).getPropertyValue("--sc-head")) || 0;
       const availW = Math.max(1, vp.w - sl - sr - PAD * 2);
-      const availH = Math.max(1, vp.h - st - sb - PAD * 2);
+      const availH = Math.max(1, vp.h - head - st - sb - PAD * 2);
       const fit = Math.min(availW / Math.max(1, rect.width), availH / Math.max(1, rect.height)) * 0.96;
       // Never zoom past what fits the browser viewport.
       const zoomMax = Math.min(fit, large ? 1.2 : 1.06);
@@ -187,7 +197,7 @@
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
-        const targetCY = vp.oy + st + (vp.h - st - sb) / 2;
+        const targetCY = vp.oy + head + st + (vp.h - head - st - sb) / 2;
         dx = (targetCX - layoutCX) * pinX;
         dy = (targetCY - layoutCY) * pinY;
 
@@ -197,7 +207,7 @@
         let cy = layoutCY + dy;
         const minX = vp.ox + sl + PAD + hw;
         const maxX = vp.ox + vp.w - sr - PAD - hw;
-        const minY = vp.oy + st + PAD + hh;
+        const minY = vp.oy + head + st + PAD + hh;
         const maxY = vp.oy + vp.h - sb - PAD - hh;
         if (minX <= maxX) cx = Math.min(maxX, Math.max(minX, cx));
         else cx = targetCX;
