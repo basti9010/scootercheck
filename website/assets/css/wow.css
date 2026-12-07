@@ -124,11 +124,12 @@
 @media (min-width:900px){
   .scroll-story-track{height:calc(100dvh + 55vh)}
   .scroll-story #phone-slot{
-    --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
+    /* Fully visible on load next to hero; scroll-focus may still enlarge within fit */
+    --phone-max-h:min(560px,calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 120px));
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
   .scroll-story .device{
-    width:min(100%,390px,var(--phone-w-from-h)) !important;
+    width:min(100%,300px,var(--phone-w-from-h)) !important;
   }
   .scroll-story-sticky > #demo{
     transition:none;

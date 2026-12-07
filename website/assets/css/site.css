@@ -35,13 +35,13 @@ body{background:#0d1217}.layout{display:block;width:100%;padding:0}.layout main{
 }
 #phone-slot .glass,#large-slot .glass{height:auto;min-height:0;min-width:0}
 .device .viewport{min-height:0;overflow-y:auto}
-/* Large screens: readable phone chrome — no tiny 320/0.86 demo */
+/* Large screens: smaller on load so the full phone fits beside hero copy */
 @media(min-width:900px){
   #phone-slot{
-    --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
+    --phone-max-h:min(560px,calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 120px));
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
-  #phone-slot .device{width:min(100%,390px,var(--phone-w-from-h))}
+  #phone-slot .device{width:min(100%,300px,var(--phone-w-from-h))}
   #large-slot .device{
     width:min(92vw,560px,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 88px) * 390 / 844));
   }
