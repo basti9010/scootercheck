@@ -39,17 +39,15 @@ const records=[
    activeScreen=name;activeTab='prüfen';aux='';element('secondary-pane').hidden=true;element('knowledge').hidden=true;
    document.querySelectorAll('[data-screen]').forEach(p=>p.hidden=p.dataset.screen!==name);
    element('screen-title').textContent=titles[name];
-   // While scanning, keep art collapsed so the Geräte list stays on-screen (iPhone Air).
-   element('art').hidden=searching||!['home','reading','done'].includes(name);
+   element('art').hidden=!['home','reading','done'].includes(name);
+   if(name==='home'&&searching)setScanChrome(true);
    syncChrome();element('app-screen').scrollTop=0;element('app-screen').focus({preventScroll:true});
  }
 
  const sampleKeys={maxlimit:'DEMO-MAX-35-25',custom:'DEMO-CFW-22',city:'DEMO-CITY-02',tour:'DEMO-TOUR-02',session:'DEMO-SESSION-03',persist:'DEMO-PERSIST-04',hardware:'DEMO-BOARD-05'};
- // Live query — never cache a stale NodeList; never use Element.animate / WAAPI here.
  function scannerButtons(){return [...document.querySelectorAll('#devices [data-car]')]}
- const DISCOVER_GAP_MS=reduced.matches?0:220;
- let discoveryTimer=0,found=0,allSignals=false,discoverToken=0;
- function resetDeviceReveal(btn){
+ let found=0,allSignals=false;
+ function clearDeviceInline(btn){
    if(!btn)return;
    btn.classList.remove('is-revealing');
    btn.style.opacity='';
@@ -57,67 +55,45 @@ const records=[
    btn.style.pointerEvents='';
    btn.style.filter='';
  }
- function updateDiscoveryStatus(){
-   const status=element('discovery-status');
-   if(!status)return;
-   if(!searching)status.textContent='';
-   else if(found)status.textContent=found+' gefunden · sucht · Signal live';
-   else status.textContent='sucht · Signal live';
+ // Only collapse the tall graphic — NEVER hide #art/#primary (that removed Suche stoppen on iPhone).
+ function setScanChrome(on){
+   const scene=document.querySelector('#art .diagnostic-scene');
+   if(scene)scene.hidden=!!on;
+   const art=element('art');
+   if(art){
+     art.hidden=false;
+     art.querySelectorAll(':scope > h3, :scope > p').forEach(el=>{el.hidden=!!on});
+   }
+   element('devices').hidden=!on;
+   element('recent-demo').hidden=!!on;
  }
- function scanList(){
+ function showAllDevices(){
    const buttons=scannerButtons();
-   buttons.forEach((b,index)=>{
-     const show=searching&&index<found;
-     if(!show){resetDeviceReveal(b);b.hidden=true;return}
-     resetDeviceReveal(b);
-     b.hidden=false;
-   });
+   found=buttons.length;
+   buttons.forEach(b=>{clearDeviceInline(b);b.hidden=false});
    const extra=element('ble-extra');
-   if(extra)extra.hidden=!(allSignals&&searching&&found===buttons.length);
-   updateDiscoveryStatus();
+   if(extra)extra.hidden=!(allSignals&&found===buttons.length);
+   const status=element('discovery-status');
+   if(status)status.textContent=found?found+' in der Nähe':'Keine Geräte';
  }
- function stopDiscoverTimer(){
-   if(discoveryTimer){clearTimeout(discoveryTimer);discoveryTimer=0}
+ function hideAllDevices(){
+   found=0;
+   scannerButtons().forEach(b=>{clearDeviceInline(b);b.hidden=true});
+   const extra=element('ble-extra');
+   if(extra)extra.hidden=true;
+   const status=element('discovery-status');
+   if(status)status.textContent='';
  }
  function discover(){
-   // Pure setTimeout chain — no async/await, no WAAPI, no anim.finished (iOS hang).
-   stopDiscoverTimer();
-   const token=++discoverToken;
-   const buttons=scannerButtons();
-   found=0;
-   buttons.forEach(b=>{resetDeviceReveal(b);b.hidden=true});
-   updateDiscoveryStatus();
-   if(!searching){scanList();return}
-   if(!buttons.length){
-     element('discovery-status').textContent='Keine Demo-Geräte im DOM.';
+   // Simplest reliable path: sync show/hide, no timers, no WAAPI.
+   if(!searching){
+     hideAllDevices();
+     setScanChrome(false);
      return;
    }
-   element('devices').hidden=false;
-   // Match app: device list is the focus — collapse the tall art so results aren't below the fold.
-   element('art').hidden=true;
+   setScanChrome(true);
+   showAllDevices();
    element('app-screen').scrollTop=0;
-   let i=0;
-   const tick=()=>{
-     discoveryTimer=0;
-     if(!searching||token!==discoverToken)return;
-     if(i>=buttons.length){
-       element('discovery-status').textContent=found+' in der Nähe';
-       return;
-     }
-     const btn=buttons[i];
-     resetDeviceReveal(btn);
-     btn.hidden=false;
-     found=i+1;
-     i+=1;
-     updateDiscoveryStatus();
-     const extra=element('ble-extra');
-     if(extra)extra.hidden=!(allSignals&&searching&&found===buttons.length);
-     // Keep the newest row in view inside the phone viewport.
-     try{btn.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}
-     discoveryTimer=setTimeout(tick,DISCOVER_GAP_MS);
-   };
-   // First device on next macrotask — visible immediately after tap.
-   discoveryTimer=setTimeout(tick,0);
  }
  function recent(){
    element('recent-demo').hidden=searching;
@@ -141,21 +117,15 @@ const records=[
  function controls(){
    element('primary').textContent=selected?'Fahrzeug verbinden':searching?'Suche stoppen':'Nach E-Scootern suchen';
    element('ble-status').textContent=selected?examples[selected].model+' ausgewählt':searching?'sucht · Signal live':'Bluetooth bereit';
-   element('devices').hidden=!searching;
-   // App scan UI is the list — don't keep the hero art covering results on small phones.
-   if(activeScreen==='home')element('art').hidden=!!searching;
+   element('primary').hidden=false;
+   element('art').hidden=activeScreen!=='home'&&activeScreen!=='reading'&&activeScreen!=='done';
+   if(activeScreen==='home')setScanChrome(searching);
    recent();syncChrome();
    scannerButtons().forEach(b=>b.setAttribute('aria-pressed',String(selected===b.dataset.car)));
  }
  element('primary').onclick=()=>{
    if(selected){element('confirm-model').textContent=examples[selected].model;element('identified').textContent='';screen('confirm');return}
    searching=!searching;
-   if(!searching){
-     stopDiscoverTimer();
-     found=0;discoverToken++;
-     scannerButtons().forEach(b=>{resetDeviceReveal(b);b.hidden=true});
-     if(activeScreen==='home')element('art').hidden=false;
-   }
    controls();
    discover();
  };
@@ -287,7 +257,13 @@ const records=[
    }
  }
  element('disconnect').onclick=()=>{if(window.confirm('Bluetooth-Verbindung zum Fahrzeug trennen?'))element('again').click()};
- element('searchmodes').onclick=e=>{if(e.target.tagName!=='BUTTON')return;for(const b of element('searchmodes').children)b.setAttribute('aria-pressed',String(b===e.target));allSignals=e.target!==element('searchmodes').firstElementChild;element('filter-note').hidden=!allSignals;scanList()};
+ element('searchmodes').onclick=e=>{
+   if(e.target.tagName!=='BUTTON')return;
+   for(const b of element('searchmodes').children)b.setAttribute('aria-pressed',String(b===e.target));
+   allSignals=e.target!==element('searchmodes').firstElementChild;
+   element('filter-note').hidden=!allSignals;
+   if(searching)showAllDevices();
+ };
 
 
  const dialog=element('phone-dialog'),phone=document.querySelector('.device'),normal=element('phone-slot');

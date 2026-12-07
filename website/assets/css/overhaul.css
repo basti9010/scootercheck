@@ -186,8 +186,11 @@
 }
 .legal-page .lg-meta{margin-top:28px;font-size:.85rem;color:var(--sc-muted)}
 
-/* Discover no longer uses reveal classes / WAAPI — keep buttons fully visible. */
+/* Discover: keep device rows fully visible; never rely on WAAPI/opacity tricks. */
 .viewport [data-car]{opacity:1;transform:none;filter:none}
+/* When the diagnostic graphic is collapsed for scan, keep #primary usable above the list. */
+#art:has(.diagnostic-scene[hidden]){margin:0;padding:0 0 8px}
+#art:has(.diagnostic-scene[hidden]) .diagnostic-scene{display:none !important}
 
 @media (max-width:800px){
   .cta-row{flex-direction:column;align-items:stretch}
