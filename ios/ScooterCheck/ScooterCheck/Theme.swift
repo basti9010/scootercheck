@@ -171,7 +171,7 @@ enum Theme {
 
         /// Bottom-Navigation — Höhe ohne untere Safe Area (54–58 pt).
         enum TabBar {
-            static let contentHeight: CGFloat = 58
+            static let contentHeight: CGFloat = 54
             static let iconSize: CGFloat = Icon.tab
             static let iconLabelSpacing: CGFloat = 3
             static let horizontalInset: CGFloat = Space.xs

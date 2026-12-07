@@ -173,7 +173,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("scaleEffect"))
         XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.175"))
         XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.94"))
-        XCTAssertTrue(src.contains("displayAngleDegrees: Double = 0"))
+        XCTAssertTrue(src.contains("displayAngleDegrees: Double = -4"))
         XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))
@@ -295,6 +295,8 @@ final class ScooterDataTransferViewTests: XCTestCase {
             try renderCard(name, width: 390, scale: 3, ecu: ecu, veh: veh, bat: bat, state: state, demo: demo)
         }
 
+        let xrSceneWidth: CGFloat = 414 - 2 * (Theme.Space.page + Theme.Space.cardPadding)
+        try renderCard("iphone_xr_scanning", width: xrSceneWidth, scale: 2, ecu: nil, veh: nil, bat: nil, state: .scanning, heightCap: 200)
         try renderCard("iphone_se", width: 320, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
         try renderCard("iphone_pro_max", width: 430, scale: 2, ecu: 0.8, veh: 0.4, bat: 0.15, state: .reading, heightCap: 200)
         try renderCard("glow_min", width: 390, scale: 3, ecu: 1.0, veh: 0.5, bat: 0.2, state: .reading, glow: 0.05)

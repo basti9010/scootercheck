@@ -757,29 +757,34 @@ struct ContentView: View {
         }
     }
 
+    private var homeSelectedDevice: ScannedDevice? {
+        guard let id = homeSelectedDeviceID else { return nil }
+        return ble.visibleDevices.first { $0.id == id }
+    }
+
     private var homePrimaryTitle: String {
-        if ble.phase == .scanning { return "Suche stoppen" }
         if ble.phase == .done { return "Manipulation prüfen" }
-        if homeSelectedDeviceID != nil { return "Fahrzeug verbinden" }
+        if homeSelectedDevice != nil { return "Fahrzeug verbinden" }
+        if ble.phase == .scanning { return "Suche stoppen" }
         return "Nach E-Scootern suchen"
     }
 
     private var homePrimaryIcon: String {
-        if ble.phase == .scanning { return "stop.fill" }
         if ble.phase == .done { return "checkmark.shield" }
-        if homeSelectedDeviceID != nil { return "link" }
+        if homeSelectedDevice != nil { return "link" }
+        if ble.phase == .scanning { return "stop.fill" }
         return "magnifyingglass"
     }
 
     private var homeDiagnosticSubtitle: String {
-        if ble.phase == .scanning {
-            return "Suche nach E-Scootern in der Nähe…"
-        }
-        if homeSelectedDeviceID != nil {
-            return "Ausgewähltes Fahrzeug verbinden und auslesen."
-        }
         if isBusyPhase || ble.phase == .done {
             return ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+        }
+        if homeSelectedDevice != nil {
+            return "Ausgewähltes Fahrzeug verbinden und auslesen."
+        }
+        if ble.phase == .scanning {
+            return "Suche nach E-Scootern in der Nähe…"
         }
         return "Scooter per Bluetooth suchen und technisch auslesen."
     }
@@ -944,10 +949,20 @@ struct ContentView: View {
                 PageTitle(text: "E-Scooter auslesen")
                 Spacer(minLength: Theme.Space.sm)
                 if ble.phase == .scanning {
-                    Text("Suche aktiv")
+                    if homeSelectedDevice != nil {
+                        Button("Suche stoppen") {
+                            withAnimation(homeScanAnimation) {
+                                ble.stopScan()
+                            }
+                        }
                         .font(Theme.buttonSecondary)
                         .foregroundStyle(Theme.accent)
-                        .accessibilityLabel("Suche aktiv")
+                    } else {
+                        Text("Suche aktiv")
+                            .font(Theme.buttonSecondary)
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityLabel("Suche aktiv")
+                    }
                 }
             }
 
@@ -1665,12 +1680,6 @@ struct ContentView: View {
         case .fahrzeuge, .find, .pedelec, .investigate, .mehr:
             break
         case .home:
-            if ble.phase == .scanning {
-                withAnimation(homeScanAnimation) {
-                    ble.stopScan()
-                }
-                return
-            }
             if ble.phase == .done {
                 if ScooterVerification.isVerifiedScooterReading(ble.reading) {
                     finalizeAnalysis()
@@ -1681,9 +1690,17 @@ struct ContentView: View {
                 }
                 return
             }
-            if let id = homeSelectedDeviceID,
-               let device = ble.visibleDevices.first(where: { $0.id == id }) {
+            if let device = homeSelectedDevice {
+                if ble.phase == .scanning {
+                    ble.stopScan()
+                }
                 selectScannedDevice(device)
+                return
+            }
+            if ble.phase == .scanning {
+                withAnimation(homeScanAnimation) {
+                    ble.stopScan()
+                }
                 return
             }
             result = nil
