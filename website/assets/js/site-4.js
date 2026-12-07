@@ -15,7 +15,7 @@
    city:{model:'Ninebot MAX G2',limit:'20 km/h',battery:'78 %',firmware:'Im Beispielkatalog',note:'Das konfigurierte Limit entspricht dem Vergleichswert von 20 km/h. Die hier gezeigten Daten liefern keinen Hinweis auf eine Abweichung.'},
    tour:{model:'Ninebot F3 Pro',limit:'35 km/h',battery:'62 %',firmware:'Im Beispielkatalog',note:'Das konfigurierte Limit liegt über dem Vergleichswert von 20 km/h. Dieser Befund allein belegt weder einen Regionswechsel noch eine tatsächlich gefahrene Geschwindigkeit.'}
  };
-﻿ let activeScreen='home',activeTab='prüfen',aux='',shelf=false,connected=false;
+ let activeScreen='home',activeTab='prüfen',aux='',shelf=false,connected=false;
 const records=[
  ['DEMO-TOUR-02','Ninebot F3 Pro','05.12.2026, 14:25','DEMO-F3-018','486 km','35 km/h','62 %','46,8 V','Das konfigurierte Limit überschreitet den Vergleichswert. Die Ursache bleibt offen.',false],
  ['DEMO-CITY-02','Ninebot MAX G2','04.12.2026, 09:12','DEMO-G2-042','721 km','20 km/h','78 %','39,1 V','Im Beispiel stimmen Limit und Vergleichswert überein.',false],
@@ -38,63 +38,86 @@ const records=[
  function screen(name){
    activeScreen=name;activeTab='prüfen';aux='';element('secondary-pane').hidden=true;element('knowledge').hidden=true;
    document.querySelectorAll('[data-screen]').forEach(p=>p.hidden=p.dataset.screen!==name);
-   element('screen-title').textContent=titles[name];element('art').hidden=!['home','reading','done'].includes(name);
+   element('screen-title').textContent=titles[name];
+   // While scanning, keep art collapsed so the Geräte list stays on-screen (iPhone Air).
+   element('art').hidden=searching||!['home','reading','done'].includes(name);
    syncChrome();element('app-screen').scrollTop=0;element('app-screen').focus({preventScroll:true});
  }
 
  const sampleKeys={maxlimit:'DEMO-MAX-35-25',custom:'DEMO-CFW-22',city:'DEMO-CITY-02',tour:'DEMO-TOUR-02',session:'DEMO-SESSION-03',persist:'DEMO-PERSIST-04',hardware:'DEMO-BOARD-05'};
- // Only the in-phone demo list — never page-wide [data-car].
- const scannerButtons=[...document.querySelectorAll('#devices [data-car]')];
- // App shows devices as they appear; keep demo snappy (no WAAPI.finished — hangs on iOS Safari).
- const DISCOVER_GAP_MS=reduced.matches?0:420;
- let discoveryTimer,found=0,revealingIndex=-1,allSignals=false,discoverToken=0;
+ // Live query — never cache a stale NodeList; never use Element.animate / WAAPI here.
+ function scannerButtons(){return [...document.querySelectorAll('#devices [data-car]')]}
+ const DISCOVER_GAP_MS=reduced.matches?0:220;
+ let discoveryTimer=0,found=0,allSignals=false,discoverToken=0;
  function resetDeviceReveal(btn){
-   btn.getAnimations?.().forEach(a=>a.cancel());
+   if(!btn)return;
    btn.classList.remove('is-revealing');
    btn.style.opacity='';
    btn.style.transform='';
    btn.style.pointerEvents='';
+   btn.style.filter='';
+ }
+ function updateDiscoveryStatus(){
+   const status=element('discovery-status');
+   if(!status)return;
+   if(!searching)status.textContent='';
+   else if(found)status.textContent=found+' gefunden · sucht · Signal live';
+   else status.textContent='sucht · Signal live';
  }
  function scanList(){
-   scannerButtons.forEach((b,index)=>{
-     const show=searching&&(index<found||index===revealingIndex);
+   const buttons=scannerButtons();
+   buttons.forEach((b,index)=>{
+     const show=searching&&index<found;
      if(!show){resetDeviceReveal(b);b.hidden=true;return}
+     resetDeviceReveal(b);
      b.hidden=false;
    });
-   element('ble-extra').hidden=!(allSignals&&searching&&found===scannerButtons.length&&revealingIndex<0);
-   // Match iOS captions: "sucht · Signal live" while scanning, count when hits exist.
-   if(!searching){
-     element('discovery-status').textContent='';
-   }else if(found){
-     element('discovery-status').textContent=found+' gefunden · sucht · Signal live';
-   }else{
-     element('discovery-status').textContent='sucht · Signal live';
-   }
+   const extra=element('ble-extra');
+   if(extra)extra.hidden=!(allSignals&&searching&&found===buttons.length);
+   updateDiscoveryStatus();
  }
- function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
- function revealDevice(btn){
-   // App lists devices immediately — no WAAPI (hangs on iOS), no stuck opacity:0.
-   resetDeviceReveal(btn);
-   btn.hidden=false;
-   return Promise.resolve();
+ function stopDiscoverTimer(){
+   if(discoveryTimer){clearTimeout(discoveryTimer);discoveryTimer=0}
  }
- async function discover(){
-   clearInterval(discoveryTimer);discoveryTimer=null;
+ function discover(){
+   // Pure setTimeout chain — no async/await, no WAAPI, no anim.finished (iOS hang).
+   stopDiscoverTimer();
    const token=++discoverToken;
-   found=0;revealingIndex=-1;scanList();
-   if(!searching)return;
-   element('discovery-status').textContent='sucht · Signal live';
-   for(let i=0;i<scannerButtons.length;i++){
-     await wait(DISCOVER_GAP_MS);
-     if(!searching||token!==discoverToken)return;
-     revealingIndex=i;scanList();
-     await revealDevice(scannerButtons[i]);
-     if(!searching||token!==discoverToken)return;
-     revealingIndex=-1;found=i+1;scanList();
+   const buttons=scannerButtons();
+   found=0;
+   buttons.forEach(b=>{resetDeviceReveal(b);b.hidden=true});
+   updateDiscoveryStatus();
+   if(!searching){scanList();return}
+   if(!buttons.length){
+     element('discovery-status').textContent='Keine Demo-Geräte im DOM.';
+     return;
    }
-   if(searching&&token===discoverToken){
-     element('discovery-status').textContent=found+' in der Nähe';
-   }
+   element('devices').hidden=false;
+   // Match app: device list is the focus — collapse the tall art so results aren't below the fold.
+   element('art').hidden=true;
+   element('app-screen').scrollTop=0;
+   let i=0;
+   const tick=()=>{
+     discoveryTimer=0;
+     if(!searching||token!==discoverToken)return;
+     if(i>=buttons.length){
+       element('discovery-status').textContent=found+' in der Nähe';
+       return;
+     }
+     const btn=buttons[i];
+     resetDeviceReveal(btn);
+     btn.hidden=false;
+     found=i+1;
+     i+=1;
+     updateDiscoveryStatus();
+     const extra=element('ble-extra');
+     if(extra)extra.hidden=!(allSignals&&searching&&found===buttons.length);
+     // Keep the newest row in view inside the phone viewport.
+     try{btn.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}
+     discoveryTimer=setTimeout(tick,DISCOVER_GAP_MS);
+   };
+   // First device on next macrotask — visible immediately after tap.
+   discoveryTimer=setTimeout(tick,0);
  }
  function recent(){
    element('recent-demo').hidden=searching;
@@ -118,17 +141,25 @@ const records=[
  function controls(){
    element('primary').textContent=selected?'Fahrzeug verbinden':searching?'Suche stoppen':'Nach E-Scootern suchen';
    element('ble-status').textContent=selected?examples[selected].model+' ausgewählt':searching?'sucht · Signal live':'Bluetooth bereit';
-   element('devices').hidden=!searching;recent();syncChrome();
-   scannerButtons.forEach(b=>b.setAttribute('aria-pressed',String(selected===b.dataset.car)));
+   element('devices').hidden=!searching;
+   // App scan UI is the list — don't keep the hero art covering results on small phones.
+   if(activeScreen==='home')element('art').hidden=!!searching;
+   recent();syncChrome();
+   scannerButtons().forEach(b=>b.setAttribute('aria-pressed',String(selected===b.dataset.car)));
  }
  element('primary').onclick=()=>{
    if(selected){element('confirm-model').textContent=examples[selected].model;element('identified').textContent='';screen('confirm');return}
    searching=!searching;
-   if(!searching){found=0;revealingIndex=-1;discoverToken++;scannerButtons.forEach(resetDeviceReveal)}
+   if(!searching){
+     stopDiscoverTimer();
+     found=0;discoverToken++;
+     scannerButtons().forEach(b=>{resetDeviceReveal(b);b.hidden=true});
+     if(activeScreen==='home')element('art').hidden=false;
+   }
    controls();
    discover();
  };
- scannerButtons.forEach(b=>b.onclick=()=>{selected=b.dataset.car;controls();element('primary').focus()});
+ scannerButtons().forEach(b=>b.onclick=()=>{selected=b.dataset.car;controls();element('primary').focus()});
  element('cancel').onclick=()=>screen('home');
  element('identify').onclick=()=>{element('identified').textContent='Demo-Fahrzeug identifiziert. Profil bereit zum Auslesen.'};
  element('read').onclick=()=>{
@@ -188,7 +219,7 @@ const records=[
  element('pdf-download').onclick=()=>{if(currentPdf)currentPdf.save('ScooterCheck-'+record.id+'.pdf')};
  element('pdf-zoom').onclick=()=>{const wide=element('paper-scroll').classList.toggle('magnified');element('pdf-zoom').setAttribute('aria-pressed',String(wide));element('pdf-zoom').textContent=wide?'Ganze Seite anzeigen':'Seite vergrößern'};
  element('again').onclick=()=>{mode='ready';connected=false;searching=false;selected=null;record=null;element('person').value='';element('plate').value='';controls();screen('home');resume()};
-﻿ const names={'prüfen':'Prüfen',fahrzeuge:'Fahrzeuge',akten:'Akten',mehr:'Mehr',live:'Live',gerät:'Gerät',daten:'Daten',analyse:'Analyse',details:'Details'};
+ const names={'prüfen':'Prüfen',fahrzeuge:'Fahrzeuge',akten:'Akten',mehr:'Mehr',live:'Live',gerät:'Gerät',daten:'Daten',analyse:'Analyse',details:'Details'};
  const icons={'prüfen':'M12 2 21 6v6c0 5-6 9-9 10-3-1-9-5-9-10V6z M8 12l3 3 5-6',fahrzeuge:'M4 17h10l4-11h-4 M4 17a2 2 0 1 0 .1 0 M19 16a2 2 0 1 0 .1 0 M16 11l3 5',akten:'M3 6h7l2 2h9v12H3z',mehr:'M12 3a9 9 0 1 0 .1 0 M7 12h.2 M12 12h.2 M17 12h.2',live:'M3 17a9 9 0 1 1 18 0 M12 14l5-6',daten:'M3 4h18v16H3z M7 9h1 M10 9h7 M7 14h1 M10 14h7',details:'M12 3a9 9 0 1 0 .1 0 M12 11v6 M12 7v1'};
  icons.gerät=icons.fahrzeuge;icons.analyse=icons['prüfen'];
  function syncChrome(){

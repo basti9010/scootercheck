@@ -186,15 +186,8 @@
 }
 .legal-page .lg-meta{margin-top:28px;font-size:.85rem;color:var(--sc-muted)}
 
-/* Brief appear cue — never leave opacity stuck at 0 (iOS Safari WAAPI hang). */
-.viewport [data-car].is-revealing{
-  opacity:.35;
-  transform:translateY(6px);
-  transition:opacity .18s ease-out,transform .18s ease-out;
-}
-@media (prefers-reduced-motion:reduce){
-  .viewport [data-car].is-revealing{opacity:1;transform:none;transition:none}
-}
+/* Discover no longer uses reveal classes / WAAPI — keep buttons fully visible. */
+.viewport [data-car]{opacity:1;transform:none;filter:none}
 
 @media (max-width:800px){
   .cta-row{flex-direction:column;align-items:stretch}
