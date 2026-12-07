@@ -71,7 +71,7 @@ struct FahrzeugeOverviewView: View {
 
     private var emptyState: some View {
         VStack(spacing: Theme.Space.md) {
-            Image(systemName: "bicycle")
+            Image(systemName: "scooter")
                 .font(.system(size: 36))
                 .foregroundStyle(Theme.textMuted)
             Text(searchText.isEmpty ? "Noch keine Fahrzeuge" : "Kein Treffer")

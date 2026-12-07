@@ -10,6 +10,7 @@ final class HomeDiagnosticsUnificationTests: XCTestCase {
             ["pruefen", "fahrzeuge", "akten", "mehr"]
         )
         XCTAssertEqual(GeneralTab.home.resolvedVisible, .pruefen)
+        XCTAssertEqual(GeneralTab.fahrzeuge.systemImage, "scooter")
     }
 
     func testDefaultSessionTabIsPruefen() {
