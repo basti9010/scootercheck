@@ -4,16 +4,18 @@
 
 .scroll-story{
   position:relative;
+  z-index:3;
+  isolation:isolate;
   height:auto;
   width:100%;
   --sc-safe-top:env(safe-area-inset-top,0px);
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
-  --story-wipe:0;
+  --story-p:0;
 }
 /* Pin/zoom runway — FAQ is a sibling AFTER scroll-story and pushes sticky up (never overlays) */
 .scroll-story-track{
   position:relative;
-  z-index:2;
+  z-index:1;
   height:140vh;
 }
 .scroll-story-sticky{
@@ -31,6 +33,22 @@
   box-sizing:border-box;
   isolation:isolate;
   background:#0d1217;
+  /* Mid-top glow pinned to sticky viewport; fades while swiping so it never looks lost */
+  --story-p:0;
+}
+.scroll-story-sticky::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:max(12%,calc(var(--sc-safe-top) + 48px));
+  transform:translate(-50%,0);
+  width:min(92%,640px);
+  height:150px;
+  background:radial-gradient(ellipse at center,rgba(107,219,194,.2),transparent 70%);
+  pointer-events:none;
+  z-index:0;
+  opacity:calc(1 - (var(--story-p) * 1.25));
+  transition:none;
 }
 .scroll-story-sticky > #demo{
   width:min(var(--sc-band),100%) !important;
@@ -75,15 +93,19 @@
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
 }
-/* Following copy is below the story in DOM — no z-index, never paints over the phone */
+/* Hard stack: following copy always under the story stage — never paints over the phone */
 .faq-teaser,
+#wissen-teaser,
 .explorer{
-  position:relative;
-  z-index:auto;
+  position:relative !important;
+  z-index:0 !important;
+  isolation:isolate;
   transition:none;
   backface-visibility:hidden;
+  transform:none !important;
 }
-.faq-teaser{
+.faq-teaser,
+#wissen-teaser{
   margin-top:0 !important;
   padding-top:28px !important;
   padding-bottom:28px !important;
@@ -377,24 +399,20 @@ body{
 }
 .layout,
 .webhead,
-.scroll-story,
-.explorer,
 .site-footer,
 .skip-link{
   position:relative;
   z-index:1;
 }
-.scroll-story-sticky > #demo::before{
-  content:"";
-  position:absolute;
-  left:50%;
-  top:8%;
-  transform:translate(-50%,-40%);
-  width:min(90%,640px);
-  height:160px;
-  background:radial-gradient(ellipse at center,rgba(107,219,194,.18),transparent 70%);
-  pointer-events:none;
+.scroll-story{
+  z-index:3;
+}
+.explorer{
   z-index:0;
+}
+.scroll-story-sticky > #demo{
+  position:relative;
+  z-index:1;
 }
 .scroll-story-sticky > #demo > *{
   position:relative;

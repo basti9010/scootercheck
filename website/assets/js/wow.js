@@ -73,25 +73,25 @@
       return x * x * (3 - 2 * x);
     };
 
-    // Zoom focus: grow → brief hold → long glide back (scale only).
-    // Mobile: mild in-place scale. Desktop translation uses pinFromProgress separately.
+    // Zoom focus: grow → hold → glide back before sticky ends (layout box can be pushed up).
     const focusFromProgress = (p) => {
       if (!largeMq.matches) {
-        if (p <= 0.5) return smo(p / 0.5);
-        if (p <= 0.72) return 1;
-        return 1 - smo((p - 0.72) / 0.28);
+        if (p <= 0.45) return smo(p / 0.45);
+        if (p <= 0.62) return 1;
+        return 1 - smo((p - 0.62) / 0.38);
       }
-      if (p <= 0.4) return smo(p / 0.4);
-      if (p <= 0.52) return 1;
-      // Further scroll glides zoom cleanly back — position stays pinned (see pinFromProgress).
-      return 1 - smo((p - 0.52) / 0.48);
+      if (p <= 0.35) return smo(p / 0.35);
+      if (p <= 0.55) return 1;
+      return 1 - smo((p - 0.55) / 0.45);
     };
 
-    // Desktop only: rise to center, then stay pinned (no slide-down with focus).
+    // Desktop: center pin, then release before FAQ arrives so sticky push owns the exit.
+    // Keeping pin=1 through the end left the phone visually centered while FAQ slid over it.
     const pinFromProgress = (p) => {
       if (!largeMq.matches) return 0;
-      if (p <= 0.4) return smo(p / 0.4);
-      return 1;
+      if (p <= 0.35) return smo(p / 0.35);
+      if (p <= 0.62) return 1;
+      return 1 - smo((p - 0.62) / 0.38);
     };
 
     const clearCopyInline = () => {
@@ -130,16 +130,29 @@
       }
     };
 
+    const faqEl = document.getElementById("wissen-teaser");
+
     const paint = (p) => {
       const large = largeMq.matches;
-      const focus = focusFromProgress(p);
-      const pin = pinFromProgress(p);
+      let focus = focusFromProgress(p);
+      let pin = pinFromProgress(p);
+      const vp = viewportSize();
+
+      // Hard release: as soon as FAQ nears the viewport, drop pin/zoom so layout push owns exit.
+      if (faqEl) {
+        const fr = faqEl.getBoundingClientRect();
+        const release = smo(
+          Math.min(1, Math.max(0, (vp.h * 0.98 - fr.top) / Math.max(1, vp.h * 0.4)))
+        );
+        pin *= 1 - release;
+        focus *= 1 - release * 0.85;
+      }
+
       story.dataset.storyFocus = (large ? pin : focus) > 0.55 ? "true" : "false";
 
       // Measure unscaled layout box (sync clear+apply avoids flicker).
       phoneSlot.style.transform = "translate3d(0,0,0) scale(1)";
       const rect = (device || phoneSlot).getBoundingClientRect();
-      const vp = viewportSize();
       const st = safeInset("top");
       const sb = safeInset("bottom");
       const sl = safeInset("left");
@@ -159,6 +172,7 @@
         paintFollow(vp);
         if (progressFill) progressFill.style.transform = "scaleX(0)";
         story.style.setProperty("--story-p", "0");
+        sticky?.style.setProperty("--story-p", "0");
         story.dataset.storyDone = "false";
         return;
       }
@@ -166,8 +180,8 @@
       let dx = 0;
       let dy = 0;
 
-      if (large) {
-        // Desktop: pin to viewport center; stay pinned — exit is normal sticky push-up.
+      if (large && pin > 0.001) {
+        // Desktop: pin to viewport center only while FAQ is still below.
         const layoutCX = rect.left + rect.width / 2;
         const layoutCY = rect.top + rect.height / 2;
         const targetCX = vp.ox + sl + (vp.w - sl - sr) / 2;
@@ -190,7 +204,7 @@
         dx = cx - layoutCX;
         dy = cy - layoutCY;
       }
-      // Mobile: no center slide — scale in place. Exit = following text pushes sticky up.
+      // Mobile: no center slide. Exit = following text pushes sticky up.
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
@@ -226,6 +240,7 @@
       }
 
       story.style.setProperty("--story-p", p.toFixed(4));
+      sticky?.style.setProperty("--story-p", p.toFixed(4));
       const done = p > 0.97;
       if ((story.dataset.storyDone === "true") !== done) {
         story.dataset.storyDone = done ? "true" : "false";
