@@ -14,8 +14,22 @@
 .skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000}
 .skip-link:focus{left:16px;top:16px;width:auto;height:auto;padding:10px 14px;background:#6bdbc2;color:#10221f;border-radius:10px;font-weight:650}
 
-.brand-byline{display:block;margin-top:2px;font-size:.72rem;font-weight:500;color:var(--sc-muted);letter-spacing:0}
+.brand-byline{display:block;margin-top:3px;font-size:.78rem;font-weight:550;color:var(--sc-muted);letter-spacing:.02em}
+.webhead .logotype{
+  font-size:clamp(1.85rem,2.8vw,2.35rem) !important;
+  font-weight:750 !important;
+  letter-spacing:-.06em !important;
+  line-height:1.05;
+  color:#f5f6f7;
+}
 .webhead .logotype span{color:#6bdbc2}
+.webhead .logotype:hover span{color:#9cf0dc}
+.footer-brand strong{
+  font-size:1.15rem;
+  font-weight:750;
+  letter-spacing:-.05em;
+}
+.footer-brand strong span{color:#6bdbc2}
 
 .cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 .cta-row .launch,.cta-row .quiet{margin-top:0}
