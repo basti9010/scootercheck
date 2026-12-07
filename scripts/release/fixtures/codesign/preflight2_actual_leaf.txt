@@ -1,0 +1,3 @@
+Authority=Apple Distribution: Bastian Ellinghausen (REDACTED)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA

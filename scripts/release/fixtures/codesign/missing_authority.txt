@@ -1,0 +1,5 @@
+Executable=/private/tmp/Payload/ScooterCheck.app/ScooterCheck
+Identifier=com.scootercheck.app
+Format=app bundle with Mach-O thin (arm64)
+Signed Time=5 Dec 2026 at 14:20:00
+TeamIdentifier=ABCDE12345

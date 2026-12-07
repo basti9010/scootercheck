@@ -10,6 +10,7 @@ final class HomeDiagnosticsUnificationTests: XCTestCase {
             ["pruefen", "fahrzeuge", "akten", "mehr"]
         )
         XCTAssertEqual(GeneralTab.home.resolvedVisible, .pruefen)
+        XCTAssertEqual(GeneralTab.fahrzeuge.systemImage, "scooter")
     }
 
     func testDefaultSessionTabIsPruefen() {
@@ -24,6 +25,10 @@ final class HomeDiagnosticsUnificationTests: XCTestCase {
         XCTAssertTrue(src.contains("Fahrzeugdiagnostik"))
         XCTAssertTrue(src.contains("Fahrzeug verbinden"))
         XCTAssertTrue(src.contains("homeRecentVehicleEntries"))
+        XCTAssertTrue(src.contains("homeNearbySearchSection"))
+        XCTAssertTrue(src.contains("homeSearchingPlaceholder"))
+        XCTAssertTrue(src.contains("homeRecentExitTransition"))
+        XCTAssertTrue(src.contains("Suche E-Scooter in der Nähe"))
         XCTAssertTrue(src.contains("sn:"))
         XCTAssertFalse(src.contains("Letzte Untersuchungen"))
         XCTAssertFalse(src.contains("AnimatedSignalWaves("))

@@ -32,7 +32,7 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         case .home: return "house"
         case .finden: return "dot.radiowaves.left.and.right"
         case .pruefen: return "checkmark.shield"
-        case .fahrzeuge: return "bicycle"
+        case .fahrzeuge: return "scooter"
         case .akten: return "folder"
         case .mehr: return "ellipsis.circle"
         }
@@ -66,7 +66,7 @@ enum VehicleTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
     var systemImage: String {
         switch self {
         case .live: return "gauge"
-        case .geraet: return "bicycle"
+        case .geraet: return "scooter"
         case .daten: return "list.bullet.rectangle"
         case .analyse: return "shield.lefthalf.filled"
         case .details: return "info.circle"

@@ -1,0 +1,41 @@
+name: iOS Release Security Gates
+
+# Static + negative tests for default-branch release infrastructure.
+# Never uploads to TestFlight / ASC. Never starts Codemagic.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/testflight.yml"
+      - ".github/workflows/ios-signed-preflight.yml"
+      - ".github/workflows/ios-release-security-gates.yml"
+      - "scripts/release/**"
+      - "docs/release/SCOOTERCHECK_DEFAULT_BRANCH_RELEASE_INFRA.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-gates:
+    name: Static + negative release security gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run release security gate tests
+        run: |
+          set -euo pipefail
+          chmod +x scripts/release/test_release_security_gates.sh
+          scripts/release/test_release_security_gates.sh | tee "$RUNNER_TEMP/security-gates.log"
+
+      - name: Upload gate log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-security-gates-log
+          path: ${{ runner.temp }}/security-gates.log
+          if-no-files-found: ignore
+          retention-days: 14

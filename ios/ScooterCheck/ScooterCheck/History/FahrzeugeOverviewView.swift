@@ -10,7 +10,9 @@ struct FahrzeugeOverviewView: View {
     @State private var filter = VehicleListFilter.default
 
     private var allVehicles: [DocumentedVehicle] {
-        VehicleCatalog.build(from: history.entries)
+        VehicleCatalog.build(
+            from: history.entries.filter { ScooterVerification.qualifiesAsKnownScooter($0) }
+        )
     }
 
     private var visibleVehicles: [DocumentedVehicle] {
@@ -69,7 +71,7 @@ struct FahrzeugeOverviewView: View {
 
     private var emptyState: some View {
         VStack(spacing: Theme.Space.md) {
-            Image(systemName: "bicycle")
+            Image(systemName: "scooter")
                 .font(.system(size: 36))
                 .foregroundStyle(Theme.textMuted)
             Text(searchText.isEmpty ? "Noch keine Fahrzeuge" : "Kein Treffer")
