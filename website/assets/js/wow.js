@@ -21,10 +21,12 @@
     let copyBlocked = false;
     let storyH = 0;
     let viewH = 0;
-    let zoomMin = 0.86;
-    let zoomMax = 1.14;
+    let zoomMin = 1;
+    let zoomMax = 1.12;
+    let centerShift = 0;
     const device = phoneSlot.querySelector(".device");
     const sticky = story.querySelector(".scroll-story-sticky");
+    const largeMq = matchMedia("(min-width: 900px)");
 
     const safeInset = (side) => {
       const probe = getComputedStyle(story).getPropertyValue("--sc-safe-" + side);
@@ -35,27 +37,38 @@
     const measure = () => {
       storyH = story.offsetHeight;
       viewH = visualViewport?.height || innerHeight;
-      // Cap zoom so the scaled phone stays inside the safe sticky viewport
       const baseH = device?.offsetHeight || 0;
       const avail =
         (sticky?.clientHeight || viewH) -
         safeInset("top") -
         safeInset("bottom") -
         24;
+      const large = largeMq.matches;
+      // Large screens: never start tiny — base scale 1, grow to fit viewport.
       if (baseH > 0 && avail > 0) {
-        zoomMax = Math.min(1.14, Math.max(0.82, (avail / baseH) * 0.98));
-        zoomMin = Math.min(0.86, zoomMax * 0.78);
+        zoomMax = Math.min(large ? 1.22 : 1.12, Math.max(1, (avail / baseH) * 0.96));
+        zoomMin = large ? 1 : Math.min(1, zoomMax * 0.9);
       } else {
-        zoomMin = 0.86;
-        zoomMax = 1.14;
+        zoomMin = 1;
+        zoomMax = large ? 1.18 : 1.1;
       }
+      // Pull phone toward band center as copy fades (desktop two-column).
+      centerShift = large ? Math.min(220, Math.max(0, (copy.offsetWidth || 0) * 0.42)) : 0;
     };
 
     const readTarget = () => {
-      if (reduced.matches) return 1;
+      if (reduced.matches) return 0;
       const travel = Math.max(1, storyH - viewH);
       const top = story.getBoundingClientRect().top;
       return Math.min(1, Math.max(0, -top / travel));
+    };
+
+    // Map raw scroll progress → focus curve:
+    // grow+center 0–0.55, hold peak 0.55–0.78, ease shrink-back 0.78–1 (exit).
+    const focusFromProgress = (p) => {
+      if (p <= 0.55) return p / 0.55;
+      if (p <= 0.78) return 1;
+      return Math.max(0, 1 - (p - 0.78) / 0.22);
     };
 
     const clearCopyInline = () => {
@@ -68,10 +81,11 @@
     };
 
     const paint = (p) => {
-      // Snap ends so scroll-up always restores hero copy (iOS left opacity stuck before).
+      const focus = focusFromProgress(p);
+      story.dataset.storyFocus = focus > 0.55 ? "true" : "false";
+
       if (p <= 0.02) {
-        phoneSlot.style.transform =
-          "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
+        phoneSlot.style.transform = "translate3d(0,0,0) scale(" + zoomMin.toFixed(4) + ")";
         clearCopyInline();
         if (progressFill) progressFill.style.transform = "scaleX(0)";
         story.style.setProperty("--story-p", "0");
@@ -79,29 +93,39 @@
         return;
       }
 
-      const fade = Math.min(1, p / 0.55);
-      const zoom = zoomMin + p * (zoomMax - zoomMin);
-      const lift = (1 - p) * -4;
-      const copyY = -p * 28;
-      const copyScale = 1 - p * 0.04;
-      const copyOpacity = Math.max(0.08, 1 - fade * 0.92);
+      const zoom = zoomMin + focus * (zoomMax - zoomMin);
+      const shiftX = -centerShift * focus;
+      const copyY = -p * 20;
+      const copyScale = 1 - focus * 0.03;
+      const copyOpacity = Math.max(0, 1 - focus * 1.05);
 
       phoneSlot.style.transform =
-        "translate3d(0," + lift.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
-      copy.style.opacity = copyOpacity.toFixed(4);
-      copy.style.transform =
-        "translate3d(0," + copyY.toFixed(2) + "px,0) scale(" + copyScale.toFixed(4) + ")";
-      copy.style.visibility = "visible";
-      copy.style.color = "#f5f6f7";
+        "translate3d(" +
+        shiftX.toFixed(2) +
+        "px,0,0) scale(" +
+        zoom.toFixed(4) +
+        ")";
+
+      if (copyOpacity <= 0.02) {
+        copy.style.opacity = "0";
+        copy.style.visibility = "hidden";
+        copy.style.pointerEvents = "none";
+        copyBlocked = true;
+      } else {
+        copy.style.visibility = "visible";
+        copy.style.opacity = copyOpacity.toFixed(4);
+        copy.style.transform =
+          "translate3d(0," + copyY.toFixed(2) + "px,0) scale(" + copyScale.toFixed(4) + ")";
+        copy.style.color = "#f5f6f7";
+        const block = copyOpacity < 0.2;
+        if (block !== copyBlocked) {
+          copyBlocked = block;
+          copy.style.pointerEvents = block ? "none" : "";
+        }
+      }
 
       if (progressFill) {
         progressFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
-      }
-
-      const block = fade > 0.85;
-      if (block !== copyBlocked) {
-        copyBlocked = block;
-        copy.style.pointerEvents = block ? "none" : "";
       }
 
       story.style.setProperty("--story-p", p.toFixed(4));
@@ -181,10 +205,22 @@
     current = target = readTarget();
     paint(current);
 
+    // Click "Demo öffnen" can jump to the same center+grow hold peak as scroll.
+    window.__scScrollPhoneFocus = () => {
+      measure();
+      const travel = Math.max(1, storyH - viewH);
+      const topDoc = story.getBoundingClientRect().top + (scrollY || pageYOffset);
+      const y = topDoc + travel * 0.62;
+      scrollTo({ top: Math.max(0, y), behavior: reduced.matches ? "auto" : "smooth" });
+      target = readTarget();
+      kick();
+    };
+
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onResize, { passive: true });
     visualViewport?.addEventListener("resize", onResize, { passive: true });
     visualViewport?.addEventListener("scroll", onScroll, { passive: true });
+    largeMq.addEventListener("change", onResize);
     reduced.addEventListener("change", resetReduced);
   }
 

@@ -50,20 +50,36 @@
 }
 .scroll-story .herotext .kicker{color:#6bdbc2}
 .scroll-story #phone-slot{
-  transform-origin:center bottom;
-  transform:translate3d(0,0,0) scale(.86);
+  transform-origin:center center;
+  transform:translate3d(0,0,0) scale(1);
   transition:none;
   backface-visibility:hidden;
   /* Static shadow — per-frame filter drop-shadow was the main stutter source */
   filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
-  /* Leave headroom so max scroll-zoom (~1.14) still fits the safe viewport */
   --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 64px);
-  --phone-w-from-h:calc(var(--phone-max-h) / 1.14 * 390 / 844);
+  --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
 }
 .scroll-story .device{
   transform:translateZ(0);
   backface-visibility:hidden;
   width:min(100%,320px,var(--phone-w-from-h)) !important;
+}
+@media (min-width:900px){
+  .scroll-story{height:240vh}
+  .scroll-story #phone-slot{
+    --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
+    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+  }
+  .scroll-story .device{
+    width:min(100%,390px,var(--phone-w-from-h)) !important;
+  }
+  /* Focused demo stage: phone can occupy the band while copy fades */
+  .scroll-story-sticky > #demo{
+    transition:none;
+  }
+  .scroll-story[data-story-focus="true"] .herotext{
+    pointer-events:none;
+  }
 }
 .scroll-progress{
   position:absolute;

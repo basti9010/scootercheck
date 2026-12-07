@@ -277,9 +277,17 @@ const records=[
  }
  function enlarge(button){
    if(dialog.open)return;
-   opener=button;const before=phone.getBoundingClientRect();normal.style.minHeight=before.height+'px';
-   element('large-slot').append(phone);dialog.showModal();element('leave-zoom').focus({preventScroll:true});
-   const target=phone.getBoundingClientRect();flight=fly(before,target);
+   // Same beat as scroll story: center + grow into a readable phone, shrink back on close.
+   if(matchMedia('(min-width:900px)').matches&&typeof window.__scScrollPhoneFocus==='function'){
+     window.__scScrollPhoneFocus();
+   }
+   const open=()=>{
+     opener=button;const before=phone.getBoundingClientRect();normal.style.minHeight=Math.max(before.height,1)+'px';
+     element('large-slot').append(phone);dialog.showModal();element('leave-zoom').focus({preventScroll:true});
+     const target=phone.getBoundingClientRect();flight=fly(before,target);
+   };
+   // Let the scroll focus settle on large screens so the fly starts from the grown phone.
+   if(matchMedia('(min-width:900px)').matches){setTimeout(open,reduced.matches?0:380)}else open();
  }
  function restore(){
    if(flight)flight.cancel();closing=false;normal.append(phone);normal.style.minHeight='';
