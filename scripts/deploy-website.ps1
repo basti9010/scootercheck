@@ -35,11 +35,13 @@ Write-Host "Remote: ${Server}:${RemoteDir}"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 Invoke-Remote "mkdir -p /var/backups/scootercheck-website && if [ -f $RemoteDir/index.html ]; then cp -a $RemoteDir/index.html /var/backups/scootercheck-website/index.html.$stamp; fi"
 
-Invoke-Remote "mkdir -p $RemoteDir/assets/css $RemoteDir/assets/js $RemoteDir/assets/img $RemoteDir/wissen $RemoteDir/filme"
+Invoke-Remote "mkdir -p $RemoteDir/assets/css $RemoteDir/assets/js $RemoteDir/assets/img $RemoteDir/wissen $RemoteDir/impressum $RemoteDir/datenschutz $RemoteDir/filme"
 
 # Upload tree (preserve filme/)
 Copy-ToRemote (Join-Path $Website "index.html") "$RemoteDir/index.html"
 Copy-ToRemote (Join-Path $Website "wissen\index.html") "$RemoteDir/wissen/index.html"
+Copy-ToRemote (Join-Path $Website "impressum\index.html") "$RemoteDir/impressum/index.html"
+Copy-ToRemote (Join-Path $Website "datenschutz\index.html") "$RemoteDir/datenschutz/index.html"
 Copy-ToRemote (Join-Path $Website "assets\css") "$RemoteDir/assets/"
 Copy-ToRemote (Join-Path $Website "assets\js") "$RemoteDir/assets/"
 Copy-ToRemote (Join-Path $Website "assets\img") "$RemoteDir/assets/"
@@ -73,5 +75,5 @@ if (-not $SkipSitemap) {
 }
 
 Write-Host "Verify remote sizes:"
-Invoke-Remote "wc -c $RemoteDir/index.html $RemoteDir/wissen/index.html; ls -la $RemoteDir/assets/js/pdf.worker.min.js $RemoteDir/assets/img/og-cover.webp | awk '{print `$5, `$9}'"
+Invoke-Remote "wc -c $RemoteDir/index.html $RemoteDir/wissen/index.html $RemoteDir/impressum/index.html $RemoteDir/datenschutz/index.html; ls -la $RemoteDir/assets/js/pdf.worker.min.js $RemoteDir/assets/img/og-cover.webp | awk '{print `$5, `$9}'"
 Write-Host "Done."
