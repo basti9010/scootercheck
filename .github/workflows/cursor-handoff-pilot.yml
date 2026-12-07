@@ -33,6 +33,7 @@ jobs:
           import os
           import re
           import time
+          from urllib.parse import urlencode
           from urllib.request import Request, urlopen
 
           with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
@@ -74,6 +75,13 @@ jobs:
           ):
               raise SystemExit("The issue no longer matches the approved version.")
           body = (approved["body"] or "").strip()
+          base_branch = "main"
+          routing_line, _, remainder = body.partition("\n")
+          if routing_line.startswith("Base branch:"):
+              base_branch = routing_line.removeprefix("Base branch:").strip()
+              body = remainder.strip()
+          if base_branch not in {"main", "cursor/scootercheck-51-internal-tf-b100"}:
+              raise SystemExit("The task base branch is not allowed.")
           if not 1 <= len(body) <= 12000:
               raise SystemExit("The task body is empty or too long.")
 
@@ -98,7 +106,9 @@ jobs:
           runs_url = f"https://api.cursor.com/v1/agents/{agent_id}/runs"
           owner = repository.split("/")[0]
           branch = f"cursor/scootercheck-task-{issue}"
-          pr_query = f"https://api.github.com/repos/{repository}/pulls?state=all&base=main&head={owner}:{branch}"
+          pr_query = f"https://api.github.com/repos/{repository}/pulls?" + urlencode({
+              "state": "all", "base": base_branch, "head": f"{owner}:{branch}",
+          })
           task_id = f"SC-CURSOR-TASK-{issue}"
           result_marker = f"<!-- scootercheck-result: {task_id} -->"
 
@@ -108,10 +118,10 @@ jobs:
           comment(f"{marker}\n{task_id} submission recorded. [Agent]({agent_link}) · [Actions run]({run_url}).")
           prompt = (
               f"Perform ScooterCheck task {task_id} from GitHub issue #{issue}. "
-              f"Start from current origin/main on a separate branch named {branch}. "
+              f"Start from current origin/{base_branch} on a separate branch named {branch}. "
               "Use a clean worktree for the new task if the previous task has local changes. "
               "Do not overwrite or reuse any previous task branch or PR. "
-              "Open one pull request against main for this exact branch. Reference the issue "
+              f"Open one pull request against {base_branch} for this exact branch. Reference the issue "
               f"and include {result_marker} on its own line in the PR body, plus a summary, "
               "tests actually run, test results, and remaining limitations. "
               "Follow the repository rules and the approved scope below. "
@@ -136,7 +146,7 @@ jobs:
                           pr for pr in prs
                           if pr["state"] == "open" and not pr.get("merged_at")
                           and result_marker in (pr.get("body") or "").splitlines()
-                          and pr["base"]["ref"] == "main"
+                          and pr["base"]["ref"] == base_branch
                           and pr["head"]["ref"] == branch
                           and (pr["head"].get("repo") or {}).get("full_name") == repository
                       ]
