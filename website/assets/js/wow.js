@@ -94,10 +94,10 @@
       return 1;
     };
 
-    // Wipe as the short track ends — FAQ overlaps underneath (no empty gap).
+    // Slow wipe across most of the remaining runway (long track = gradual exit).
     const wipeFromProgress = (p) => {
-      if (p <= 0.58) return 0;
-      return smo((p - 0.58) / 0.42);
+      if (p <= 0.32) return 0;
+      return smo((p - 0.32) / 0.68);
     };
 
     const clearCopyInline = () => {
@@ -130,14 +130,14 @@
         const byScroll = smo(
           Math.min(1, Math.max(0, (start - r.top) / Math.max(1, start - end)))
         );
-        // FAQ overlaps the track — only reveal once wipe starts or it truly enters.
+        // FAQ sits under sticky; fade in with the slow wipe so space never goes empty.
         const t =
           el.id === "wissen-teaser"
-            ? Math.max(wipeAmt, byScroll * (wipeAmt > 0.08 ? 1 : 0.2))
+            ? Math.max(smo(wipeAmt), byScroll * wipeAmt)
             : Math.max(byScroll, wipeAmt);
         el.style.willChange = "opacity, transform";
         el.style.opacity = t.toFixed(4);
-        el.style.transform = "translate3d(0," + ((1 - t) * 28).toFixed(2) + "px,0)";
+        el.style.transform = "translate3d(0," + ((1 - t) * 24).toFixed(2) + "px,0)";
       }
     };
 
@@ -209,8 +209,8 @@
       }
       // Mobile: no center slide during story — scale in place only (dx/dy stay 0).
 
-      // Slow wipe upward — distance matched so exit lands flush with following copy.
-      const wipeY = -wipe * (vp.h * 0.72 + rect.height * 0.4);
+      // Gradual wipe — shorter distance + long progress span so it doesn't fly away.
+      const wipeY = -wipe * (vp.h * 0.42 + rect.height * 0.2);
 
       phoneSlot.style.transformOrigin = "center center";
       phoneSlot.style.transform =
@@ -278,14 +278,19 @@
         running = false;
         return;
       }
-      // Desktop glide-back follows scroll closely; scroll-up restores copy a bit faster.
-      const ease = largeMq.matches
+      // Slower lerp while wiping so the phone eases out instead of snapping away.
+      const wiping = current > 0.32 || target > 0.32;
+      const ease = wiping
         ? target < current
-          ? 0.28
-          : 0.2
-        : target < current
-          ? 0.34
-          : 0.22;
+          ? 0.16
+          : 0.1
+        : largeMq.matches
+          ? target < current
+            ? 0.28
+            : 0.2
+          : target < current
+            ? 0.34
+            : 0.22;
       current += delta * ease;
       paint(current);
       running = true;

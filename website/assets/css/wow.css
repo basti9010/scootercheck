@@ -10,10 +10,10 @@
   --sc-safe-bottom:env(safe-area-inset-bottom,0px);
   --story-wipe:0;
 }
-/* Tight pin runway — FAQ overlaps the end so no empty scroll gap */
+/* Long pin runway for a slow wipe; FAQ pulls up by 100vh so layout gap is zero */
 .scroll-story-track{
   position:relative;
-  height:120vh;
+  height:180vh;
 }
 .scroll-story-sticky{
   position:sticky;
@@ -28,6 +28,7 @@
   padding-top:var(--sc-safe-top);
   padding-bottom:max(12px,var(--sc-safe-bottom));
   box-sizing:border-box;
+  z-index:2;
 }
 .scroll-story-sticky > #demo{
   width:min(var(--sc-band),100%) !important;
@@ -81,10 +82,11 @@
   backface-visibility:hidden;
 }
 .scroll-story .faq-teaser{
-  /* Pull under the sticky phone so Kurz erklärt follows flush — no dead runway */
-  margin-top:-38vh !important;
+  /* Start one viewport before track end → flush when sticky releases (no empty space) */
+  margin-top:-100vh !important;
   padding-top:28px !important;
   padding-bottom:28px !important;
+  z-index:1;
 }
 .scroll-story .device{
   transform:translateZ(0);
@@ -92,9 +94,7 @@
   width:min(100%,320px,var(--phone-w-from-h)) !important;
 }
 @media (min-width:900px){
-  .scroll-story-track{height:124vh}
-  .scroll-story .faq-teaser{margin-top:-36vh !important}
-}
+  .scroll-story-track{height:190vh}
   .scroll-story #phone-slot{
     --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 40px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
@@ -102,7 +102,6 @@
   .scroll-story .device{
     width:min(100%,390px,var(--phone-w-from-h)) !important;
   }
-  /* Focused demo stage: phone can occupy the band while copy fades */
   .scroll-story-sticky > #demo{
     transition:none;
   }
@@ -295,8 +294,7 @@
 }
 
 @media (max-width:740px){
-  .scroll-story-track{height:116vh}
-  .scroll-story .faq-teaser{margin-top:-32vh !important}
+  .scroll-story-track{height:170vh}
   .model-stage-viewport{height:240px}
   .model-stage-card[data-pos="-1"],
   .model-stage-card[data-pos="1"]{opacity:.4}
