@@ -1,33 +1,144 @@
+/* ScooterCheck marketing overhaul — shared shell + footer */
 
-/* ScooterCheck marketing overhaul */
-.skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000}
-.skip-link:focus{left:16px;top:16px;width:auto;height:auto;padding:10px 14px;background:#6bdbc2;color:#10221f;border-radius:10px;font-weight:650}
-.brand-byline{display:block;margin-top:2px;font-size:.72rem;font-weight:500;color:#98a3aa;letter-spacing:0}
-.cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-.cta-row .launch,.cta-row .quiet{margin-top:0}
-.site-footer{border-top:1px solid #ffffff17;margin-top:48px;padding:28px 4vw 40px;color:#98a3aa;font-size:.9rem}
-.site-footer .footer-inner{max-width:1200px;margin:auto;display:flex;flex-wrap:wrap;gap:18px 32px;justify-content:space-between;align-items:flex-start}
-.site-footer nav{display:flex;flex-wrap:wrap;gap:14px 18px}
-.site-footer a{color:#c9ced1;text-decoration:underline;text-underline-offset:3px}
-.site-footer a:hover{color:#83e5cd}
-.faq-teaser{width:min(1200px,100%);margin:42px auto 0;padding:24px clamp(18px,5vw,60px) 8px;border-top:1px solid #ffffff17;box-sizing:border-box}
-.faq-teaser>p{max-width:70ch}
-.faq-teaser .teaser-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:14px}
-.faq-teaser article{background:#1d232a;border:1px solid #ffffff17;border-radius:12px;padding:17px}
-.faq-teaser .more-link{display:inline-block;margin-top:16px;color:#83e5cd;font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.explorer details:not([open]) > *:not(summary){/* keep native */}
-.webhead .logotype span{color:#6bdbc2}
-@media (max-width:800px){
-  .cta-row{flex-direction:column;align-items:stretch}
+:root{
+  --sc-shell: 1200px;
+  --sc-gutter: clamp(18px,5vw,60px);
+  --sc-section-y: 28px;
+  --sc-line: #ffffff17;
+  --sc-card-bg: #1d232a;
+  --sc-card-radius: 12px;
+  --sc-card-pad: 17px;
+  --sc-muted: #98a3aa;
+  --sc-link: #83e5cd;
 }
 
-/* Legal pages */
-.legal-page{max-width:760px;margin:auto;padding:28px 4vw 64px}
-.legal-page h1{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.04em;margin:0 0 18px}
+.skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000}
+.skip-link:focus{left:16px;top:16px;width:auto;height:auto;padding:10px 14px;background:#6bdbc2;color:#10221f;border-radius:10px;font-weight:650}
+
+.brand-byline{display:block;margin-top:2px;font-size:.72rem;font-weight:500;color:var(--sc-muted);letter-spacing:0}
+.webhead .logotype span{color:#6bdbc2}
+
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cta-row .launch,.cta-row .quiet{margin-top:0}
+
+/* Shared content shell: matches .webhead / .explorer / #demo */
+.sc-shell,
+.faq-teaser,
+.wissen-page,
+.legal-page,
+.site-footer{
+  width:min(var(--sc-shell),100%);
+  margin-left:auto;
+  margin-right:auto;
+  padding-left:var(--sc-gutter);
+  padding-right:var(--sc-gutter);
+  box-sizing:border-box;
+}
+
+/* Tighten explorer bottom so footer sits closer */
+.explorer{
+  padding-bottom:var(--sc-section-y) !important;
+}
+
+.faq-teaser{
+  margin-top:0;
+  padding-top:var(--sc-section-y);
+  padding-bottom:var(--sc-section-y);
+  border-top:1px solid var(--sc-line);
+}
+.faq-teaser>p{max-width:70ch}
+.faq-teaser .teaser-grid{
+  display:grid;
+  gap:12px;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  margin-top:14px;
+}
+.faq-teaser article{
+  background:var(--sc-card-bg);
+  border:1px solid var(--sc-line);
+  border-radius:var(--sc-card-radius);
+  padding:var(--sc-card-pad);
+}
+.faq-teaser .more-link{
+  display:inline-block;
+  margin-top:16px;
+  color:var(--sc-link);
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+/* Footer: same shell as sections, compact vertical rhythm */
+footer.site-footer,
+.site-footer{
+  margin-top:0 !important;
+  padding-top:16px;
+  padding-bottom:20px;
+  border-top:1px solid var(--sc-line);
+  color:var(--sc-muted);
+  font-size:.9rem;
+}
+.site-footer .footer-inner{
+  max-width:none;
+  width:100%;
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 24px;
+  justify-content:space-between;
+  align-items:center;
+}
+.site-footer .footer-inner>div p{margin:.35rem 0 0;max-width:42ch}
+.site-footer nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  align-items:center;
+}
+.site-footer a{color:#c9ced1;text-decoration:underline;text-underline-offset:3px}
+.site-footer a:hover{color:var(--sc-link)}
+
+/* Wissen / legal pages use same shell + gutters */
+.wissen-page{
+  margin-top:0;
+  padding-top:var(--sc-section-y);
+  padding-bottom:var(--sc-section-y);
+}
+.wissen-page #faq{max-width:78ch}
+
+.legal-page{
+  margin-top:0;
+  padding-top:var(--sc-section-y);
+  padding-bottom:var(--sc-section-y);
+}
+.legal-page h1{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.04em;margin:0 0 18px;max-width:24ch}
 .legal-page h2{font-size:1.15rem;margin:28px 0 10px;letter-spacing:-.02em}
-.legal-page p,.legal-page li{color:#c9ced1;line-height:1.55}
-.legal-page ul{padding-left:1.2rem}
-.legal-page a{color:#83e5cd;text-decoration:underline;text-underline-offset:3px}
+.legal-page p,
+.legal-page li{color:#c9ced1;line-height:1.55;max-width:70ch}
+.legal-page ul{padding-left:1.2rem;max-width:70ch}
+.legal-page a{color:var(--sc-link);text-decoration:underline;text-underline-offset:3px}
 .legal-page .lg-lead{font-size:1.05rem;max-width:52ch}
-.legal-page .lg-note{border-left:3px solid #6bdbc2;padding:8px 0 8px 14px;margin:16px 0;color:#98a3aa}
-.legal-page .lg-meta{margin-top:32px;font-size:.85rem;color:#98a3aa}
+.legal-page .lg-note{
+  border-left:3px solid #6bdbc2;
+  padding:8px 0 8px 14px;
+  margin:16px 0;
+  color:var(--sc-muted);
+  max-width:70ch;
+}
+.legal-page .lg-meta{margin-top:28px;font-size:.85rem;color:var(--sc-muted)}
+
+/* Align model/case cards with teaser cards where base article styles apply */
+.model-grid article,
+.casegrid article,
+.faq-teaser article{
+  background:var(--sc-card-bg);
+  border:1px solid var(--sc-line);
+  border-radius:var(--sc-card-radius);
+}
+.model-grid article{padding:var(--sc-card-pad)}
+.casegrid article{padding:var(--sc-card-pad)}
+
+@media (max-width:800px){
+  .cta-row{flex-direction:column;align-items:stretch}
+  .site-footer .footer-inner{align-items:flex-start}
+}
