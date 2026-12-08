@@ -69,16 +69,17 @@
   color:inherit;
 }
 .scroll-story .herotext .kicker{color:#6bdbc2}
-/* Option A: phone floats right (tilted); copy wraps left with clear bezel margin */
+/* Option A: large phone RIGHT + clockwise tilt; copy wraps LEFT with bezel-safe gutter.
+   Transform does not affect layout — float box must CONTAIN the rotated AABB or text hits the phone. */
 .scroll-story .hero-compose{
   position:relative;
   display:flow-root;
   width:100%;
-  max-width:920px;
+  max-width:960px;
   margin:0 auto;
 }
 .scroll-story .herotext{
-  /* stays a fade target for wow.js; content wraps around floated phone sibling */
+  /* fade target for wow.js; line boxes wrap around floated phone sibling */
   min-width:0;
 }
 .scroll-story .herotext .hero-lead{
@@ -87,55 +88,58 @@
   line-height:1.4;
   color:#e8f2ef;
   font-weight:550;
-  max-width:36ch;
+  max-width:34ch;
 }
 .scroll-story .herotext .hero-accent{
   margin:0 0 12px;
-  font-weight:780;
-  line-height:.92;
-  letter-spacing:-.07em;
-  font-size:clamp(2.1rem,6.5vw,4.8rem);
-  max-width:11.5ch;
+  font-weight:800;
+  line-height:.9;
+  letter-spacing:-.075em;
+  font-size:clamp(2.35rem,7.2vw,5.2rem);
+  max-width:10.5ch;
 }
 .scroll-story .herotext .hero-body{
   margin:0 0 14px;
   color:#c5d2cf;
   font-size:clamp(.95rem,1.2vw,1.12rem);
   line-height:1.5;
-  max-width:42ch;
+  max-width:none; /* let lines fill the wrap column beside the phone */
 }
 .scroll-story .herotext .cta-row{
   clear:both;
   margin:0;
 }
 .scroll-story #phone-slot{
+  --sc-tilt:8deg;
   position:relative;
   z-index:2;
   float:right;
-  /* Float box wider than device: left pad = clear margin so text never hits bezel */
-  width:min(46%,260px);
-  margin:2px 0 18px 0;
-  padding:12px 4px 20px 22px;
+  /* Wide float + left pad: holds clockwise-tilted phone + clear text gutter */
+  width:min(58%,300px);
+  margin:0 0 20px 0;
+  padding:16px 8px 28px 40px;
   box-sizing:border-box;
-  shape-outside:border-box;
-  shape-margin:10px;
+  /* Polygon tracks clockwise tilt (top inset, bottom out) with extra left air */
+  shape-outside:polygon(28% 0%,100% 0%,100% 100%,2% 100%,8% 72%,16% 42%,24% 18%);
+  shape-margin:4px;
   cursor:pointer;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
-  transition:width .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),float 0s;
+  transition:width .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1);
   backface-visibility:hidden;
   filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
   --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
   isolation:isolate;
+  overflow:visible;
 }
 .scroll-story #phone-slot .device{
   width:100% !important;
   max-width:none !important;
   margin:0;
-  transform:rotate(-8deg);
-  transform-origin:50% 50%;
+  transform:rotate(var(--sc-tilt,8deg));
+  transform-origin:50% 42%;
   transition:transform .6s cubic-bezier(.22,1,.36,1);
   will-change:transform;
 }
@@ -485,20 +489,20 @@
     text-align:left;
   }
   .scroll-story .herotext .hero-lead{
-    font-size:1rem !important;
+    font-size:1.02rem !important;
     margin:0 0 8px !important;
-    max-width:28ch;
+    max-width:22ch;
   }
   .scroll-story .herotext .hero-accent{
-    font-size:clamp(1.85rem,8.4vw,2.55rem) !important;
-    line-height:.92 !important;
-    letter-spacing:-.07em !important;
-    max-width:10.5ch !important;
+    font-size:clamp(2.35rem,10.8vw,3.05rem) !important;
+    line-height:.9 !important;
+    letter-spacing:-.075em !important;
+    max-width:9.5ch !important;
     margin:0 0 10px !important;
   }
   .scroll-story .herotext .hero-body{
-    font-size:.92rem !important;
-    line-height:1.48 !important;
+    font-size:.9rem !important;
+    line-height:1.45 !important;
     margin:0 0 12px !important;
     max-width:none !important;
   }
@@ -517,41 +521,42 @@
   }
   .scroll-story #phone-slot{
     float:right;
-    width:min(52%,210px);
-    margin:0 0 14px 0;
-    padding:10px 2px 18px 20px;
-    shape-outside:border-box;
-    shape-margin:8px;
+    /* Magazine scale: ~half viewport, pad holds 8° clockwise spill + clear gutter */
+    width:min(68vw,268px);
+    margin:0 -2px 16px 0;
+    padding:14px 6px 26px 44px;
+    shape-outside:polygon(30% 0%,100% 0%,100% 100%,0% 100%,6% 74%,14% 44%,24% 16%);
+    shape-margin:2px;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 160px);
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 120px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     z-index:2;
   }
   .scroll-story #phone-slot .device{
     width:100% !important;
     max-width:100% !important;
-    transform:rotate(-8deg);
+    transform:rotate(8deg);
   }
   .scroll-story #demo.is-demo-active #phone-slot{
     width:min(88vw,min(320px,var(--phone-w-from-h)));
     padding:0;
     margin:12px auto 6px;
+    shape-outside:none;
   }
   .scroll-story #demo.is-demo-active #phone-slot .device{
     transform:rotate(0deg);
   }
   @media (max-height:720px){
     .scroll-story .herotext .hero-accent{
-      font-size:clamp(1.6rem,7.5vw,2.15rem) !important;
+      font-size:clamp(2rem,9.5vw,2.6rem) !important;
     }
     .scroll-story .herotext .hero-body{
-      font-size:.88rem !important;
+      font-size:.86rem !important;
     }
     .scroll-story #phone-slot{
-      width:min(48%,180px);
-      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 140px);
-      --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+      width:min(62vw,240px);
+      padding:12px 4px 22px 36px;
     }
   }
   .scroll-progress{display:none}
@@ -720,11 +725,15 @@ body{
     max-width:980px;
   }
   .scroll-story #phone-slot{
-    width:min(38%,340px);
-    padding:16px 8px 28px 28px;
-    shape-margin:14px;
+    width:min(42%,380px);
+    padding:20px 10px 32px 48px;
+    shape-outside:polygon(26% 0%,100% 0%,100% 100%,0% 100%,6% 76%,14% 46%,22% 18%);
+    shape-margin:6px;
     --phone-max-h:calc(100dvh - var(--sc-head) - var(--sc-safe-top) - var(--sc-safe-bottom) - 56px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+  }
+  .scroll-story #phone-slot .device{
+    transform:rotate(8deg);
   }
   .scroll-story .herotext .hero-lead{
     margin:0 0 14px;
@@ -732,16 +741,16 @@ body{
     max-width:38ch;
   }
   .scroll-story .herotext .hero-accent{
-    font-size:clamp(3rem,6.6vw,5.4rem) !important;
-    line-height:.92 !important;
+    font-size:clamp(3.2rem,7vw,5.6rem) !important;
+    line-height:.9 !important;
     letter-spacing:-.08em !important;
-    max-width:11ch !important;
+    max-width:10.5ch !important;
     margin:0 0 16px !important;
   }
   .scroll-story .herotext .hero-body{
     font-size:clamp(1.02rem,1.25vw,1.18rem) !important;
     line-height:1.55 !important;
-    max-width:46ch !important;
+    max-width:none !important;
   }
   .scroll-story #demo.is-demo-active #phone-slot{
     width:min(100%,min(390px,var(--phone-w-from-h)));
