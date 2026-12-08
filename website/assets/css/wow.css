@@ -671,8 +671,8 @@ body{
   }
   .scroll-story .herotext .hero-accent{
     float:left;
-    width:min(11ch,58%);
-    margin:0 .65em .15em 0 !important;
+    width:min(9.8ch,52%);
+    margin:0 .7em .18em 0 !important;
     font-size:clamp(3.1rem,6.8vw,5.6rem) !important;
     line-height:.92 !important;
     letter-spacing:-.08em !important;
