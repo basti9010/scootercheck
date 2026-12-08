@@ -1,0 +1,212 @@
+/* ScooterCheck marketing — one horizontal band matching .webhead */
+
+:root{
+  --sc-band: 1200px;
+  --sc-gutter: clamp(18px,5vw,60px);
+  --sc-line: #ffffff17;
+  --sc-card-bg: #1d232a;
+  --sc-card-radius: 12px;
+  --sc-card-pad: 17px;
+  --sc-muted: #98a3aa;
+  --sc-link: #83e5cd;
+}
+
+.skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000}
+.skip-link:focus{left:16px;top:16px;width:auto;height:auto;padding:10px 14px;background:#6bdbc2;color:#10221f;border-radius:10px;font-weight:650}
+
+.brand-byline{display:block;margin-top:3px;font-size:.78rem;font-weight:550;color:var(--sc-muted);letter-spacing:.02em}
+.webhead .logotype{
+  font-size:clamp(1.85rem,2.8vw,2.35rem) !important;
+  font-weight:750 !important;
+  letter-spacing:-.06em !important;
+  line-height:1.05;
+  color:#f5f6f7;
+}
+.webhead .logotype span{color:#6bdbc2}
+.webhead .logotype:hover span{color:#9cf0dc}
+.footer-brand strong{
+  font-size:1.15rem;
+  font-weight:750;
+  letter-spacing:-.05em;
+}
+.footer-brand strong span{color:#6bdbc2}
+
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cta-row .launch,.cta-row .quiet{margin-top:0}
+
+/* Full-bleed layout chrome; band children carry width + divider lines */
+.layout{
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.layout > main{
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+
+/*
+ * Content band = same outer width as header.
+ * Divider lines (border-bottom on header, border-top on sections/footer)
+ * are painted on these boxes so they align with the header edges.
+ */
+.webhead,
+#demo,
+.scroll-story-sticky > #demo,
+.explorer,
+.faq-teaser,
+#wissen-teaser,
+.site-footer,
+.wissen-page,
+.legal-page,
+.films,
+.cases{
+  width:min(var(--sc-band),100%) !important;
+  max-width:var(--sc-band) !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  margin-top:0 !important;
+  box-sizing:border-box !important;
+  padding-left:var(--sc-gutter) !important;
+  padding-right:var(--sc-gutter) !important;
+}
+
+.webhead{
+  border-bottom:1px solid var(--sc-line) !important;
+  padding-top:18px !important;
+  padding-bottom:18px !important;
+}
+
+#demo{
+  padding-top:clamp(28px,5vw,68px) !important;
+  padding-bottom:clamp(28px,5vw,68px) !important;
+}
+
+.explorer,
+.faq-teaser,
+#wissen-teaser{
+  border-top:1px solid var(--sc-line) !important;
+  padding-top:28px !important;
+  padding-bottom:28px !important;
+}
+
+.site-footer{
+  border-top:1px solid var(--sc-line) !important;
+  margin-top:0 !important;
+  padding-top:12px !important;
+  padding-bottom:14px !important;
+  color:var(--sc-muted);
+  font-size:.82rem;
+}
+
+/* Nested explorer panels stay inside the band — no second shell / no extra rules */
+.explorer > [role="tabpanel"],
+.explorer > .explain-tuning,
+.explorer > .feature-list,
+.explorer > .cases,
+.explorer > #tuning,
+.explorer > #funktionen,
+.explorer > #modelle,
+.explorer > #beispiele{
+  width:100% !important;
+  max-width:none !important;
+  margin:22px 0 0 !important;
+  padding-left:0 !important;
+  padding-right:0 !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  border:0 !important;
+  border-top:0 !important;
+}
+
+.faq-teaser>p{max-width:70ch}
+.faq-teaser .teaser-grid{
+  display:grid;
+  gap:12px;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  margin-top:14px;
+}
+.faq-teaser article,
+.model-grid article,
+.casegrid article{
+  background:var(--sc-card-bg);
+  border:1px solid var(--sc-line);
+  border-radius:var(--sc-card-radius);
+  padding:var(--sc-card-pad);
+}
+.faq-teaser .more-link{
+  display:inline-block;
+  margin-top:16px;
+  color:var(--sc-link);
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+.site-footer .footer-inner{
+  max-width:none;
+  width:100%;
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 20px;
+  justify-content:space-between;
+  align-items:center;
+}
+.site-footer .footer-brand{
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 8px;
+  color:var(--sc-muted);
+  line-height:1.2;
+}
+.site-footer .footer-brand strong{
+  font-weight:650;
+  letter-spacing:-.03em;
+  color:#f5f6f7;
+}
+.site-footer .footer-brand strong span{color:#6bdbc2}
+.site-footer .footer-sep{opacity:.45}
+.site-footer nav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.site-footer a{color:#c9ced1;text-decoration:none}
+.site-footer a:hover{color:var(--sc-link)}
+
+.wissen-page,
+.legal-page{
+  padding-top:28px !important;
+  padding-bottom:28px !important;
+}
+.wissen-page #faq{max-width:78ch}
+.legal-page h1{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.04em;margin:0 0 18px;max-width:24ch}
+.legal-page h2{font-size:1.15rem;margin:28px 0 10px;letter-spacing:-.02em}
+.legal-page p,
+.legal-page li{color:#c9ced1;line-height:1.55;max-width:70ch}
+.legal-page ul{padding-left:1.2rem;max-width:70ch}
+.legal-page a{color:var(--sc-link);text-decoration:underline;text-underline-offset:3px}
+.legal-page .lg-lead{font-size:1.05rem;max-width:52ch}
+.legal-page .lg-note{
+  border-left:3px solid #6bdbc2;
+  padding:8px 0 8px 14px;
+  margin:16px 0;
+  color:var(--sc-muted);
+  max-width:70ch;
+}
+.legal-page .lg-meta{margin-top:28px;font-size:.85rem;color:var(--sc-muted)}
+
+/* Discover: keep device rows fully visible; never rely on WAAPI/opacity tricks. */
+.viewport [data-car]{opacity:1;transform:none;filter:none}
+/* When the diagnostic graphic is collapsed for scan, keep #primary usable above the list. */
+#art:has(.diagnostic-scene[hidden]){margin:0;padding:0 0 8px}
+#art:has(.diagnostic-scene[hidden]) .diagnostic-scene{display:none !important}
+
+@media (max-width:800px){
+  .cta-row{flex-direction:column;align-items:stretch}
+  .site-footer .footer-inner{align-items:flex-start}
+}
