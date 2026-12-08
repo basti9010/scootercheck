@@ -69,6 +69,28 @@
   color:inherit;
 }
 .scroll-story .herotext .kicker{color:#6bdbc2}
+/* Flowing body around a large floated accent — not a poster stack */
+.scroll-story .herotext .hero-flow{
+  display:flow-root;
+  margin:0 0 14px;
+}
+.scroll-story .herotext .hero-accent{
+  float:left;
+  width:min(11.5ch,62%);
+  margin:0 .55em .12em 0;
+  font-weight:780;
+  line-height:.92;
+  letter-spacing:-.07em;
+  shape-outside:margin-box;
+  shape-margin:.28rem;
+}
+.scroll-story .herotext .hero-body{
+  margin:0;
+  color:#c5d2cf;
+}
+.scroll-story .herotext .cta-row{
+  clear:both;
+}
 .scroll-story #phone-slot{
   position:relative;
   z-index:2;
@@ -393,12 +415,12 @@
     padding-top:4px !important;
     padding-bottom:8px !important;
   }
-  /* Richer intro above the phone: kicker, headline, lead, body, CTAs */
+  /* Intro above phone: short lead + floated huge accent with wrapping body */
   .scroll-story .herotext{
     order:0;
     flex:0 0 auto;
     width:100%;
-    max-width:38ch;
+    max-width:40ch;
     margin:0 auto;
     text-align:left;
     transform:none !important;
@@ -407,31 +429,32 @@
     pointer-events:auto !important;
     will-change:auto;
   }
-  .scroll-story .herotext .kicker{
-    margin:0 0 6px;
-    font-size:.8rem;
-    letter-spacing:.02em;
-  }
-  .scroll-story .herotext h1{
-    font-size:clamp(1.7rem,6.4vw,2.25rem) !important;
-    line-height:1.08 !important;
-    max-width:14ch !important;
-    margin:0 0 10px !important;
-    letter-spacing:-.04em !important;
-  }
   .scroll-story .herotext .hero-lead{
     display:block !important;
-    margin:0 0 8px !important;
+    margin:0 0 10px !important;
     font-size:1.02rem !important;
     line-height:1.4 !important;
     color:#e8f2ef !important;
     font-weight:550;
+    max-width:34ch;
   }
-  .scroll-story .herotext > p:not(.kicker):not(.hero-lead){
+  .scroll-story .herotext .hero-flow{
+    margin:0 0 12px;
+  }
+  .scroll-story .herotext .hero-accent{
+    float:left;
+    width:min(10.5ch,64%);
+    margin:0 .5em .08em 0 !important;
+    font-size:clamp(2.05rem,9.2vw,2.85rem) !important;
+    line-height:.9 !important;
+    letter-spacing:-.075em !important;
+    max-width:none !important;
+  }
+  .scroll-story .herotext .hero-body{
     display:block !important;
-    margin:0 0 12px !important;
-    font-size:.92rem !important;
-    line-height:1.45 !important;
+    margin:0 !important;
+    font-size:.94rem !important;
+    line-height:1.48 !important;
     color:#c5d2cf !important;
   }
   .scroll-story .herotext .cta-row{
@@ -441,6 +464,7 @@
     align-items:center;
     gap:8px 12px;
     margin:0 0 6px;
+    clear:both;
   }
   .scroll-story .herotext .cta-row .launch{
     padding:11px 15px;
@@ -453,8 +477,8 @@
     margin:4px auto 0;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    /* Leave room for the intro stack; phone remains large enough to use */
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 250px);
+    /* Intro is denser (wrap); keep phone large enough to use */
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 230px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     z-index:2;
   }
@@ -464,16 +488,14 @@
     margin:0 auto;
   }
   @media (max-height:720px){
-    .scroll-story .herotext h1{
-      font-size:clamp(1.45rem,5.8vw,1.9rem) !important;
-      margin:0 0 8px !important;
+    .scroll-story .herotext .hero-accent{
+      font-size:clamp(1.75rem,8vw,2.35rem) !important;
     }
-    .scroll-story .herotext > p:not(.kicker):not(.hero-lead){
+    .scroll-story .herotext .hero-body{
       font-size:.88rem !important;
-      margin:0 0 10px !important;
     }
     .scroll-story #phone-slot{
-      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 220px);
+      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 200px);
       --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     }
   }
@@ -634,31 +656,35 @@ body{
   transition:box-shadow .45s ease, background-color .45s ease;
 }
 
-/* 6 — bigger hero typography (desktop only — must not override mobile compact headline) */
+/* 6 — desktop: large floated accent with body wrapping beside/under */
 @media (min-width:900px){
-  .scroll-story .herotext h1{
-    font-size:clamp(3.35rem,7.4vw,6.4rem) !important;
-    line-height:.95 !important;
-    letter-spacing:-.075em !important;
-    max-width:11ch !important;
-    margin:14px 0 18px !important;
+  .scroll-story .herotext{
+    max-width:44ch;
   }
   .scroll-story .herotext .hero-lead{
-    margin:0 0 10px;
+    margin:0 0 14px;
     font-size:clamp(1.12rem,1.5vw,1.28rem);
     line-height:1.4;
     color:#e8f2ef;
     font-weight:550;
-    max-width:36ch;
+    max-width:38ch;
   }
-  .scroll-story .herotext > p:not(.kicker):not(.hero-lead){
+  .scroll-story .herotext .hero-accent{
+    float:left;
+    width:min(11ch,58%);
+    margin:0 .65em .15em 0 !important;
+    font-size:clamp(3.1rem,6.8vw,5.6rem) !important;
+    line-height:.92 !important;
+    letter-spacing:-.08em !important;
+    max-width:none !important;
+  }
+  .scroll-story .herotext .hero-body{
     font-size:clamp(1.02rem,1.25vw,1.18rem) !important;
     line-height:1.55 !important;
-    max-width:40ch !important;
+    max-width:none !important;
   }
-  .scroll-story .herotext .kicker{
-    font-size:.95rem;
-    letter-spacing:.02em;
+  .scroll-story .herotext .hero-flow{
+    margin:0 0 18px;
   }
 }
 
