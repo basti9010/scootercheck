@@ -1148,16 +1148,23 @@ final class BleClient: NSObject, ObservableObject {
             try await finishAfterAuth(afterAuth)
             return
         } catch {
-            // didDisconnect hat fail() schon gesetzt — nicht mit Enc2-Text überschreiben.
-            if phase == .failed { return }
-
+            // AUTH mit stale Passwort trennt oft die CB-Verbindung; didDisconnect setzt
+            // phase=.failed bevor der Catch hier landet. Genau dann muss der One-Shot-
+            // Retry (Passwort löschen + Power-Taste) trotzdem laufen — sonst bleibt der
+            // ZT3/F3/Max-G3-Pfad in der Fehlerkarte ohne Recovery hängen.
+            let alreadyFailed = (phase == .failed)
             let canRetry = !maxG3Enc2RetryUsed && lastConnectDevice != nil
             if canRetry {
                 maxG3Enc2RetryUsed = true
                 clearPassword()
-                statusMessage = "Verbindung abgebrochen — baue neu auf…"
+                lastError = nil
+                phase = .detecting
+                statusMessage = alreadyFailed
+                    ? "Verbindung getrennt — Pairing neu (Power-Taste)…"
+                    : "Verbindung abgebrochen — baue neu auf…"
                 try? await Task.sleep(nanoseconds: 900_000_000)
                 guard let device = lastConnectDevice else {
+                    if alreadyFailed { return }
                     fail(Self.maxG3Enc2FailMessage(error))
                     return
                 }
@@ -1171,12 +1178,14 @@ final class BleClient: NSObject, ObservableObject {
                     try await finishAfterAuth(afterAuth)
                     return
                 } catch {
+                    // Zweiter Disconnect: permanente Fehlerkarte von didDisconnect belassen.
                     if phase == .failed { return }
                     fail(Self.maxG3Enc2FailMessage(error))
                     return
                 }
             }
 
+            if alreadyFailed { return }
             fail(Self.maxG3Enc2FailMessage(error))
         }
     }
@@ -1419,9 +1428,10 @@ final class BleClient: NSObject, ObservableObject {
         }
 
         sessionPassword = password!
-        savePassword(sessionPassword)
 
         // Phase 3: AUTH — SET_PWD-Reste aus der Queue entfernen, sonst landet ACK im AUTH-Waiter.
+        // Passwort erst nach AUTH OK speichern: sonst bleibt ein fehlgeschlagenes AUTH
+        // als stale Key und trennt den nächsten Versuch wieder in Versuch 1/6.
         crypto.setKey(sessionPassword, authParam)
         if nonSNPairing {
             crypto.resetSN()
@@ -1461,6 +1471,8 @@ final class BleClient: NSObject, ObservableObject {
             clearPassword()
             throw BleError.handshakeFailed("AUTH abgelehnt — Passwort gelöscht")
         }
+
+        savePassword(sessionPassword)
 
         // Nach erfolgreichem Pairing: Max G3 oft weiter Non-SN; sonst SN für Register.
         if nonSNPairing {
