@@ -491,16 +491,24 @@
     padding-top:4px !important;
     padding-bottom:8px !important;
   }
+  /* Mobile magazine: hard 2-col grid so copy never paints under the tilted phone */
   .scroll-story .hero-compose{
     max-width:100%;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(152px,48%);
+    column-gap:12px;
+    align-items:start;
   }
   .scroll-story .herotext{
+    grid-column:1;
+    grid-row:1;
     transform:none !important;
     opacity:1 !important;
     visibility:visible !important;
     pointer-events:auto !important;
     will-change:auto;
     text-align:left;
+    min-width:0;
   }
   .scroll-story .herotext .hero-lead{
     font-size:1.02rem !important;
@@ -508,7 +516,7 @@
     max-width:none !important;
   }
   .scroll-story .herotext .hero-accent{
-    font-size:clamp(2.35rem,10.8vw,3.05rem) !important;
+    font-size:clamp(2.05rem,9.2vw,2.7rem) !important;
     line-height:.9 !important;
     letter-spacing:-.075em !important;
     max-width:none !important;
@@ -529,58 +537,69 @@
     justify-content:flex-start;
     align-items:flex-start;
     gap:8px;
-    margin:4px 0 8px;
+    margin:4px 0 0;
     clear:none;
-    max-width:16ch;
+    max-width:none;
   }
   .scroll-story .herotext .cta-row .launch{
     padding:11px 15px;
     font-size:.92rem;
   }
   .scroll-story #phone-slot{
-    float:right;
-    /* Leave ~160px wrap column so accent lines (trotzdem) fit beside the phone */
-    width:min(50vw,210px);
-    margin:0 0 16px 0;
-    padding:10px 4px 20px 26px;
-    shape-outside:border-box;
-    shape-margin:12px;
-    transform:none !important;
-    filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 120px);
-    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
-    z-index:2;
-  }
-  .scroll-story #phone-slot .device{
-    width:78% !important;
-    max-width:100% !important;
-    margin-left:auto;
-    transform:rotate(8deg);
-  }
-  .scroll-story .herotext .hero-accent{
-    font-size:clamp(2.15rem,9.6vw,2.75rem) !important;
-  }
-  .scroll-story #demo.is-demo-active #phone-slot{
-    width:min(88vw,min(320px,var(--phone-w-from-h)));
-    padding:0;
-    margin:12px auto 6px;
+    grid-column:2;
+    grid-row:1;
+    float:none !important;
+    width:100% !important;
+    margin:0;
+    padding:6px 0 10px 8px;
     shape-outside:none;
     shape-margin:0;
+    transform:none !important;
+    filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 100px);
+    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+    z-index:2;
+    justify-self:end;
+  }
+  .scroll-story #phone-slot .device{
+    width:100% !important;
+    max-width:100% !important;
+    margin:0;
+    transform:rotate(8deg);
+    transform-origin:50% 40%;
+  }
+  .scroll-story #demo.is-demo-active .hero-compose{
+    display:flex !important;
+    flex-direction:column;
+    align-items:center;
+  }
+  .scroll-story #demo.is-demo-active #phone-slot{
+    grid-column:auto;
+    grid-row:auto;
+    width:min(88vw,min(320px,var(--phone-w-from-h))) !important;
+    padding:0;
+    margin:12px auto 6px;
+    justify-self:auto;
   }
   .scroll-story #demo.is-demo-active #phone-slot .device{
     width:100% !important;
     transform:rotate(0deg);
   }
+  .scroll-story #demo.is-demo-active .herotext{
+    grid-column:auto;
+    grid-row:auto;
+    width:100%;
+    max-width:42ch;
+  }
   @media (max-height:720px){
     .scroll-story .herotext .hero-accent{
-      font-size:clamp(2rem,9.5vw,2.6rem) !important;
+      font-size:clamp(1.85rem,8.5vw,2.35rem) !important;
     }
     .scroll-story .herotext .hero-body{
       font-size:.86rem !important;
     }
-    .scroll-story #phone-slot{
-      width:min(54vw,220px);
-      padding:10px 4px 18px 26px;
+    .scroll-story .hero-compose{
+      grid-template-columns:minmax(0,1fr) minmax(132px,46%);
     }
   }
   .scroll-progress{display:none}
