@@ -382,30 +382,16 @@
     display:flex !important;
     flex-direction:column !important;
     align-items:center !important;
-    gap:14px !important;
-    min-height:0 !important;
-    padding-top:8px !important;
+    justify-content:flex-start !important;
+    gap:12px !important;
+    min-height:calc(100dvh - var(--sc-head) - 8px) !important;
+    padding-top:6px !important;
     padding-bottom:8px !important;
   }
-  /* Phone first — fill the first screen under the nav (hero copy sits below and can scroll) */
-  .scroll-story #phone-slot{
-    order:-1;
-    width:min(100%,360px);
-    margin:0 auto;
-    transform:none !important;
-    filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    /* Fill remaining viewport under nav; keep a few px so the frame isn't clipped */
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 28px);
-    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
-    z-index:2;
-  }
-  .scroll-story .device{
-    width:min(92vw,min(360px,var(--phone-w-from-h))) !important;
-    max-width:100% !important;
-    margin:0 auto;
-  }
+  /* Copy/headline first, demo phone below — still sized to stay usable */
   .scroll-story .herotext{
     order:0;
+    flex:0 0 auto;
     width:100%;
     max-width:36ch;
     margin:0 auto;
@@ -416,18 +402,54 @@
     pointer-events:auto !important;
     will-change:auto;
   }
+  .scroll-story .herotext .kicker{
+    margin:0 0 4px;
+    font-size:.8rem;
+  }
   .scroll-story .herotext h1{
-    font-size:clamp(1.85rem,7.5vw,2.6rem) !important;
+    font-size:clamp(1.7rem,6.8vw,2.35rem) !important;
     line-height:1.05 !important;
     max-width:16ch !important;
-    margin:8px auto 10px !important;
+    margin:4px auto 8px !important;
   }
   .scroll-story .herotext > p:not(.kicker){
-    font-size:.95rem !important;
-    margin:0 auto 12px !important;
+    font-size:.9rem !important;
+    line-height:1.4 !important;
+    margin:0 auto 10px !important;
   }
   .scroll-story .herotext .cta-row{
     justify-content:center;
+    gap:8px;
+    margin-bottom:2px;
+  }
+  .scroll-story #phone-slot{
+    order:1;
+    flex:0 0 auto;
+    width:min(100%,360px);
+    margin:0 auto;
+    transform:none !important;
+    filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
+    /* Leave room for compact hero above; phone stays large enough to use */
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 210px);
+    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+    z-index:2;
+  }
+  .scroll-story .device{
+    width:min(92vw,min(360px,var(--phone-w-from-h))) !important;
+    max-width:100% !important;
+    margin:0 auto;
+  }
+  /* Short viewports: shrink copy further so the phone still fits */
+  @media (max-height:760px){
+    .scroll-story .herotext > p:not(.kicker){display:none}
+    .scroll-story .herotext h1{
+      font-size:clamp(1.45rem,6vw,1.95rem) !important;
+      margin:2px auto 6px !important;
+    }
+    .scroll-story #phone-slot{
+      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 150px);
+      --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
+    }
   }
   .scroll-progress{display:none}
 
