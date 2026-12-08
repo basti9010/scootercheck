@@ -350,15 +350,20 @@
    and let Kurz erklärt paint over it. Desktop (≥900px) keeps the scroll-story wow. */
 @media (max-width:899px){
   .webhead{
-    /* Compact header so the demo keeps vertical room */
-    padding-top:10px !important;
-    padding-bottom:10px !important;
+    /* Compact header so headline + phone fit the first screen */
+    padding-top:8px !important;
+    padding-bottom:8px !important;
+    gap:8px !important;
   }
   .webhead nav{
-    gap:8px 10px;
+    gap:8px;
     font-size:.82rem;
+    flex-wrap:nowrap;
   }
+  /* Text links eat 2 wrap rows on phones — keep Demo öffnen only in the bar */
+  .webhead nav > a{display:none}
   .webhead .scroll-progress{display:none}
+  .webhead .logotype{font-size:1.15rem}
 
   .scroll-story{
     z-index:3;
