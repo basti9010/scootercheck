@@ -539,9 +539,10 @@
   }
   .scroll-story #phone-slot{
     float:right;
-    width:min(58vw,248px);
+    /* Leave ~160px wrap column so accent lines (trotzdem) fit beside the phone */
+    width:min(50vw,210px);
     margin:0 0 16px 0;
-    padding:12px 4px 22px 30px;
+    padding:10px 4px 20px 26px;
     shape-outside:border-box;
     shape-margin:12px;
     transform:none !important;
@@ -551,10 +552,13 @@
     z-index:2;
   }
   .scroll-story #phone-slot .device{
-    width:76% !important;
+    width:78% !important;
     max-width:100% !important;
     margin-left:auto;
     transform:rotate(8deg);
+  }
+  .scroll-story .herotext .hero-accent{
+    font-size:clamp(2.15rem,9.6vw,2.75rem) !important;
   }
   .scroll-story #demo.is-demo-active #phone-slot{
     width:min(88vw,min(320px,var(--phone-w-from-h)));
