@@ -114,14 +114,13 @@
   position:relative;
   z-index:2;
   float:right;
-  /* Wide float + left pad: holds clockwise-tilted phone + clear text gutter */
-  width:min(58%,300px);
+  /* Exclusion box = full border-box. Device is sized smaller so 8° tilt stays INSIDE. */
+  width:min(56%,280px);
   margin:0 0 20px 0;
-  padding:16px 8px 28px 40px;
+  padding:12px 6px 22px 28px; /* left pad = permanent text↔bezel gutter */
   box-sizing:border-box;
-  /* Polygon tracks clockwise tilt (top inset, bottom out) with extra left air */
-  shape-outside:polygon(28% 0%,100% 0%,100% 100%,2% 100%,8% 72%,16% 42%,24% 18%);
-  shape-margin:4px;
+  shape-outside:border-box;
+  shape-margin:10px;
   cursor:pointer;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
@@ -135,11 +134,13 @@
   overflow:visible;
 }
 .scroll-story #phone-slot .device{
-  width:100% !important;
+  /* ~76% of content box keeps rotated AABB inside float (8° + phone aspect) */
+  width:76% !important;
   max-width:none !important;
-  margin:0;
+  margin:0 0 0 auto;
+  display:block;
   transform:rotate(var(--sc-tilt,8deg));
-  transform-origin:50% 42%;
+  transform-origin:50% 40%;
   transition:transform .6s cubic-bezier(.22,1,.36,1);
   will-change:transform;
 }
@@ -521,12 +522,11 @@
   }
   .scroll-story #phone-slot{
     float:right;
-    /* Magazine scale: ~half viewport, pad holds 8° clockwise spill + clear gutter */
-    width:min(68vw,268px);
-    margin:0 -2px 16px 0;
-    padding:14px 6px 26px 44px;
-    shape-outside:polygon(30% 0%,100% 0%,100% 100%,0% 100%,6% 74%,14% 44%,24% 16%);
-    shape-margin:2px;
+    width:min(58vw,248px);
+    margin:0 0 16px 0;
+    padding:12px 4px 22px 30px;
+    shape-outside:border-box;
+    shape-margin:12px;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
     --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 120px);
@@ -534,8 +534,9 @@
     z-index:2;
   }
   .scroll-story #phone-slot .device{
-    width:100% !important;
+    width:76% !important;
     max-width:100% !important;
+    margin-left:auto;
     transform:rotate(8deg);
   }
   .scroll-story #demo.is-demo-active #phone-slot{
@@ -543,8 +544,10 @@
     padding:0;
     margin:12px auto 6px;
     shape-outside:none;
+    shape-margin:0;
   }
   .scroll-story #demo.is-demo-active #phone-slot .device{
+    width:100% !important;
     transform:rotate(0deg);
   }
   @media (max-height:720px){
@@ -555,8 +558,8 @@
       font-size:.86rem !important;
     }
     .scroll-story #phone-slot{
-      width:min(62vw,240px);
-      padding:12px 4px 22px 36px;
+      width:min(54vw,220px);
+      padding:10px 4px 18px 26px;
     }
   }
   .scroll-progress{display:none}
@@ -725,15 +728,20 @@ body{
     max-width:980px;
   }
   .scroll-story #phone-slot{
-    width:min(42%,380px);
-    padding:20px 10px 32px 48px;
-    shape-outside:polygon(26% 0%,100% 0%,100% 100%,0% 100%,6% 76%,14% 46%,22% 18%);
-    shape-margin:6px;
+    width:min(40%,360px);
+    padding:18px 8px 28px 36px;
+    shape-outside:border-box;
+    shape-margin:14px;
     --phone-max-h:calc(100dvh - var(--sc-head) - var(--sc-safe-top) - var(--sc-safe-bottom) - 56px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
   .scroll-story #phone-slot .device{
+    width:76% !important;
+    margin-left:auto;
     transform:rotate(8deg);
+  }
+  .scroll-story #demo.is-demo-active #phone-slot .device{
+    width:100% !important;
   }
   .scroll-story .herotext .hero-lead{
     margin:0 0 14px;
