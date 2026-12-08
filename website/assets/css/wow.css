@@ -69,43 +69,105 @@
   color:inherit;
 }
 .scroll-story .herotext .kicker{color:#6bdbc2}
-/* Flowing body around a large floated accent — not a poster stack */
-.scroll-story .herotext .hero-flow{
+/* Option A: phone floats right (tilted); copy wraps left with clear bezel margin */
+.scroll-story .hero-compose{
+  position:relative;
   display:flow-root;
-  margin:0 0 14px;
+  width:100%;
+  max-width:920px;
+  margin:0 auto;
+}
+.scroll-story .herotext{
+  /* stays a fade target for wow.js; content wraps around floated phone sibling */
+  min-width:0;
+}
+.scroll-story .herotext .hero-lead{
+  margin:0 0 10px;
+  font-size:clamp(1rem,1.35vw,1.2rem);
+  line-height:1.4;
+  color:#e8f2ef;
+  font-weight:550;
+  max-width:36ch;
 }
 .scroll-story .herotext .hero-accent{
-  float:left;
-  width:min(11.5ch,62%);
-  margin:0 .55em .12em 0;
+  margin:0 0 12px;
   font-weight:780;
   line-height:.92;
   letter-spacing:-.07em;
-  shape-outside:margin-box;
-  shape-margin:.28rem;
+  font-size:clamp(2.1rem,6.5vw,4.8rem);
+  max-width:11.5ch;
 }
 .scroll-story .herotext .hero-body{
-  margin:0;
+  margin:0 0 14px;
   color:#c5d2cf;
+  font-size:clamp(.95rem,1.2vw,1.12rem);
+  line-height:1.5;
+  max-width:42ch;
 }
 .scroll-story .herotext .cta-row{
   clear:both;
+  margin:0;
 }
 .scroll-story #phone-slot{
   position:relative;
   z-index:2;
+  float:right;
+  /* Float box wider than device: left pad = clear margin so text never hits bezel */
+  width:min(46%,260px);
+  margin:2px 0 18px 0;
+  padding:12px 4px 20px 22px;
+  box-sizing:border-box;
+  shape-outside:border-box;
+  shape-margin:10px;
   cursor:pointer;
   transform-origin:center center;
   transform:translate3d(0,0,0) scale(1);
-  transition:none;
+  transition:width .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),float 0s;
   backface-visibility:hidden;
-  /* Static shadow — per-frame filter was a stutter source */
   filter:drop-shadow(0 22px 36px rgba(0,0,0,.42));
-  /* Base size already viewport-clamped; JS zoom never exceeds fit */
   --phone-max-h:calc(100dvh - var(--sc-safe-top) - var(--sc-safe-bottom) - 48px);
   --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   max-width:100%;
   isolation:isolate;
+}
+.scroll-story #phone-slot .device{
+  width:100% !important;
+  max-width:none !important;
+  margin:0;
+  transform:rotate(-8deg);
+  transform-origin:50% 50%;
+  transition:transform .6s cubic-bezier(.22,1,.36,1);
+  will-change:transform;
+}
+/* After first demo interaction: phone centers upright */
+.scroll-story #demo.is-demo-active .hero-compose{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.scroll-story #demo.is-demo-active #phone-slot{
+  float:none;
+  order:2;
+  width:min(92vw,min(340px,var(--phone-w-from-h)));
+  margin:14px auto 8px;
+  padding:0;
+  shape-outside:none;
+  shape-margin:0;
+}
+.scroll-story #demo.is-demo-active #phone-slot .device{
+  transform:rotate(0deg);
+}
+.scroll-story #demo.is-demo-active .herotext{
+  order:1;
+  width:100%;
+  max-width:42ch;
+  text-align:left;
+}
+@media (prefers-reduced-motion:reduce){
+  .scroll-story #phone-slot,
+  .scroll-story #phone-slot .device{
+    transition:none !important;
+  }
 }
 /* Teal grid only around the smartphone — never under the site header */
 .scroll-story #phone-slot::after{
@@ -406,56 +468,39 @@
     background:#0d1217;
   }
   .scroll-story-sticky > #demo{
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:center !important;
-    justify-content:flex-start !important;
-    gap:10px !important;
+    display:block !important;
     min-height:0 !important;
     padding-top:4px !important;
     padding-bottom:8px !important;
   }
-  /* Intro above phone: short lead + floated huge accent with wrapping body */
+  .scroll-story .hero-compose{
+    max-width:100%;
+  }
   .scroll-story .herotext{
-    order:0;
-    flex:0 0 auto;
-    width:100%;
-    max-width:40ch;
-    margin:0 auto;
-    text-align:left;
     transform:none !important;
     opacity:1 !important;
     visibility:visible !important;
     pointer-events:auto !important;
     will-change:auto;
+    text-align:left;
   }
   .scroll-story .herotext .hero-lead{
-    display:block !important;
-    margin:0 0 10px !important;
-    font-size:1.02rem !important;
-    line-height:1.4 !important;
-    color:#e8f2ef !important;
-    font-weight:550;
-    max-width:34ch;
-  }
-  .scroll-story .herotext .hero-flow{
-    margin:0 0 12px;
+    font-size:1rem !important;
+    margin:0 0 8px !important;
+    max-width:28ch;
   }
   .scroll-story .herotext .hero-accent{
-    float:left;
-    width:min(10.5ch,64%);
-    margin:0 .5em .08em 0 !important;
-    font-size:clamp(2.05rem,9.2vw,2.85rem) !important;
-    line-height:.9 !important;
-    letter-spacing:-.075em !important;
-    max-width:none !important;
+    font-size:clamp(1.85rem,8.4vw,2.55rem) !important;
+    line-height:.92 !important;
+    letter-spacing:-.07em !important;
+    max-width:10.5ch !important;
+    margin:0 0 10px !important;
   }
   .scroll-story .herotext .hero-body{
-    display:block !important;
-    margin:0 !important;
-    font-size:.94rem !important;
+    font-size:.92rem !important;
     line-height:1.48 !important;
-    color:#c5d2cf !important;
+    margin:0 0 12px !important;
+    max-width:none !important;
   }
   .scroll-story .herotext .cta-row{
     display:flex !important;
@@ -471,31 +516,41 @@
     font-size:.92rem;
   }
   .scroll-story #phone-slot{
-    order:1;
-    flex:0 0 auto;
-    width:min(100%,360px);
-    margin:4px auto 0;
+    float:right;
+    width:min(52%,210px);
+    margin:0 0 14px 0;
+    padding:10px 2px 18px 20px;
+    shape-outside:border-box;
+    shape-margin:8px;
     transform:none !important;
     filter:drop-shadow(0 16px 28px rgba(0,0,0,.4));
-    /* Intro is denser (wrap); keep phone large enough to use */
-    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 230px);
+    --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 160px);
     --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     z-index:2;
   }
-  .scroll-story .device{
-    width:min(92vw,min(340px,var(--phone-w-from-h))) !important;
+  .scroll-story #phone-slot .device{
+    width:100% !important;
     max-width:100% !important;
-    margin:0 auto;
+    transform:rotate(-8deg);
+  }
+  .scroll-story #demo.is-demo-active #phone-slot{
+    width:min(88vw,min(320px,var(--phone-w-from-h)));
+    padding:0;
+    margin:12px auto 6px;
+  }
+  .scroll-story #demo.is-demo-active #phone-slot .device{
+    transform:rotate(0deg);
   }
   @media (max-height:720px){
     .scroll-story .herotext .hero-accent{
-      font-size:clamp(1.75rem,8vw,2.35rem) !important;
+      font-size:clamp(1.6rem,7.5vw,2.15rem) !important;
     }
     .scroll-story .herotext .hero-body{
       font-size:.88rem !important;
     }
     .scroll-story #phone-slot{
-      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 200px);
+      width:min(48%,180px);
+      --phone-max-h:calc(100dvh - var(--sc-head) - env(safe-area-inset-bottom,0px) - 140px);
       --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
     }
   }
@@ -656,35 +711,40 @@ body{
   transition:box-shadow .45s ease, background-color .45s ease;
 }
 
-/* 6 — desktop: large floated accent with body wrapping beside/under */
+/* 6 — desktop Option A: wider compose, large accent left of tilted phone */
 @media (min-width:900px){
-  .scroll-story .herotext{
-    max-width:44ch;
+  .scroll-story-sticky > #demo{
+    display:block !important;
+  }
+  .scroll-story .hero-compose{
+    max-width:980px;
+  }
+  .scroll-story #phone-slot{
+    width:min(38%,340px);
+    padding:16px 8px 28px 28px;
+    shape-margin:14px;
+    --phone-max-h:calc(100dvh - var(--sc-head) - var(--sc-safe-top) - var(--sc-safe-bottom) - 56px);
+    --phone-w-from-h:calc(var(--phone-max-h) * 390 / 844);
   }
   .scroll-story .herotext .hero-lead{
     margin:0 0 14px;
     font-size:clamp(1.12rem,1.5vw,1.28rem);
-    line-height:1.4;
-    color:#e8f2ef;
-    font-weight:550;
     max-width:38ch;
   }
   .scroll-story .herotext .hero-accent{
-    float:left;
-    width:min(9.8ch,52%);
-    margin:0 .7em .18em 0 !important;
-    font-size:clamp(3.1rem,6.8vw,5.6rem) !important;
+    font-size:clamp(3rem,6.6vw,5.4rem) !important;
     line-height:.92 !important;
     letter-spacing:-.08em !important;
-    max-width:none !important;
+    max-width:11ch !important;
+    margin:0 0 16px !important;
   }
   .scroll-story .herotext .hero-body{
     font-size:clamp(1.02rem,1.25vw,1.18rem) !important;
     line-height:1.55 !important;
-    max-width:none !important;
+    max-width:46ch !important;
   }
-  .scroll-story .herotext .hero-flow{
-    margin:0 0 18px;
+  .scroll-story #demo.is-demo-active #phone-slot{
+    width:min(100%,min(390px,var(--phone-w-from-h)));
   }
 }
 

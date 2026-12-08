@@ -675,8 +675,40 @@
     else img.addEventListener("load", run, { once: true });
   }
 
+  /* Option A: tilted phone at rest → upright + centered on first demo interaction */
+  function initDemoStage() {
+    const demo = document.getElementById("demo");
+    const phoneSlot = document.getElementById("phone-slot");
+    if (!demo || !phoneSlot) return;
+
+    const activate = () => {
+      if (demo.classList.contains("is-demo-active")) return;
+      demo.classList.add("is-demo-active");
+    };
+    window.__scActivateDemoStage = activate;
+
+    // Capture so we still fire when site-4 assigns onclick handlers later.
+    document.addEventListener(
+      "click",
+      (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (
+          t.closest(
+            "#enlarge, #nav-demo, #phone-slot, #primary, #phone-dialog, [data-sample]"
+          )
+        ) {
+          activate();
+        }
+      },
+      true
+    );
+    phoneSlot.addEventListener("pointerdown", activate, { passive: true });
+  }
+
   function boot() {
     initScrollStory();
+    initDemoStage();
     initModelStage();
     initReveals();
     initSpotlight();
