@@ -88,7 +88,8 @@
   line-height:1.4;
   color:#e8f2ef;
   font-weight:550;
-  max-width:34ch;
+  /* no max-width: a used width wider than the wrap column drops the block under the float */
+  max-width:none;
 }
 .scroll-story .herotext .hero-accent{
   margin:0 0 12px;
@@ -96,14 +97,17 @@
   line-height:.9;
   letter-spacing:-.075em;
   font-size:clamp(2.35rem,7.2vw,5.2rem);
-  max-width:10.5ch;
+  /* width:auto + no max-width → line boxes shorten beside the phone (magazine wrap) */
+  max-width:none;
+  width:auto;
 }
 .scroll-story .herotext .hero-body{
   margin:0 0 14px;
   color:#c5d2cf;
   font-size:clamp(.95rem,1.2vw,1.12rem);
   line-height:1.5;
-  max-width:none; /* let lines fill the wrap column beside the phone */
+  max-width:none;
+  width:auto;
 }
 .scroll-story .herotext .cta-row{
   /* Stay in the left wrap column beside the phone (mock), not forced under it */
@@ -501,13 +505,14 @@
   .scroll-story .herotext .hero-lead{
     font-size:1.02rem !important;
     margin:0 0 8px !important;
-    max-width:22ch;
+    max-width:none !important;
   }
   .scroll-story .herotext .hero-accent{
     font-size:clamp(2.35rem,10.8vw,3.05rem) !important;
     line-height:.9 !important;
     letter-spacing:-.075em !important;
-    max-width:9.5ch !important;
+    max-width:none !important;
+    width:auto !important;
     margin:0 0 10px !important;
   }
   .scroll-story .herotext .hero-body{
@@ -515,6 +520,7 @@
     line-height:1.45 !important;
     margin:0 0 12px !important;
     max-width:none !important;
+    width:auto !important;
   }
   .scroll-story .herotext .cta-row{
     display:flex !important;
@@ -757,19 +763,21 @@ body{
   .scroll-story .herotext .hero-lead{
     margin:0 0 14px;
     font-size:clamp(1.12rem,1.5vw,1.28rem);
-    max-width:38ch;
+    max-width:none;
   }
   .scroll-story .herotext .hero-accent{
     font-size:clamp(3.2rem,7vw,5.6rem) !important;
     line-height:.9 !important;
     letter-spacing:-.08em !important;
-    max-width:10.5ch !important;
+    max-width:none !important;
+    width:auto !important;
     margin:0 0 16px !important;
   }
   .scroll-story .herotext .hero-body{
     font-size:clamp(1.02rem,1.25vw,1.18rem) !important;
     line-height:1.55 !important;
     max-width:none !important;
+    width:auto !important;
   }
   .scroll-story #demo.is-demo-active #phone-slot{
     width:min(100%,min(390px,var(--phone-w-from-h)));
