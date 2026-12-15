@@ -842,6 +842,13 @@ struct ActivityShare: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
+/// Ein Share-Vorgang für `sheet(item:)`: Dateien und Betreff in einem Wert.
+struct SharePayload: Identifiable {
+    let id = UUID()
+    let items: [Any]
+    var subject: String?
+}
+
 /// Named file wrapper so AirDrop / Files show clear ScooterCheck titles.
 final class NamedShareFile: NSObject, UIActivityItemSource {
     let url: URL
