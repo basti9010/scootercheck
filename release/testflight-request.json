@@ -1,5 +1,5 @@
 {
-  "build_number": 913,
-  "changelog": "ScooterCheck 5.1, Build 913\n- Neue App-Struktur: übersichtlicher Start, Bericht und Live-Ansicht\n- Zero-Start wird erkannt (Anfahrschwelle bis 1 km/h), dazu Gang-Limits und Konfigurations-Flags\n- Custom-Firmware (ScooterHacking) wird jetzt auch im Motorcontroller erkannt\n- Bericht speichern und teilen funktioniert wieder\n- Pairing-Passwort gilt nur noch für die laufende Sitzung\n- Live-Werte als CSV teilen\n- Demo ohne Roller mit drei Beispielrollern",
+  "build_number": 914,
+  "changelog": "ScooterCheck 5.1, Build 914\n- Seriennummern-Abgleich der Steuergeräte\n- Akku-Ampel\n- Plausibilitätsprüfung des Kilometerstands\n- Fehlercodes im Klartext\n- Erkennung fremder Controller (VESC) und zusätzlicher Bluetooth-Module\n- Hinweis bei auffällig alter Firmware\n- Neustart-Prüfung: markiert Einstellungen, die sich nach Aus- und Einschalten ändern",
   "internal_groups": "TE"
 }
