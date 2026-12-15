@@ -745,6 +745,9 @@ enum EvidenceEngine {
             ))
         }
 
+        facts += ForeignControllerCheck.evidenceFacts(reading: reading)
+        facts += FirmwareAgeCheck.evidenceFacts(reading: reading, profile: profile)
+
         return facts
     }
 
@@ -779,6 +782,12 @@ enum EvidenceEngine {
             initial = fact.markerID == "session.reset" && fact.knownModMatchId != nil ? .indiz : .abweichung
         case let id where id.hasPrefix("serial.cross"):
             initial = .indiz
+        case ForeignControllerCheck.evidenceMarker:
+            // VESC antwortet am verbundenen Gerät: starkes Indiz (Urteil „Manipulationshinweise“).
+            initial = .starkerHinweis
+        case FirmwareAgeCheck.evidenceMarker:
+            // Katalog lückenhaft → nur Abweichung, nie allein ein Manipulationshinweis.
+            initial = .abweichung
         default:
             initial = .info
         }
@@ -1027,31 +1036,45 @@ enum EvidenceEngine {
         )
 
         if let pc = assessment.powerCycle {
+            let changedSettings = PowerCycleAnalyzer.settingsChangedAfterRestart(pc.rows)
+            let changedIDs = Set(changedSettings.map(\.markerID))
             facts.append(MeasuredFact(
                 id: "evidence.powercycle.summary",
                 group: .evidence,
-                title: "Power-Cycle-Test",
-                auslesewert: pc.summary,
-                sollwert: "Katalog-Persistenz vs. beobachtet",
-                status: .regelkonform,
-                bewertung: "\(pc.rows.count) Marker verglichen",
-                erlaeuterung: pc.summary,
-                raw: pc.summary
+                title: "Neustart-Prüfung",
+                auslesewert: changedSettings.isEmpty
+                    ? "Keine Einstellung nach Neustart geändert"
+                    : "\(changedSettings.count) Einstellung(en) nach Neustart geändert",
+                sollwert: "Einstellungen bleiben nach Aus- und Einschalten gleich",
+                status: changedSettings.isEmpty ? .regelkonform : .abweichend,
+                bewertung: changedSettings.isEmpty
+                    ? "\(pc.rows.count) Werte verglichen, unauffällig"
+                    : "Indiz: Tuning nur im Arbeitsspeicher aktiv",
+                erlaeuterung: changedSettings.isEmpty
+                    ? pc.summary
+                    : "Diese Werte sind ab Werk dauerhaft gespeichert, haben sich nach regulärem Aus- und Einschalten aber geändert: "
+                        + changedSettings.map { "\($0.title) (\($0.scanA) → \($0.scanB))" }.joined(separator: ", ")
+                        + ". Das passt zu einem Eingriff, der nur bis zum Ausschalten wirkt, etwa einem Soft-Unlock per Tastenkombination.",
+                raw: pc.summary,
+                evidenceClass: changedSettings.isEmpty ? .info : .indiz
             ))
             for row in pc.rows {
                 let plain = EvidenceExplanationEngine.explanation(forPowerCycleRow: row)
+                let settingChanged = changedIDs.contains(row.markerID)
                 facts.append(MeasuredFact(
                     id: "evidence.powercycle.\(row.markerID)",
                     group: .evidence,
                     title: plain.title,
                     auslesewert: "A \(row.scanA) → B \(row.scanB)",
                     sollwert: row.catalogPersistence?.label ?? "—",
-                    status: .regelkonform,
-                    bewertung: "\(row.changeKind.label) · \(row.observedPersistence.label)",
+                    status: settingChanged ? .abweichend : .regelkonform,
+                    bewertung: settingChanged
+                        ? "Nach Neustart geändert · Indiz für Tuning nur im Arbeitsspeicher"
+                        : "\(row.changeKind.label) · \(row.observedPersistence.label)",
                     erlaeuterung: [plain.summary, plain.relevance].compactMap { $0 }.joined(separator: "\n"),
                     raw: row.note,
                     volatility: row.observedPersistence,
-                    evidenceClass: .info,
+                    evidenceClass: settingChanged ? .indiz : .info,
                     sourceBoard: "PowerCycle",
                     sourceRegister: row.markerID,
                     rawHex: nil,
@@ -1261,7 +1284,17 @@ enum PowerCycleAnalyzer {
              String(EvidenceEngine.baselineFingerprint(reading: scanB, profile: profile).digestSHA256.prefix(12)) + "…",
              .persistent),
             ("fw.mcu", "MCU-FW", fmtS(scanA.fwMcu), fmtS(scanB.fwMcu), .persistent),
-            ("fw.vcu", "VCU-FW", fmtS(scanA.fwVcu), fmtS(scanB.fwVcu), .persistent)
+            ("fw.vcu", "VCU-FW", fmtS(scanA.fwVcu), fmtS(scanB.fwVcu), .persistent),
+            ("zero.start", "Zero Start / Anfahrschwelle",
+             EvidenceEngine.zeroStartLabel(scanA.startSpeedKmh) ?? "—",
+             EvidenceEngine.zeroStartLabel(scanB.startSpeedKmh) ?? "—", .persistent),
+            ("gear.max", "Max-Gang", fmtI(scanA.gearMax), fmtI(scanB.gearMax), .persistent),
+            ("gear.limit.s", "Gang-Limit S", fmtI(scanA.gearLimitS), fmtI(scanB.gearLimitS), .persistent),
+            ("gear.limit.e", "Gang-Limit E", fmtI(scanA.gearLimitE), fmtI(scanB.gearLimitE), .persistent),
+            ("gear.limit.d", "Gang-Limit D", fmtI(scanA.gearLimitD), fmtI(scanB.gearLimitD), .persistent),
+            ("config.bool", "Config-Flags (bool)", fmtS(scanA.configBoolHex), fmtS(scanB.configBoolHex), .persistent),
+            ("config.fun", "Config-Flags (fun)", fmtS(scanA.configFunHex), fmtS(scanB.configFunHex), .persistent),
+            ("config.encflag", "Config-Flags (enc)", fmtS(scanA.configEncFlagHex), fmtS(scanB.configEncFlagHex), .persistent)
         ]
 
         let rows: [PowerCycleDiffRow] = pairs.map { p in
@@ -1302,8 +1335,24 @@ enum PowerCycleAnalyzer {
 
         let persistCount = rows.filter { $0.observedPersistence == .persistent }.count
         let fleetingCount = rows.filter { $0.observedPersistence == .fleeting }.count
-        let summary = "Power-Cycle: \(persistCount) persistent, \(fleetingCount) flüchtig beobachtet (Katalog v\(EvidenceCatalog.version))"
+        let changedSettings = settingsChangedAfterRestart(rows)
+        var summary = "Power-Cycle: \(persistCount) persistent, \(fleetingCount) flüchtig beobachtet (Katalog v\(EvidenceCatalog.version))"
+        if !changedSettings.isEmpty {
+            summary = "Nach Neustart geändert: " + changedSettings.map(\.title).joined(separator: ", ")
+                + " · " + summary
+        }
         return PowerCycleReport(rows: rows, summary: summary)
+    }
+
+    /// Einstellungen, die ab Werk dauerhaft gespeichert sind, sich nach regulärem
+    /// Aus- und Einschalten aber geändert haben. Indiz für Tuning, das nur im
+    /// Arbeitsspeicher aktiv war (z. B. Soft-Unlock per Tastenkombination).
+    static func settingsChangedAfterRestart(_ rows: [PowerCycleDiffRow]) -> [PowerCycleDiffRow] {
+        rows.filter {
+            $0.catalogPersistence == .persistent
+                && ($0.changeKind == .changed || $0.changeKind == .disappeared)
+                && $0.markerID != "fw.hash"
+        }
     }
 }
 

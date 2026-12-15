@@ -299,6 +299,7 @@ enum ProtocolReportBuilder {
         }
         if !hw.isEmpty { groups.append(.init(title: "Hardware", rows: hw)) }
         if let serials = ComponentSerialCheck.reportGroup(result: result) { groups.append(serials) }
+        if let foreign = ForeignControllerCheck.reportGroup(result: result) { groups.append(foreign) }
 
         var fw: [ProtocolReportDocument.KeyValue] = []
         if let v = reading.fwVcu, !v.isEmpty { fw.append(.init(key: "VCU", value: v, kind: "measured")) }

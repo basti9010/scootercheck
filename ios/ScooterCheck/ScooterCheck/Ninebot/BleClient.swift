@@ -401,6 +401,11 @@ final class BleClient: NSObject, ObservableObject {
 
     private let assembler = FrameAssembler()
     private let xiaomiAssembler = XiaomiFrameAssembler()
+    /// VESC-Pakete (nur während der Versionsabfrage aktiv).
+    private let vescAssembler = VescFrameAssembler()
+    private var vescProbeActive = false
+    /// VESC-typische Funkmodule aus der Gerätesuche (Schlüssel: Peripheral-UUID).
+    private var foreignModuleSightings: [UUID: NearbyForeignModule] = [:]
     private var pendingContinuation: CheckedContinuation<Data, Error>?
     private var connectContinuation: CheckedContinuation<Void, Error>?
     private var notifyReadyFallback: CheckedContinuation<Void, Never>?
@@ -870,6 +875,13 @@ final class BleClient: NSObject, ObservableObject {
 
         let name = cryptoName.isEmpty ? btName : cryptoName
         let nameUpper = name.uppercased()
+
+        // VESC-typischer Name: zuerst die (nur lesende) VESC-Versionsabfrage.
+        if VescModuleHint.recognize(name) != nil, hasXiaomiPipe {
+            if await runVescProbe(afterAuth: afterAuth) { return }
+            if phase == .failed { return }
+        }
+
         // Max G3 / F3 / ZT3 / GT3: Nordic-UART + Enc2 Gen2. Gen3-Nullkey trennt oft die BLE-Verbindung;
         // Ninebot-Custom-UART timed out und verdeckte den eigentlichen Nordic-Fehler.
         let usesNordicEnc2Gen2 = profile.prefersNordicEnc2Gen2
@@ -992,6 +1004,12 @@ final class BleClient: NSObject, ObservableObject {
             }
         }
 
+        // Weder Ninebot noch Xiaomi: antwortet ein VESC (gleicher Nordic-UART-Dienst)?
+        if !sawEncryptedXiaomi, peripheral != nil, hasXiaomiPipe, VescModuleHint.recognize(name) == nil {
+            if await runVescProbe(afterAuth: afterAuth) { return }
+            if phase == .failed { return }
+        }
+
         if sawEncryptedXiaomi {
             fail("Stack erkannt: \(BleStack.xiaomiEncrypted.label) — Klartext-Auslese nicht möglich")
             return
@@ -1087,6 +1105,87 @@ final class BleClient: NSObject, ObservableObject {
             writeChar = ninebotWrite
             notifyChar = ninebotNotify
         }
+    }
+
+    // MARK: - Fremd-Controller (VESC), nur lesend
+
+    /// Fragt per VESC-Versionsabfrage (COMM_FW_VERSION) an. Antwortet ein VESC, wird die Auslese
+    /// mit „Fremd-Controller erkannt“ abgeschlossen. Sonst `false`, der normale Ablauf geht weiter.
+    private func runVescProbe(afterAuth: AfterAuth) async -> Bool {
+        phase = .detecting
+        statusMessage = "Prüfe Fremd-Controller (VESC, nur lesen)…"
+        guard let info = await probeVescFirmware() else { return false }
+        finishVescReadout(info, afterAuth: afterAuth)
+        return true
+    }
+
+    private func probeVescFirmware() async -> VescFirmwareInfo? {
+        guard hasXiaomiPipe else { return nil }
+        // VESC nutzt den Nordic-UART-Dienst (gleiche UUID wie Xiaomi), Pakete 0x02 … 0x03.
+        activeStack = .unknown
+        enc2PipeIsNordic = false
+        writeChar = xiaomiWrite
+        notifyChar = xiaomiNotify
+        vescAssembler.reset()
+        vescProbeActive = true
+        defer {
+            vescProbeActive = false
+            vescAssembler.reset()
+        }
+        let request = VescProtocol.firmwareVersionRequest()
+        for _ in 0..<2 {
+            guard peripheral != nil else { return nil }
+            do {
+                let frame = try await requestResponse(request, timeout: 1.5)
+                if let payload = VescProtocol.payload(ofFrame: frame),
+                   let info = VescProtocol.parseFirmwareVersion(payload) {
+                    return info
+                }
+            } catch {
+                continue
+            }
+        }
+        return nil
+    }
+
+    private func finishVescReadout(_ info: VescFirmwareInfo, afterAuth: AfterAuth) {
+        let label = "Fremd-Controller erkannt: VESC \(info.versionLabel) („\(info.hardwareName)“)"
+        guard afterAuth == .dump else {
+            phase = .done
+            statusMessage = "\(label) — Piepton nicht verfügbar; Auslesen starten."
+            return
+        }
+        reading = IntegrityReading()
+        reading.bleStack = VescProtocol.bleStackId
+        reading.foreignController = ForeignControllerSnapshot(vescFirmware: info)
+        reading.evidenceSha256 = NbCrypto.sha256(Data(info.rawHex.utf8)).map { String(format: "%02x", $0) }.joined()
+        attachNearbyForeignModules()
+        phase = .done
+        statusMessage = "\(label) — keine Ninebot-/Xiaomi-Auslese möglich"
+    }
+
+    private func recordForeignModuleSighting(_ id: UUID, name: String, rssi: Int, match: VescModuleHint.Match, at date: Date) {
+        let short = String(id.uuidString.prefix(8)).uppercased()
+        let best = max(rssi, foreignModuleSightings[id]?.bestRssi ?? Int.min)
+        foreignModuleSightings[id] = NearbyForeignModule(name: name, idShort: short, bestRssi: best, lastSeen: date, match: match)
+        // Alte Sichtungen verwerfen (Speicher klein halten).
+        let cutoff = date.addingTimeInterval(-600)
+        foreignModuleSightings = foreignModuleSightings.filter { $0.value.lastSeen >= cutoff }
+    }
+
+    /// Hängt VESC-typische Funkmodule, die kurz vorher nah beim Roller gesehen wurden, an die Auslese.
+    private func attachNearbyForeignModules() {
+        let connectedShort = (peripheral ?? lastConnectDevice?.peripheral).map {
+            String($0.identifier.uuidString.prefix(8)).uppercased()
+        }
+        let nearby = ForeignModuleAssociation.nearbyModules(
+            from: Array(foreignModuleSightings.values),
+            excludingIdShort: connectedShort
+        )
+        guard !nearby.isEmpty else { return }
+        var snap = reading.foreignController ?? ForeignControllerSnapshot()
+        snap.nearbyModules = nearby
+        reading.foreignController = snap
     }
 
     private func probeXiaomiPlain() async -> Bool {
@@ -1788,6 +1887,7 @@ final class BleClient: NSObject, ObservableObject {
             profile: dumpProfileHint
         )
 
+        attachNearbyForeignModules()
         phase = .done
         dumpProgressCurrent = dumpProgressTotal
         let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
@@ -2381,6 +2481,7 @@ final class BleClient: NSObject, ObservableObject {
         guard gotAny else { return false }
 
         reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
+        attachNearbyForeignModules()
         phase = .done
         dumpProgressCurrent = dumpProgressTotal
         statusMessage = "Proto2-Diagnose abgeschlossen (\(gotAny ? "\(reading.rawRegisters.count) Register" : "leer"))"
@@ -2494,6 +2595,7 @@ final class BleClient: NSObject, ObservableObject {
         }
 
         reading.evidenceSha256 = NbCrypto.sha256(evidence).map { String(format: "%02x", $0) }.joined()
+        attachNearbyForeignModules()
         phase = .done
         dumpProgressCurrent = dumpProgressTotal
         let deepNote = (reading.deepStatus?.hasAnyValue == true) ? "+Deep" : ""
@@ -2978,6 +3080,11 @@ extension BleClient: CBCentralManagerDelegate {
                 displayName: name
             )
             let now = Date()
+            // VESC-Funkmodule (eigenes BLE-Gerät neben/statt Original-Modul) sichtbar machen und merken.
+            let vescHint = hint == nil && ext == nil ? VescModuleHint.recognize(rawName) : nil
+            if let vescHint {
+                recordForeignModuleSighting(peripheral.identifier, name: rawName, rssi: rssiValue, match: vescHint, at: now)
+            }
             let mfg = Self.advertisementManufacturerHex(advertisementData)
             let services = Self.advertisementServiceUUIDStrings(advertisementData)
             let tx = Self.advertisementTxPower(advertisementData)
@@ -2989,9 +3096,9 @@ extension BleClient: CBCentralManagerDelegate {
                 cryptoName: rawName,
                 rssi: rssiValue,
                 peripheral: peripheral,
-                looksLikeScooter: byName || byService || hint != nil || ext != nil,
-                modelLabel: hint?.title ?? ext?.title,
-                modelBadge: hint?.shortBadge ?? ext?.shortBadge,
+                looksLikeScooter: byName || byService || hint != nil || ext != nil || vescHint != nil,
+                modelLabel: hint?.title ?? ext?.title ?? vescHint.map(VescModuleHint.listLabel),
+                modelBadge: hint?.shortBadge ?? ext?.shortBadge ?? (vescHint != nil ? VescModuleHint.listBadge : nil),
                 suggestedProfile: hint?.profile,
                 lastSeen: now,
                 manufacturerDataHex: mfg,
@@ -3243,6 +3350,10 @@ extension BleClient: CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let data = characteristic.value else { return }
         Task { @MainActor in
+            if vescProbeActive, characteristic.uuid == XiaomiUUID.notify || characteristic === xiaomiNotify {
+                for frame in vescAssembler.append(data) { deliverFrame(frame) }
+                return
+            }
             if characteristic.uuid == XiaomiUUID.notify
                 || characteristic === xiaomiNotify
                 || (enc2PipeIsNordic && characteristic === notifyChar) {

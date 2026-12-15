@@ -4,6 +4,8 @@ import Foundation
 enum ScooterVerification {
     /// Erfolgreiche Protokoll-Auslese mit aussagekräftigen Identitäts-/Board-Daten.
     static func isVerifiedScooterReading(_ reading: IntegrityReading) -> Bool {
+        // Bestätigte VESC-Antwort (CRC-geprüft) = echter Controller, auch ohne Ninebot-/Xiaomi-Daten.
+        if reading.foreignController?.vescFirmware != nil { return true }
         if let stack = reading.bleStack {
             switch stack {
             case BleStack.ninebotEnc2.rawValue, BleStack.xiaomiPlain.rawValue:
