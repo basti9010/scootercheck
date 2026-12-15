@@ -1854,6 +1854,27 @@ final class BleClient: NSObject, ObservableObject {
             appendRaw(name: "mcu_cpuid", board: mcuBoard, register: mcuReg, data: data)
         }
 
+        // 3b) x3 (G3/F3/ZT3): Register-Suche auf MCU und VCU (nur Lesen).
+        // SHFW setzt das Random-Register „cfw.sh“ teils nur auf der MCU (SHU: x3_MCU_AT32),
+        // während die VCU einen Zufallswert zeigt. Die Blöcke landen im JSON-Export,
+        // damit weitere Felder (z. B. aktive Region) mit echten Messdaten belegt werden können.
+        if let mcuBoard = layout.mcuUidBoard {
+            for (scanBoard, prefix) in [(mcuBoard, "mcu_scan"), (board, "vcu_scan")] {
+                let blocks = await scanBoardRegisters(
+                    board: scanBoard,
+                    namePrefix: prefix,
+                    crypto: crypto,
+                    mode: lengthMode
+                )
+                if let reg = ShuDeepReadout.findCfwMarker(in: blocks) {
+                    let label = scanBoard == mcuBoard ? "MCU" : "VCU"
+                    deep.shfwDetected = true
+                    deep.shfwMarker = String(format: "cfw.sh (%@ 0x%02X)", label, reg)
+                    deep.notes.append(String(format: "SHFW-Kennung „cfw.sh“ im %@-Register 0x%02X", label, reg))
+                }
+            }
+        }
+
         // 4) FunBool / EncryptionFlag
         var flagProbes: [(String, UInt8, WritableKeyPath<DeepStatusSnapshot, UInt16?>)] = []
         if let reg = layout.funBoolRegister { flagProbes.append(("ctrl_fun", reg, \.funBool)) }
@@ -1952,6 +1973,36 @@ final class BleClient: NSObject, ObservableObject {
         } catch {
             return nil
         }
+    }
+
+    /// Read-only Register-Suche: 16 Blöcke à 16 Register. Bricht nach 4 Fehlschlägen in Folge
+    /// oder nach ~10 s ab, damit die Prüfung nicht hängt.
+    private func scanBoardRegisters(
+        board: Nb.Board,
+        namePrefix: String,
+        crypto: NbCrypto,
+        mode: Nb.ReadLengthMode
+    ) async -> [(start: UInt8, data: Data)] {
+        var blocks: [(start: UInt8, data: Data)] = []
+        var misses = 0
+        let deadline = Date().addingTimeInterval(10)
+        for start in ShuDeepReadout.scanStartRegisters {
+            if misses >= 4 || Date() > deadline { break }
+            guard let data = await readRawRegister(
+                board: board,
+                register: start,
+                length: ShuDeepReadout.scanChunkRegisters * 2,
+                crypto: crypto,
+                mode: mode
+            ), !data.isEmpty else {
+                misses += 1
+                continue
+            }
+            misses = 0
+            blocks.append((start: start, data: data))
+            appendRaw(name: String(format: "%@_%02X", namePrefix, start), board: board, register: start, data: data)
+        }
+        return blocks
     }
 
     private func appendRaw(name: String, board: Nb.Board, register: UInt8, data: Data) {
@@ -2615,11 +2666,11 @@ final class BleClient: NSObject, ObservableObject {
         case .ble: return "BLE"
         case .bleLegacy: return "BLE(0x21)"
         case .vcu: return "VCU"
-        case .vcuG3: return "VCU(G3)"
+        case .vcuG3: return "VCU(x3)"
         case .mcu: return "MCU"
-        case .mcuG3: return "MCU(G3)"
+        case .mcuG3: return "MCU(x3)"
         case .bms: return "BMS"
-        case .bmsG3: return "BMS(G3)"
+        case .bmsG3: return "BMS(x3)"
         case .tft: return "TFT"
         }
     }
