@@ -36,6 +36,7 @@ enum IntegrityAnalyzer {
         facts += buildSerialFacts(reading: reading, profile: profile)
         facts += buildSpeedFacts(reading: reading, profile: profile)
         facts += buildFirmwareFacts(reading: reading, profile: profile)
+        facts += FirmwareAgeCheck.buildFacts(reading: reading, profile: profile)
         facts += buildConfigRegisterFacts(reading: reading, profile: profile)
         facts += CustomFirmwareDiff.buildFacts(reading: reading, profile: profile)
         facts += buildOdometerFacts(reading: reading)
@@ -50,6 +51,7 @@ enum IntegrityAnalyzer {
         facts += buildProtocolFacts(reading: reading)
         facts += buildIntegrityFacts(reading: reading)
         facts += buildBoardFacts(reading: reading)
+        facts += ForeignControllerCheck.buildFacts(reading: reading)
         facts += buildHistoryFacts(reading: reading)
         facts += buildPhysicalFacts(reading: reading)
         // Nur Engine-Ausgabe — keine Neubewertung in Analyzer/UI.

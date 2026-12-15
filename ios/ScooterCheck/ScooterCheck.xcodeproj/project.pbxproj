@@ -148,6 +148,8 @@
 		A10000000000000000000034 /* CheckPhotosUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CheckPhotosUI.swift */; };
 		A10000000000000000000035 /* CheckPhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* CheckPhotosTests.swift */; };
 		A10000000000000000000032 /* ScooterVerificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000032 /* ScooterVerificationTests.swift */; };
+		F99DB7D3F749082F84DFCF1E /* ForeignControllerCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51910E8F8517930C5EB06D1 /* ForeignControllerCheckTests.swift */; };
+		73CE810990475EB08E385C42 /* FirmwareAgeCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FA62C9DB7D86342948D74B /* FirmwareAgeCheckTests.swift */; };
 		A100000000000000000000D3 /* PackIntegrityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000D3 /* PackIntegrityTests.swift */; };
 		A10000000000000000000033 /* ProtocolHistoryArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000033 /* ProtocolHistoryArchiveTests.swift */; };
 		A1000000000000000000000F /* XiaomiProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* XiaomiProtocol.swift */; };
@@ -155,6 +157,8 @@
 		A10000000000000000000011 /* SoftUnlockSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* SoftUnlockSettings.swift */; };
 		A1000000000000000000001F /* SoftUnlockComboStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001F /* SoftUnlockComboStore.swift */; };
 		A10000000000000000000012 /* StockFirmwareCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* StockFirmwareCatalog.swift */; };
+		2B4590FA4F75DB70EA0F7127 /* ForeignControllerCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8E60F12C52B83749475C87 /* ForeignControllerCheck.swift */; };
+		BE4D6119B8762B4D6D66391C /* FirmwareAgeCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806BFE7F0DE4A6BA754F76A9 /* FirmwareAgeCheck.swift */; };
 		A10000000000000000000021 /* StockFirmwareCatalogRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */; };
 		A10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */; };
 		8DA7A00191AA88DB82F2D3E7 /* RescanDiffAndConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2420F6E47FDF0AF8ECD36633 /* RescanDiffAndConfigTests.swift */; };
@@ -412,6 +416,8 @@
 		B10000000000000000000034 /* CheckPhotosUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosUI.swift; sourceTree = "<group>"; };
 		B10000000000000000000035 /* CheckPhotosTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckPhotosTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000032 /* ScooterVerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerificationTests.swift; sourceTree = "<group>"; };
+		C51910E8F8517930C5EB06D1 /* ForeignControllerCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForeignControllerCheckTests.swift; sourceTree = "<group>"; };
+		62FA62C9DB7D86342948D74B /* FirmwareAgeCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareAgeCheckTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000D3 /* PackIntegrityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackIntegrityTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000033 /* ProtocolHistoryArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolHistoryArchiveTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000010 /* XiaomiProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XiaomiProtocol.swift; sourceTree = "<group>"; };
@@ -419,6 +425,8 @@
 		B10000000000000000000012 /* SoftUnlockSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftUnlockSettings.swift; sourceTree = "<group>"; };
 		B1000000000000000000001F /* SoftUnlockComboStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftUnlockComboStore.swift; sourceTree = "<group>"; };
 		B10000000000000000000013 /* StockFirmwareCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalog.swift; sourceTree = "<group>"; };
+		8E8E60F12C52B83749475C87 /* ForeignControllerCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForeignControllerCheck.swift; sourceTree = "<group>"; };
+		806BFE7F0DE4A6BA754F76A9 /* FirmwareAgeCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareAgeCheck.swift; sourceTree = "<group>"; };
 		B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalogRemote.swift; sourceTree = "<group>"; };
 		B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalogRemoteTests.swift; sourceTree = "<group>"; };
 		2420F6E47FDF0AF8ECD36633 /* RescanDiffAndConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RescanDiffAndConfigTests.swift; sourceTree = "<group>"; };
@@ -765,6 +773,8 @@
 				B10000000000000000000012 /* SoftUnlockSettings.swift */,
 				B1000000000000000000001F /* SoftUnlockComboStore.swift */,
 				B10000000000000000000013 /* StockFirmwareCatalog.swift */,
+				8E8E60F12C52B83749475C87 /* ForeignControllerCheck.swift */,
+				806BFE7F0DE4A6BA754F76A9 /* FirmwareAgeCheck.swift */,
 				B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */,
 				B10000000000000000000014 /* CustomFirmwareDiff.swift */,
 				B10000000000000000000015 /* EvidenceEngine.swift */,
@@ -818,6 +828,8 @@
 				B10000000000000000000023 /* CompactReportFactsTests.swift */,
 				B10000000000000000000024 /* KnownScooterAliasTests.swift */,
 				B10000000000000000000032 /* ScooterVerificationTests.swift */,
+				C51910E8F8517930C5EB06D1 /* ForeignControllerCheckTests.swift */,
+				62FA62C9DB7D86342948D74B /* FirmwareAgeCheckTests.swift */,
 				B100000000000000000000D3 /* PackIntegrityTests.swift */,
 				B10000000000000000000033 /* ProtocolHistoryArchiveTests.swift */,
 				B10000000000000000000035 /* CheckPhotosTests.swift */,
@@ -1209,6 +1221,8 @@
 				A10000000000000000000011 /* SoftUnlockSettings.swift in Sources */,
 				A1000000000000000000001F /* SoftUnlockComboStore.swift in Sources */,
 				A10000000000000000000012 /* StockFirmwareCatalog.swift in Sources */,
+				2B4590FA4F75DB70EA0F7127 /* ForeignControllerCheck.swift in Sources */,
+				BE4D6119B8762B4D6D66391C /* FirmwareAgeCheck.swift in Sources */,
 				A10000000000000000000021 /* StockFirmwareCatalogRemote.swift in Sources */,
 				A10000000000000000000013 /* CustomFirmwareDiff.swift in Sources */,
 				A10000000000000000000014 /* EvidenceEngine.swift in Sources */,
@@ -1235,6 +1249,8 @@
 				A10000000000000000000023 /* CompactReportFactsTests.swift in Sources */,
 				A10000000000000000000024 /* KnownScooterAliasTests.swift in Sources */,
 				A10000000000000000000032 /* ScooterVerificationTests.swift in Sources */,
+				F99DB7D3F749082F84DFCF1E /* ForeignControllerCheckTests.swift in Sources */,
+				73CE810990475EB08E385C42 /* FirmwareAgeCheckTests.swift in Sources */,
 				A100000000000000000000D3 /* PackIntegrityTests.swift in Sources */,
 				A10000000000000000000033 /* ProtocolHistoryArchiveTests.swift in Sources */,
 				A10000000000000000000035 /* CheckPhotosTests.swift in Sources */,

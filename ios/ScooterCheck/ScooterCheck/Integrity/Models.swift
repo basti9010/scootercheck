@@ -846,6 +846,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
     var liveBoards: [String]
     /// SHU-ähnliche Deep-Auslese (SHFW/UID/AirLock-Rohwerte) — nur Lesen.
     var deepStatus: DeepStatusSnapshot?
+    /// Fremd-Controller (VESC-Antwort) und VESC-typische Funkmodule in der Nähe — nur Lesen.
+    var foreignController: ForeignControllerSnapshot? = nil
 
     init(
         serialDisplay: String? = nil,

@@ -745,6 +745,9 @@ enum EvidenceEngine {
             ))
         }
 
+        facts += ForeignControllerCheck.evidenceFacts(reading: reading)
+        facts += FirmwareAgeCheck.evidenceFacts(reading: reading, profile: profile)
+
         return facts
     }
 
@@ -779,6 +782,12 @@ enum EvidenceEngine {
             initial = fact.markerID == "session.reset" && fact.knownModMatchId != nil ? .indiz : .abweichung
         case let id where id.hasPrefix("serial.cross"):
             initial = .indiz
+        case ForeignControllerCheck.evidenceMarker:
+            // VESC antwortet am verbundenen Gerät: starkes Indiz (Urteil „Manipulationshinweise“).
+            initial = .starkerHinweis
+        case FirmwareAgeCheck.evidenceMarker:
+            // Katalog lückenhaft → nur Abweichung, nie allein ein Manipulationshinweis.
+            initial = .abweichung
         default:
             initial = .info
         }

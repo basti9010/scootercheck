@@ -148,6 +148,10 @@ enum EvidenceExplanationEngine {
             return "Serienübliche Sicherheitsbegrenzung ist ausgeschaltet"
         case let id where id.hasPrefix("serial.cross"):
             return "Ein Steuergerät passt nicht eindeutig zu den übrigen Kennungen"
+        case ForeignControllerCheck.evidenceMarker:
+            return "Fremd-Controller erkannt: das Gerät antwortet als VESC (\(observed))"
+        case FirmwareAgeCheck.evidenceMarker:
+            return "Firmware älter als jeder bekannte Serienstand (\(observed)) — heruntergestuft?"
         default:
             return result.plainLanguage.title
         }
@@ -338,6 +342,32 @@ enum EvidenceExplanationEngine {
                 "Die serienübliche Sicherheitsbegrenzung (SafeLock) ist derzeit nicht aktiv.",
                 "Erwartet: aktive Sicherheitsbegrenzung.",
                 "Kann zusammen mit anderen Punkten auf eine geänderte Einstellung hinweisen.",
+                nil
+            )
+
+        case ForeignControllerCheck.evidenceMarker:
+            return pack(
+                "Fremd-Controller erkannt (VESC)",
+                """
+                Das verbundene Gerät antwortet auf die offen dokumentierte VESC-Versionsabfrage \
+                (\(fact.interpretedValue ?? fact.rawValue)) und nicht im Protokoll des Herstellers. \
+                VESC ist ein frei programmierbarer Motorcontroller. Indiz, kein Beweis: Einbau am Fahrzeug prüfen.
+                """,
+                "Erwartet: Original-Steuergerät des Herstellers.",
+                "Starkes Indiz für einen umgebauten Antrieb.",
+                nil
+            )
+
+        case FirmwareAgeCheck.evidenceMarker:
+            return pack(
+                "Firmware älter als bekannte Serienstände",
+                """
+                Mindestens ein Steuergerät läuft mit einem Stand, der älter ist als alle bekannten Serienstände \
+                (\(fact.interpretedValue ?? fact.rawValue)). Freischaltcodes und Custom-Firmware setzen oft alte \
+                Stände voraus. Der Katalog ist unvollständig, daher nur ein Indiz.
+                """,
+                "Erwartet: mindestens der älteste bekannte Serienstand.",
+                "Auffällig, zusammen mit anderen Punkten lesen.",
                 nil
             )
 
