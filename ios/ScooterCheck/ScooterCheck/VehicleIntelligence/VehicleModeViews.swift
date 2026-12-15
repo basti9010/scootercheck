@@ -371,6 +371,8 @@ struct ResultLiveView: View {
     @ObservedObject var recorder: TelemetryRecorder
     /// SHFW / Security / UID aus der Tiefenauslese (falls vorhanden).
     var deepStatusLines: [String] = []
+    /// Demo-Modus: Export und Anzeige als DEMO kennzeichnen.
+    var isDemo: Bool = false
     var onOpenReport: () -> Void = {}
 
     /// Zulässiges Limit (DE: 22 km/h), nicht die Typschild-Zahl.
@@ -594,6 +596,16 @@ struct ResultLiveView: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
     }
 
+    /// Fahrzeugname/SN und zulässiges Tempo für die CSV-Kopfzeilen.
+    private var csvContext: TelemetryCSVContext {
+        TelemetryCSVContext(
+            vehicleName: result?.profile.label,
+            serialNumber: result?.reading.serialDisplay,
+            allowedSpeedKmh: ratedKmh,
+            isDemo: isDemo
+        )
+    }
+
     private var recordingLine: some View {
         HStack(spacing: Theme.Space.sm) {
             Circle()
@@ -606,7 +618,22 @@ struct ResultLiveView: View {
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: 0)
+            Button(action: exportCSV) {
+                Label("Als CSV teilen", systemImage: "square.and.arrow.up")
+                    .font(Theme.caption.weight(.semibold))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(recorder.exportableSession == nil ? Theme.textMuted : Theme.accent)
+            .disabled(recorder.exportableSession == nil)
+            .frame(minHeight: Theme.Control.buttonMinHeight)
+            .accessibilityHint("Teilt die Fahrtaufzeichnung als Tabelle für Excel oder Numbers")
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private func exportCSV() {
+        guard let session = recorder.exportableSession,
+              let url = TelemetryCSVExporter.writeTemporaryFile(session: session, context: csvContext)
+        else { return }
+        FirmwareExportSharePresenter.present(items: [url])
     }
 }

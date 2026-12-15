@@ -221,6 +221,91 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         XCTAssertEqual(recorder.archivedSessions[0].endedAt, end)
     }
 
+    // MARK: - CSV-Export
+
+    private func csvSession() -> TelemetryRecordingSession {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var a = LiveTelemetrySnapshot()
+        a.speedKmh = 18.4
+        a.batteryPercent = 80
+        a.voltageV = 41.25
+        a.currentA = 6.5
+        var b = LiveTelemetrySnapshot()
+        b.speedKmh = 27.3
+        b.batteryPercent = 79
+        return TelemetryRecordingSession(
+            startedAt: start,
+            endedAt: start.addingTimeInterval(10),
+            samples: [
+                TelemetryRecordedSample(capturedAt: start, snapshot: a, gapAfterPrevious: false, isConnectionGapMarker: false, note: nil),
+                TelemetryRecordedSample(capturedAt: start.addingTimeInterval(2), snapshot: nil, gapAfterPrevious: true, isConnectionGapMarker: true, note: "Verbindungsunterbrechung"),
+                TelemetryRecordedSample(capturedAt: start.addingTimeInterval(5.5), snapshot: b, gapAfterPrevious: true, isConnectionGapMarker: false, note: "Lücke; > 3s"),
+            ],
+            notes: []
+        )
+    }
+
+    func testCSVUsesGermanFormatAndMarksSpeedOverAllowedLimit() {
+        let csv = TelemetryCSVExporter.csv(
+            session: csvSession(),
+            context: TelemetryCSVContext(vehicleName: "Max G3", serialNumber: "N4GTEST1", allowedSpeedKmh: 22),
+            timeZone: TimeZone(identifier: "UTC")!
+        )
+        let lines = csv.components(separatedBy: "\r\n")
+        XCTAssertTrue(lines.contains("Seriennummer;N4GTEST1"))
+        XCTAssertTrue(lines.contains("Höchstwert km/h;27,3"))
+        XCTAssertTrue(lines.contains("Messpunkte über zulässig;1"))
+        XCTAssertTrue(lines.contains(TelemetryCSVExporter.columns.joined(separator: ";")))
+        XCTAssertTrue(lines.contains("1970-01-01 00:16:40.000;0,0;18,4;nein;80;41,25;6,50;;;;;;;;"))
+        XCTAssertTrue(lines.contains { $0.hasPrefix("1970-01-01 00:16:45.500;5,5;27,3;ja;79;") })
+        // Lücke bleibt leer, nichts wird aufgefüllt.
+        XCTAssertTrue(lines.contains("1970-01-01 00:16:42.000;2,0;;;;;;;;;;;;Verbindung;Verbindungsunterbrechung"))
+        // Feld mit Semikolon wird gequotet.
+        XCTAssertTrue(csv.contains("\"Lücke; > 3s\""))
+    }
+
+    func testCSVEscapesFormulaInjection() {
+        XCTAssertEqual(TelemetryCSVExporter.escape("=HYPERLINK()"), "'=HYPERLINK()")
+        XCTAssertEqual(TelemetryCSVExporter.escape("-3,5"), "-3,5")
+        XCTAssertEqual(TelemetryCSVExporter.escape("a\"b"), "\"a\"\"b\"")
+    }
+
+    func testCSVFileHasBOMAndDemoInName() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try XCTUnwrap(TelemetryCSVExporter.writeTemporaryFile(
+            session: csvSession(),
+            context: TelemetryCSVContext(serialNumber: "N4G/TEST 1", isDemo: true),
+            directory: dir
+        ))
+        XCTAssertTrue(url.lastPathComponent.hasPrefix("ScooterCheck-Aufzeichnung_DEMO_N4GTEST1_"))
+        XCTAssertEqual(url.pathExtension, "csv")
+        let data = try Data(contentsOf: url)
+        XCTAssertEqual(Array(data.prefix(3)), [0xEF, 0xBB, 0xBF])
+    }
+
+    func testCSVFileNotWrittenForEmptySession() {
+        let empty = TelemetryRecordingSession(startedAt: Date(), endedAt: nil, samples: [], notes: [])
+        XCTAssertNil(TelemetryCSVExporter.writeTemporaryFile(session: empty))
+    }
+
+    @MainActor
+    func testExportableSessionPrefersActiveThenLatestArchived() {
+        let recorder = TelemetryRecorder()
+        XCTAssertNil(recorder.exportableSession)
+        var snap = LiveTelemetrySnapshot()
+        snap.speedKmh = 10
+        recorder.start(at: Date(timeIntervalSince1970: 1))
+        recorder.ingest(snap, at: Date(timeIntervalSince1970: 1))
+        recorder.stop(at: Date(timeIntervalSince1970: 2))
+        XCTAssertEqual(recorder.exportableSession?.startedAt, Date(timeIntervalSince1970: 1))
+        recorder.start(at: Date(timeIntervalSince1970: 3))
+        // Leere laufende Aufzeichnung -> letzte beendete wird geteilt.
+        XCTAssertEqual(recorder.exportableSession?.startedAt, Date(timeIntervalSince1970: 1))
+        recorder.ingest(snap, at: Date(timeIntervalSince1970: 3))
+        XCTAssertEqual(recorder.exportableSession?.startedAt, Date(timeIntervalSince1970: 3))
+    }
+
     @MainActor
     func testRecorderDoesNotAuthorizeVehicleWrites() {
         XCTAssertFalse(BleWriteGate.authorize(.vehicleManipulation))
