@@ -239,8 +239,9 @@ enum PrivacyContent {
             title: "Was lokal gespeichert wird",
             paragraphs: [
                 "Prüfungsindex und Session-/Protokollpakete unter Application Support (ScooterCheck/History), inkl. PDF/JSON und Fotoordner.",
-                "UserDefaults: u. a. globale Schriftgröße (Menü → Einstellungen), Soft-Unlock-Einstellungen/-Kombos, Radar-/Karten-Optionen, optionaler BLE-Session-Schlüssel, Metadaten zum Firmware-Katalog-Cache.",
-                "Cache der heruntergeladenen Firmware-Katalog-JSON."
+                "UserDefaults: u. a. globale Schriftgröße (Menü → Einstellungen), Soft-Unlock-Einstellungen/-Kombos, Radar-/Karten-Optionen, Metadaten zum Firmware-Katalog-Cache.",
+                "Cache der heruntergeladenen Firmware-Katalog-JSON.",
+                "Enc2-Pairing-Passwörter werden nicht gespeichert: Sie gelten nur bis zum Beenden der App."
             ]
         ),
         Section(
