@@ -406,10 +406,17 @@ final class BleClient: NSObject, ObservableObject {
     private var liveTelemetryTask: Task<Void, Never>?
     private var liveTelemetryLengthMode: Nb.ReadLengthMode = .u16LE
 
-    private static let passwordKeyPrefix = "ninebot_password_"
+    /// Präfix der früher dauerhaft gespeicherten Enc2-Passwörter (UserDefaults). Nur noch zum Aufräumen.
+    static let legacyPasswordKeyPrefix = "ninebot_password_"
+
+    /// Enc2-Pairing-Passwörter nur für die laufende App-Sitzung (Schlüssel: Peripheral-UUID).
+    /// Bewusst nicht persistiert: veraltete Passwörter (Scooter neu gekoppelt, Fehlversuch)
+    /// ließen AUTH scheitern und den Scooter die Verbindung trennen.
+    private static var sessionPairingPasswords: [String: Data] = [:]
 
     override init() {
         super.init()
+        Self.purgeLegacyStoredPairingPasswords()
         central = CBCentralManager(
             delegate: self,
             queue: nil,
@@ -946,6 +953,9 @@ final class BleClient: NSObject, ObservableObject {
                         try await finishAfterAuth(afterAuth)
                         return
                     } catch {
+                        // Fehlgeschlagener Handshake: Sitzungs-Passwort verwerfen, damit der nächste
+                        // Versuch sauber neu paart (Power-Taste) statt erneut am alten Key zu scheitern.
+                        clearPassword()
                         // Disconnect während Enc2: didDisconnect hat fail() gesetzt — nicht überschreiben.
                         if phase == .failed { return }
                         lastFailure = "\(label): \(error.localizedDescription)"
@@ -953,7 +963,7 @@ final class BleClient: NSObject, ObservableObject {
                         if case BleError.notConnected = error {
                             fail(
                                 "Verbindung zum Scooter während Enc2 verloren. Scooter an lassen, nah bleiben; "
-                                    + "bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
+                                    + "bei Pairing Power-Taste drücken und erneut verbinden."
                             )
                             return
                         }
@@ -985,8 +995,7 @@ final class BleClient: NSObject, ObservableObject {
             fail(
                 "Verbindung zum Scooter während der Protokoll-Erkennung verloren"
                     + (lastFailure.map { " (\($0))" } ?? "")
-                    + ". Scooter an lassen; bei Pairing Power-Taste drücken. "
-                    + "Ggf. Enc2-Passwort in Einstellungen löschen."
+                    + ". Scooter an lassen, erneut verbinden; bei Pairing Power-Taste drücken."
             )
             return
         }
@@ -1236,7 +1245,7 @@ final class BleClient: NSObject, ObservableObject {
 
     private static func maxG3Enc2FailMessage(_ error: Error) -> String {
         if case BleError.notConnected = error {
-            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
+            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken."
         }
         let detail = error.localizedDescription
         if detail.localizedCaseInsensitiveContains("handshake failed:") {
@@ -2564,47 +2573,62 @@ final class BleClient: NSObject, ObservableObject {
         }
     }
 
-    // MARK: - Password persistence
+    // MARK: - Pairing password (nur App-Sitzung)
 
-    private var passwordDefaultsKey: String {
-        let id = peripheral?.identifier.uuidString
+    private var passwordSessionKey: String {
+        peripheral?.identifier.uuidString
             ?? lastConnectDevice?.peripheral.identifier.uuidString
             ?? "unknown"
-        return Self.passwordKeyPrefix + id
     }
 
     private func loadPassword() -> Data? {
-        guard let stored = UserDefaults.standard.data(forKey: passwordDefaultsKey), stored.count == 16 else {
-            return nil
-        }
-        return stored
+        Self.sessionPairingPassword(for: passwordSessionKey)
     }
 
     private func savePassword(_ password: Data) {
-        UserDefaults.standard.set(password, forKey: passwordDefaultsKey)
+        Self.storeSessionPairingPassword(password, for: passwordSessionKey)
     }
 
     private func clearPassword() {
-        UserDefaults.standard.removeObject(forKey: passwordDefaultsKey)
+        Self.sessionPairingPasswords.removeValue(forKey: passwordSessionKey)
     }
 
-    /// Löscht alle lokal gespeicherten Enc2-Pairing-Passwörter (nächstes Pairing braucht wieder Power-Taste).
-    /// Betrifft nur App-UserDefaults — nicht den iOS-Bluetooth-Bond und nicht den Bond im Scooter.
+    static func sessionPairingPassword(for deviceId: String) -> Data? {
+        guard let stored = sessionPairingPasswords[deviceId], stored.count == 16 else { return nil }
+        return stored
+    }
+
+    static func storeSessionPairingPassword(_ password: Data, for deviceId: String) {
+        guard password.count == 16 else { return }
+        sessionPairingPasswords[deviceId] = password
+    }
+
+    /// Entfernt dauerhaft gespeicherte Enc2-Passwörter älterer App-Versionen aus UserDefaults.
     @discardableResult
-    static func clearAllStoredPairingPasswords() -> Int {
+    static func purgeLegacyStoredPairingPasswords() -> Int {
         let defaults = UserDefaults.standard
-        let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(passwordKeyPrefix) }
+        let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(legacyPasswordKeyPrefix) }
         for key in keys {
             defaults.removeObject(forKey: key)
         }
         return keys.count
     }
 
-    /// Anzahl gespeicherter Enc2-Passwörter (für Einstellungen / Diagnose).
+    /// Löscht alle Enc2-Pairing-Passwörter dieser App-Sitzung (und Altbestände aus UserDefaults).
+    /// Nächstes Pairing braucht wieder die Power-Taste. Kein Einfluss auf iOS- oder Scooter-Bond.
+    @discardableResult
+    static func clearAllStoredPairingPasswords() -> Int {
+        let sessionCount = sessionPairingPasswords.count
+        sessionPairingPasswords.removeAll()
+        return sessionCount + purgeLegacyStoredPairingPasswords()
+    }
+
+    /// Anzahl Enc2-Passwörter dieser App-Sitzung (inkl. evtl. Altbestände, für Einstellungen).
     static func storedPairingPasswordCount() -> Int {
-        UserDefaults.standard.dictionaryRepresentation().keys
-            .filter { $0.hasPrefix(passwordKeyPrefix) }
-            .count
+        sessionPairingPasswords.count
+            + UserDefaults.standard.dictionaryRepresentation().keys
+                .filter { $0.hasPrefix(legacyPasswordKeyPrefix) }
+                .count
     }
 
     // MARK: - Helpers
