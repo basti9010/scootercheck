@@ -341,6 +341,7 @@ enum ProtocolReportBuilder {
             region.append(.init(key: "Custom-App-Flag", value: custom ? "gesetzt" : "nicht gesetzt", kind: "measured"))
         }
         if !region.isEmpty { groups.append(.init(title: "Region und Konfiguration", rows: region)) }
+        if let odometer = OdometerPlausibilityCheck.reportGroup(result: result) { groups.append(odometer) }
 
         var speed: [ProtocolReportDocument.KeyValue] = []
         if let lim = reading.speedLimitKmh {

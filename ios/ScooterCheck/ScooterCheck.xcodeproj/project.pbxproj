@@ -70,6 +70,7 @@
 		A10000000000000000000030 /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000030 /* CoreMotion.framework */; };
 		A10000000000000000000004 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* Models.swift */; };
 		A10000000000000000000005 /* Analyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* Analyzer.swift */; };
+		F7CEE7B37E3EABECF3C16F06 /* OdometerPlausibilityCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583F6F791292ED5FF5F62710 /* OdometerPlausibilityCheck.swift */; };
 		A10000000000000000000006 /* Tracks.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* Tracks.swift */; };
 		A82850D1DECB90E216B787A5 /* ComponentSerialCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7583626AB415DC77B548C07 /* ComponentSerialCheck.swift */; };
 		A10000000000000000000007 /* ProtocolPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* ProtocolPDF.swift */; };
@@ -173,6 +174,7 @@
 		A10000000000000000000017 /* EvidenceExplanationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* EvidenceExplanationEngine.swift */; };
 		A10000000000000000000018 /* EvidenceExplanationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* EvidenceExplanationEngineTests.swift */; };
 		A10000000000000000000019 /* BleModelHintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001A /* BleModelHintTests.swift */; };
+		BF28425EED055811C0C63AD9 /* OdometerPlausibilityCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F8A35BC9CF1D296357ECC /* OdometerPlausibilityCheckTests.swift */; };
 		A1000000000000000000001B /* ProtocolSubjectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001B /* ProtocolSubjectTests.swift */; };
 		A1000000000000000000001C /* ElevatedLimitVerdictTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001C /* ElevatedLimitVerdictTests.swift */; };
 		A1000000000000000000001D /* G3OdometerScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* G3OdometerScaleTests.swift */; };
@@ -344,6 +346,7 @@
 		B10000000000000000000030 /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
 		B10000000000000000000004 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		B10000000000000000000005 /* Analyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analyzer.swift; sourceTree = "<group>"; };
+		583F6F791292ED5FF5F62710 /* OdometerPlausibilityCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdometerPlausibilityCheck.swift; sourceTree = "<group>"; };
 		B10000000000000000000006 /* Tracks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tracks.swift; sourceTree = "<group>"; };
 		B7583626AB415DC77B548C07 /* ComponentSerialCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentSerialCheck.swift; sourceTree = "<group>"; };
 		B10000000000000000000007 /* ProtocolPDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolPDF.swift; sourceTree = "<group>"; };
@@ -441,6 +444,7 @@
 		B10000000000000000000018 /* EvidenceExplanationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceExplanationEngine.swift; sourceTree = "<group>"; };
 		B10000000000000000000019 /* EvidenceExplanationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceExplanationEngineTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001A /* BleModelHintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BleModelHintTests.swift; sourceTree = "<group>"; };
+		D33F8A35BC9CF1D296357ECC /* OdometerPlausibilityCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdometerPlausibilityCheckTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001B /* ProtocolSubjectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolSubjectTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001C /* ElevatedLimitVerdictTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevatedLimitVerdictTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001D /* G3OdometerScaleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = G3OdometerScaleTests.swift; sourceTree = "<group>"; };
@@ -759,6 +763,7 @@
 			children = (
 				B10000000000000000000004 /* Models.swift */,
 				B10000000000000000000005 /* Analyzer.swift */,
+				583F6F791292ED5FF5F62710 /* OdometerPlausibilityCheck.swift */,
 				B10000000000000000000006 /* Tracks.swift */,
 				B7583626AB415DC77B548C07 /* ComponentSerialCheck.swift */,
 				B10000000000000000000007 /* ProtocolPDF.swift */,
@@ -817,6 +822,7 @@
 				B10000000000000000000017 /* AttributionEngineTests.swift */,
 				B10000000000000000000019 /* EvidenceExplanationEngineTests.swift */,
 				B1000000000000000000001A /* BleModelHintTests.swift */,
+				D33F8A35BC9CF1D296357ECC /* OdometerPlausibilityCheckTests.swift */,
 				B1000000000000000000001B /* ProtocolSubjectTests.swift */,
 				B1000000000000000000001C /* ElevatedLimitVerdictTests.swift */,
 				B1000000000000000000001D /* G3OdometerScaleTests.swift */,
@@ -1170,6 +1176,7 @@
 				A10000000000000000000094 /* RadarMapView.swift in Sources */,
 				A10000000000000000000004 /* Models.swift in Sources */,
 				A10000000000000000000005 /* Analyzer.swift in Sources */,
+				F7CEE7B37E3EABECF3C16F06 /* OdometerPlausibilityCheck.swift in Sources */,
 				A10000000000000000000006 /* Tracks.swift in Sources */,
 				A82850D1DECB90E216B787A5 /* ComponentSerialCheck.swift in Sources */,
 				A10000000000000000000007 /* ProtocolPDF.swift in Sources */,
@@ -1238,6 +1245,7 @@
 				A10000000000000000000016 /* AttributionEngineTests.swift in Sources */,
 				A10000000000000000000018 /* EvidenceExplanationEngineTests.swift in Sources */,
 				A10000000000000000000019 /* BleModelHintTests.swift in Sources */,
+				BF28425EED055811C0C63AD9 /* OdometerPlausibilityCheckTests.swift in Sources */,
 				A1000000000000000000001B /* ProtocolSubjectTests.swift in Sources */,
 				A1000000000000000000001C /* ElevatedLimitVerdictTests.swift in Sources */,
 				A1000000000000000000001D /* G3OdometerScaleTests.swift in Sources */,
