@@ -13,6 +13,10 @@ enum AppFeatureFlags {
     /// ScooterCheck 5.0 adaptive General↔Vehicle chrome.
     static let ui50AdaptiveNavigation = true
 
+    /// Vollflächiger Fahrzeugmodus mit eigener zweiter Tab-Leiste (Live/Gerät/Daten/Analyse/Details).
+    /// 5.2: aus — nach dem Auslesen erscheint direkt der Prüfbericht, Live ist dort ein Reiter.
+    static let vehicleChromeHostEnabled = false
+
     // MARK: - Core Diagnostics Refocus (Standard: Finden/Firmware-Lab aus)
 
     /// Produktmodus: lesende Fahrzeugdiagnostik + Akten; Finden/Firmware-Lab ausgeblendet.

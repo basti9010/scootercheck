@@ -788,8 +788,8 @@ private extension FAQCatalog {
                 question: "Welche Bewertungsergebnisse gibt es?",
                 segments: [
                     .paragraph("ScooterCheck verwendet technische Bewertungsstufen (keine rechtlichen Feststellungen):"),
-                    .paragraph("Serienzustand"),
-                    .paragraph("In den aktuell verfügbaren Daten wurden keine relevanten technischen Abweichungen festgestellt. Das bedeutet nicht zwingend, dass der Scooter in seiner gesamten Vergangenheit nie verändert war."),
+                    .paragraph("Keine Veränderung gefunden"),
+                    .paragraph("In den aktuell verfügbaren Daten wurden keine relevanten technischen Abweichungen festgestellt. Das ist keine Bestätigung des Serienzustands: Modifizierte Firmware kann Originalwerte vortäuschen, und frühere Veränderungen lassen sich nicht immer erkennen."),
                     .paragraph("Auffällig"),
                     .paragraph("Ein oder mehrere ungewöhnliche Werte wurden gefunden, reichen allein aber nicht für eine eindeutige technische Aussage."),
                     .paragraph("Manipulationshinweise"),

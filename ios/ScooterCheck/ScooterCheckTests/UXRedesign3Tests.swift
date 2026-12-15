@@ -30,7 +30,7 @@ final class UXRedesign3Tests: XCTestCase {
     }
 
     func testVerdictBadgeTitlesExist() {
-        XCTAssertEqual(Theme.verdictBadgeTitle(.stock), "Serienzustand")
+        XCTAssertEqual(Theme.verdictBadgeTitle(.stock), "Keine Veränderung gefunden")
         XCTAssertEqual(Theme.verdictBadgeTitle(.hinweise), "Manipulationshinweis")
         XCTAssertEqual(Theme.verdictBadgeTitle(.eindeutig), "Eindeutige Abweichung")
     }

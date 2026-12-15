@@ -45,6 +45,12 @@ enum Theme {
     static var pageTitle: Font { scaled(18, weight: .medium) }
     /// Abschnittsüberschrift
     static var sectionTitle: Font { scaled(16, weight: .semibold) }
+    /// Urteil im Prüfbericht — ein Satz, deutlich größer als Abschnitte (5.2)
+    static var verdictHeadline: Font { scaled(22, weight: .semibold) }
+    /// Wert einer Kernfakt-Zeile (5.2)
+    static var keyFactValue: Font { scaled(16, weight: .semibold) }
+    /// Große Live-Hauptzahl (5.2)
+    static var liveHero: Font { .system(size: 72 * textScale, weight: .semibold, design: .rounded) }
     /// Kartentitel (kompakte Listen/Admin-Zeilen)
     static var cardTitle: Font { scaled(14.5, weight: .medium) }
     /// Fließtext
@@ -227,7 +233,7 @@ enum Theme {
 
     static func verdictBadgeTitle(_ level: VerdictLevel) -> String {
         switch level {
-        case .stock: return "Serienzustand"
+        case .stock: return "Keine Veränderung gefunden"
         case .auffaellig: return "Auffällig"
         case .hinweise: return "Manipulationshinweis"
         case .eindeutig: return "Eindeutige Abweichung"

@@ -73,4 +73,76 @@ final class UXRedesign31M3Tests: XCTestCase {
         let jsonIds = findings.compactMap { $0["findingId"] as? String }
         XCTAssertEqual(jsonIds, doc.findings.map(\.findingId))
     }
+
+    // MARK: - 5.2 Kernfakten / Urteil
+
+    func testKeyFactsAlwaysListFiveCorePointsInOrder() {
+        for kind in IntegrityAnalyzer.DemoKind.allCases {
+            let result = IntegrityAnalyzer.demoResult(kind, profile: .zt3ProD)
+            let facts = ReportKeyFactsBuilder.make(result: result)
+            XCTAssertEqual(facts.map(\.id), ["speed", "firmware", "serial", "odometer", "battery"], "\(kind)")
+            XCTAssertTrue(facts.allSatisfy { !$0.value.isEmpty && !$0.title.isEmpty })
+        }
+    }
+
+    func testStockDemoNeverClaimsConfirmedStock() {
+        let result = IntegrityAnalyzer.demoResult(.stock, profile: .zt3ProD)
+        XCTAssertFalse(ReportKeyFactsBuilder.speedExceedsRated(result))
+        XCTAssertNotEqual(ReportKeyFactsBuilder.make(result: result).first?.tone, .alert)
+        if result.verdict == .stock {
+            XCTAssertEqual(ReportKeyFactsBuilder.headline(result: result), "Keine Veränderung gefunden")
+        }
+        XCTAssertEqual(VerdictLevel.stock.label, "Keine Veränderung gefunden")
+        for level in VerdictLevel.allCases {
+            XCTAssertFalse(level.label.lowercased().contains("bestätigt"))
+            XCTAssertFalse(Theme.verdictBadgeTitle(level).lowercased().contains("bestätigt"))
+        }
+        let firmware = ReportKeyFactsBuilder.make(result: result).first { $0.id == "firmware" }
+        XCTAssertNotEqual(firmware?.value, "original")
+    }
+
+    func testRaisedSpeedLimitLeadsHeadlineAndKeyFact() {
+        let profile = ScooterProfile.zt3ProD
+        var reading = IntegrityAnalyzer.fillDemo(.stock, profile: profile)
+        reading.speedLimitKmh = profile.ratedMaxKmh + 12
+        reading.speedMaxKmh = profile.ratedMaxKmh + 12
+        let result = IntegrityAnalyzer.analyze(reading: reading, profile: profile)
+
+        XCTAssertTrue(ReportKeyFactsBuilder.speedExceedsRated(result))
+        XCTAssertEqual(ReportKeyFactsBuilder.headline(result: result), "Höchstgeschwindigkeit wurde verändert")
+        let sentence = try? XCTUnwrap(ReportKeyFactsBuilder.speedSentence(result: result))
+        XCTAssertTrue(sentence?.contains(String(format: "%.0f km/h", profile.ratedMaxKmh + 12)) ?? false)
+        let speed = ReportKeyFactsBuilder.make(result: result)[0]
+        XCTAssertEqual(speed.tone, .alert)
+        XCTAssertEqual(speed.value, String(format: "%.0f km/h", profile.ratedMaxKmh + 12))
+        XCTAssertEqual(speed.reference, String(format: "Serie: %.0f km/h", profile.ratedMaxKmh))
+    }
+
+    func testMissingValuesAreMarkedNotReadable() {
+        let profile = ScooterProfile.zt3ProD
+        var reading = IntegrityAnalyzer.fillDemo(.stock, profile: profile)
+        reading.odometerKm = nil
+        reading.batteryHealth = nil
+        reading.chargeCycles = nil
+        reading.speedLimitKmh = nil
+        reading.speedMaxKmh = nil
+        let result = IntegrityAnalyzer.analyze(reading: reading, profile: profile)
+        let facts = Dictionary(uniqueKeysWithValues: ReportKeyFactsBuilder.make(result: result).map { ($0.id, $0) })
+        XCTAssertEqual(facts["odometer"]?.value, ReportKeyFactsBuilder.notReadable)
+        XCTAssertEqual(facts["battery"]?.value, ReportKeyFactsBuilder.notReadable)
+        XCTAssertEqual(facts["odometer"]?.tone, .unknown)
+    }
+
+    func testOdometerUsesGermanGrouping() {
+        let profile = ScooterProfile.zt3ProD
+        var reading = IntegrityAnalyzer.fillDemo(.stock, profile: profile)
+        reading.odometerKm = 1284.4
+        let result = IntegrityAnalyzer.analyze(reading: reading, profile: profile)
+        let odo = ReportKeyFactsBuilder.make(result: result).first { $0.id == "odometer" }
+        XCTAssertEqual(odo?.value, "1.284 km")
+    }
+
+    func testVehicleChromeHostDisabledInFavourOfReportTabs() {
+        XCTAssertFalse(AppFeatureFlags.vehicleChromeHostEnabled)
+    }
 }
