@@ -38,6 +38,7 @@ enum IntegrityAnalyzer {
         facts += CustomFirmwareDiff.buildFacts(reading: reading, profile: profile)
         facts += buildOdometerFacts(reading: reading)
         facts += buildBatteryFacts(reading: reading)
+        facts += BatteryHealthCheck.buildFacts(reading: reading)
         facts += buildTemperatureFacts(reading: reading)
         facts += buildErrorFacts(reading: reading)
         facts += buildFlagFacts(reading: reading, profile: profile, priorUnlock: priorUnlock)
@@ -1243,6 +1244,8 @@ enum IntegrityAnalyzer {
                 && !$0.id.hasPrefix("evidence.")
                 && !$0.id.hasPrefix("diff.")
                 && !$0.id.hasPrefix("positive.")
+                // Akku-Verschleiß ist kein Manipulationsbefund.
+                && $0.group != .battery
         }
         for fact in critical {
             findings.append(Finding(
