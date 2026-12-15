@@ -444,6 +444,7 @@ struct ResultLiveView: View {
     }
 
     private var statusText: String {
+        if isDemo { return "DEMO · simulierte Fahrt" }
         if isStale { return "Verbindung unterbrochen · Werte veraltet" }
         if isLive { return "Live" }
         return telemetry.hasAnyValue ? "Zuletzt empfangen" : "Warte auf Livedaten"

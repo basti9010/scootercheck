@@ -306,6 +306,65 @@ final class ScooterCheck5VehicleIntelligenceTests: XCTestCase {
         XCTAssertEqual(recorder.exportableSession?.startedAt, Date(timeIntervalSince1970: 3))
     }
 
+    // MARK: - Demo-Modus
+
+    func testDemoScenariosUseConsistentSerialAndExpectedVerdicts() {
+        for scenario in DemoScenario.allCases {
+            let result = scenario.makeResult()
+            XCTAssertEqual(result.profile, DemoScenario.profile, scenario.rawValue)
+            XCTAssertEqual(result.reading.serialDisplay, DemoScenario.serialNumber, scenario.rawValue)
+            XCTAssertEqual(result.reading.serialMcu, DemoScenario.serialNumber, scenario.rawValue)
+            XCTAssertNotNil(result.reading.odometerKm, scenario.rawValue)
+            XCTAssertNotNil(result.reading.batteryPercent, scenario.rawValue)
+        }
+        XCTAssertEqual(DemoScenario.stock.makeResult().verdict, .stock)
+        XCTAssertNotEqual(DemoScenario.webapp.makeResult().verdict, .stock)
+        XCTAssertNotEqual(DemoScenario.shu.makeResult().verdict, .stock)
+    }
+
+    func testDemoRideStaysWithinTopSpeedAndRepeats() {
+        for scenario in DemoScenario.allCases {
+            var peak = 0.0
+            for step in 0..<600 {
+                let t = Double(step) / 10
+                let v = DemoRideSimulator.speedKmh(elapsed: t, topKmh: scenario.rideTopKmh)
+                XCTAssertGreaterThanOrEqual(v, 0)
+                peak = max(peak, v)
+            }
+            XCTAssertLessThanOrEqual(peak, scenario.rideTopKmh + 0.001, scenario.rawValue)
+            XCTAssertGreaterThan(peak, scenario.rideTopKmh - 1, scenario.rawValue)
+            XCTAssertEqual(
+                DemoRideSimulator.speedKmh(elapsed: 20, topKmh: scenario.rideTopKmh),
+                DemoRideSimulator.speedKmh(elapsed: 20 + DemoRideSimulator.cycleSeconds, topKmh: scenario.rideTopKmh),
+                accuracy: 0.0001
+            )
+        }
+        // Unveränderter Roller bleibt unter den zulässigen 22 km/h, die getunten Szenarien darüber.
+        XCTAssertLessThan(DemoScenario.stock.rideTopKmh, ScooterProfile.maxG3D.stockInternalLimitKmh)
+        XCTAssertGreaterThan(DemoScenario.webapp.rideTopKmh, ScooterProfile.maxG3D.stockInternalLimitKmh)
+        XCTAssertEqual(DemoRideSimulator.speedKmh(elapsed: 0, topKmh: 21.4), 0)
+    }
+
+    @MainActor
+    func testDemoControllerRecordsIntoOwnRecorderAndStops() {
+        let demo = DemoModeController()
+        let start = Date(timeIntervalSince1970: 10_000)
+        demo.start(.webapp, at: start, autoTick: false)
+        XCTAssertTrue(demo.isActive)
+        for second in 1...30 {
+            demo.tick(at: start.addingTimeInterval(Double(second)))
+        }
+        XCTAssertEqual(demo.recorder.sampleCount, 31)
+        XCTAssertGreaterThan(demo.telemetry.tripKm ?? 0, 0)
+        XCTAssertGreaterThan(demo.telemetry.speedKmh ?? 0, 22)
+        XCTAssertNotNil(demo.telemetry.voltageV)
+        demo.stop(at: start.addingTimeInterval(31))
+        XCTAssertFalse(demo.isActive)
+        XCTAssertFalse(demo.recorder.isRecording)
+        XCTAssertEqual(demo.recorder.archivedSessions.count, 1)
+        XCTAssertNotNil(demo.recorder.exportableSession)
+    }
+
     @MainActor
     func testRecorderDoesNotAuthorizeVehicleWrites() {
         XCTAssertFalse(BleWriteGate.authorize(.vehicleManipulation))
