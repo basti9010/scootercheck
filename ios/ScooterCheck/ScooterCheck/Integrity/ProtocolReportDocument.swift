@@ -298,6 +298,7 @@ enum ProtocolReportBuilder {
             hw.append(.init(key: "BLE-Stack", value: stack, kind: "measured"))
         }
         if !hw.isEmpty { groups.append(.init(title: "Hardware", rows: hw)) }
+        if let serials = ComponentSerialCheck.reportGroup(result: result) { groups.append(serials) }
 
         var fw: [ProtocolReportDocument.KeyValue] = []
         if let v = reading.fwVcu, !v.isEmpty { fw.append(.init(key: "VCU", value: v, kind: "measured")) }
