@@ -148,6 +148,19 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(try contents("SettingsView.swift").contains("Wordmark(size: Theme.cardTitle)"))
     }
 
+    func testResultBarSavesPdfWithOneTapAndSharesReportOnlyByDefault() throws {
+        let content = try contents("ContentView.swift")
+        XCTAssertTrue(content.contains("title: \"PDF speichern\""))
+        XCTAssertTrue(content.contains("savePDFToFiles()"))
+        XCTAssertTrue(content.contains("FirmwareDocumentPickerPresenter.presentExport("))
+        XCTAssertTrue(content.contains("Nur in der App speichern"))
+        XCTAssertTrue(content.contains("includeAllFiles: shareAllFiles"))
+        let picker = try contents("FirmwareForensics/FirmwareDocumentPicker.swift")
+        XCTAssertTrue(picker.contains("UIDocumentPickerViewController(forExporting: [url], asCopy: true)"))
+        let pdf = try contents("Integrity/ProtocolPDF.swift")
+        XCTAssertTrue(pdf.contains("reportOnlyShareItems(from:"))
+    }
+
     func testSceneSpaceAspectFitCentersContent() {
         let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 2.0)
         // 400x200 matches 2:1 exactly
