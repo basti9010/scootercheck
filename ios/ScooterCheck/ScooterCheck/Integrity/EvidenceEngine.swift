@@ -1339,7 +1339,11 @@ enum PowerCycleAnalyzer {
     /// Aus- und Einschalten aber geändert haben. Indiz für Tuning, das nur im
     /// Arbeitsspeicher aktiv war (z. B. Soft-Unlock per Tastenkombination).
     static func settingsChangedAfterRestart(_ rows: [PowerCycleDiffRow]) -> [PowerCycleDiffRow] {
-        rows.filter { $0.catalogPersistence == .persistent && $0.changeKind == .changed && $0.markerID != "fw.hash" }
+        rows.filter {
+            $0.catalogPersistence == .persistent
+                && ($0.changeKind == .changed || $0.changeKind == .disappeared)
+                && $0.markerID != "fw.hash"
+        }
     }
 }
 
