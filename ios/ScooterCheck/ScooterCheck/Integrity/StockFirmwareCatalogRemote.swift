@@ -43,10 +43,13 @@ enum StockFirmwareCatalogRemote {
 
     private static let lock = NSLock()
     private static var memory: Snapshot?
+    /// Gesetzt von `installForTesting`: dann zählt nur `memory` (kein Disk-Cache, kein Überschreiben durch Refresh).
+    private static var testingOverrideActive = false
 
     /// Aktueller Remote-/Cache-Stand (nil = nur Bundled).
     static var current: Snapshot? {
         lock.lock(); defer { lock.unlock() }
+        if testingOverrideActive { return memory }
         if let memory { return memory }
         if let disk = loadFromDisk() {
             memory = disk
@@ -81,8 +84,11 @@ enum StockFirmwareCatalogRemote {
             let payload = try JSONDecoder().decode(Payload.self, from: data)
             guard payload.schemaVersion >= 1, !payload.families.isEmpty else { return false }
             let snap = Snapshot(payload: payload, fetchedAt: Date(), sourceURL: url.absoluteString)
-            saveToDisk(snap)
-            lock.lock(); memory = snap; lock.unlock()
+            lock.lock()
+            let overridden = testingOverrideActive
+            if !overridden { memory = snap }
+            lock.unlock()
+            if !overridden { saveToDisk(snap) }
             return true
         } catch {
             return false
@@ -90,8 +96,9 @@ enum StockFirmwareCatalogRemote {
     }
 
     /// Für Tests: Snapshot setzen ohne Netzwerk.
+    /// `nil` heißt „nur Bundled“ — auch wenn ein App-Start-Refresh schon einen Disk-Cache geschrieben hat.
     static func installForTesting(_ snapshot: Snapshot?) {
-        lock.lock(); memory = snapshot; lock.unlock()
+        lock.lock(); memory = snapshot; testingOverrideActive = true; lock.unlock()
     }
 
     // MARK: - Disk
