@@ -628,15 +628,16 @@ enum EvidenceEngine {
             ))
         }
 
+        let shfwMarker = reading.deepStatus?.shfwMarker.flatMap { $0.lowercased().contains("cfw.sh") ? $0 : nil }
         switch custom.level {
         case .confirmed:
             facts.append(EvidenceFact(
                 markerID: "fw.custom",
                 title: "Custom-/Mod-Firmware",
                 source: "MCU/BLE/BMS/VCU",
-                register: "Versionsregister",
-                rawValue: fwRawCitation(reading),
-                interpretedValue: custom.summaryLine,
+                register: shfwMarker != nil ? "Random-Register (Register-Suche)" : "Versionsregister",
+                rawValue: shfwMarker ?? fwRawCitation(reading),
+                interpretedValue: shfwMarker != nil ? (custom.reasons.first ?? custom.summaryLine) : custom.summaryLine,
                 expectedValue: "Serienkatalog \(profile.shortLabel)",
                 persistence: .persistent,
                 resetResistant: true,

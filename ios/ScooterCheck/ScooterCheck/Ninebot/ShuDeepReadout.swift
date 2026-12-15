@@ -212,6 +212,27 @@ enum ShuDeepReadout {
         return (isCfw, marker)
     }
 
+    /// Register-Suche (read-only) über einen Board-Bereich: 16 Register (32 Bytes) je Anfrage.
+    static let scanChunkRegisters: Int = 16
+    /// Von oben nach unten: Random-/UID-Felder liegen im oberen Bereich und werden so zuerst gelesen.
+    static let scanStartRegisters: [UInt8] = stride(from: 0xF0, through: 0x00, by: -16).map { UInt8($0) }
+
+    /// Sucht die SHFW-Kennung „cfw.sh“ in zusammenhängend gelesenen Registerblöcken.
+    /// SHU zeigt das Random-Register je Board; bei x3 (G3/F3/ZT3) steht die Kennung oft nur auf der MCU.
+    /// - Returns: Registerindex (16-Bit-Wort), an dem die Kennung beginnt.
+    static func findCfwMarker(in blocks: [(start: UInt8, data: Data)]) -> UInt8? {
+        let needle = Array("cfw.sh".utf8)
+        for block in blocks {
+            let bytes = Array(block.data)
+            guard bytes.count >= needle.count else { continue }
+            for offset in 0...(bytes.count - needle.count) where Array(bytes[offset..<(offset + needle.count)]) == needle {
+                let reg = Int(block.start) + offset / 2
+                return UInt8(clamping: reg)
+            }
+        }
+        return nil
+    }
+
     static func parseCellMillivolts(_ data: Data) -> [Int] {
         guard data.count >= 2 else { return [] }
         var out: [Int] = []

@@ -99,4 +99,60 @@ final class ShuDeepReadoutTests: XCTestCase {
         XCTAssertTrue(specs.contains(where: { $0.id == "d_battery" }))
         XCTAssertTrue(specs.contains(where: { $0.id == "d_speed" }))
     }
+
+    // MARK: x3 MCU-Random-Register (F3 Pro, SHU: x3_MCU_AT32 „cfw.sh“, VCU zufällig „cjsSgk“)
+
+    func testFindCfwMarkerInMcuScanBlock() {
+        var block = Data(repeating: 0x00, count: 32)
+        block.replaceSubrange(20..<26, with: Data([0x63, 0x66, 0x77, 0x2E, 0x73, 0x68]))
+        let reg = ShuDeepReadout.findCfwMarker(in: [(start: 0xE0, data: Data(repeating: 0, count: 32)), (start: 0xF0, data: block)])
+        XCTAssertEqual(reg, 0xFA)
+    }
+
+    func testFindCfwMarkerIgnoresRandomVcuValue() {
+        let vcuRandom = Data([0x63, 0x6A, 0x73, 0x53, 0x67, 0x6B]) // "cjsSgk"
+        XCTAssertNil(ShuDeepReadout.findCfwMarker(in: [(start: 0xE0, data: vcuRandom)]))
+        XCTAssertFalse(ShuDeepReadout.interpretVcuRand(vcuRandom).detected)
+    }
+
+    func testScanCoversAllRegisters() {
+        XCTAssertEqual(ShuDeepReadout.scanStartRegisters.first, 0xF0)
+        XCTAssertEqual(ShuDeepReadout.scanStartRegisters.last, 0x00)
+        XCTAssertEqual(ShuDeepReadout.scanStartRegisters.count, 16)
+    }
+
+    func testMcuCfwMarkerConfirmsCustomFirmware() {
+        var reading = IntegrityReading(
+            serialDisplay: "1EFHE2515C0440",
+            speedMaxKmh: 35,
+            speedLimitKmh: 35,
+            fwMcu: "2.4.0",
+            fwBle: "0.4.5",
+            fwVcu: "1.6.1"
+        )
+        let before = CustomFirmwareDiff.analyze(reading: reading, profile: .ninebotF3D)
+        XCTAssertEqual(before.level, .none)
+
+        var deep = DeepStatusSnapshot()
+        deep.shfwDetected = true
+        deep.shfwMarker = "cfw.sh (MCU 0xFA)"
+        reading.deepStatus = deep
+        let after = CustomFirmwareDiff.analyze(reading: reading, profile: .ninebotF3D)
+        XCTAssertEqual(after.level, .confirmed)
+        XCTAssertTrue(after.reasons.first?.contains("cfw.sh") == true)
+
+        let facts = CustomFirmwareDiff.buildFacts(reading: reading, profile: .ninebotF3D)
+        let detect = facts.first { $0.id == "fw.custom.detect" }
+        XCTAssertEqual(detect?.status, .erheblichAbweichend)
+        XCTAssertTrue(detect?.auslesewert.contains("cfw.sh") == true)
+    }
+
+    func testAllFfMarkerAloneDoesNotConfirm() {
+        var reading = IntegrityReading(fwMcu: "2.4.0", fwBle: "0.4.5", fwVcu: "1.6.1")
+        var deep = DeepStatusSnapshot()
+        deep.shfwDetected = true
+        deep.shfwMarker = "FFFFFFFFFFFF"
+        reading.deepStatus = deep
+        XCTAssertNotEqual(CustomFirmwareDiff.analyze(reading: reading, profile: .ninebotF3D).level, .confirmed)
+    }
 }
