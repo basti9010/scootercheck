@@ -123,6 +123,22 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertEqual(DesignPreviewProgress.cycle, 20, accuracy: 0.001)
     }
 
+    func testRegisterLineShowsCurrentRegisterOnlyWhileDumping() {
+        XCTAssertEqual(
+            DiagnosticPlainProgress.registerLine(phase: .dumping, statusMessage: "Lese vcu_g3_speed (41/66, u16)…"),
+            "Register 41 von 66: vcu_g3_speed"
+        )
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .dumping, statusMessage: "Lese Register…"))
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .done, statusMessage: "Lese vcu_g3_speed (41/66, u16)…"))
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .handshake, statusMessage: "Enc2 AUTH…"))
+    }
+
+    func testHomeShowsRegisterOnceAndPercentOnlyInPhone() throws {
+        let src = try contents("ContentView.swift")
+        XCTAssertTrue(src.contains("DiagnosticPlainProgress.registerLine("))
+        XCTAssertFalse(src.contains("homePlainProgressBar"))
+    }
+
     func testSceneSpaceAspectFitCentersContent() {
         let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 2.0)
         // 400x200 matches 2:1 exactly
@@ -170,14 +186,14 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.9 — Micro-Polish auf Design-Lock Scene 2.6
-        XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
+        // 5.2 — neue Szene (KI-Standbild 1168×880), Anker aus dem Bild gemessen
+        XCTAssertTrue(src.contains("sceneAspect: CGFloat = 1168.0 / 880.0"))
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
         XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.9"))
-        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.39177, y: 0.755355)"))
-        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.760992"))
+        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.43664, y: 0.72159)"))
+        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.6781"))
         XCTAssertTrue(src.contains("phoneContent"))
         XCTAssertTrue(src.contains("diag_right_module_glow_mask"))
         XCTAssertTrue(src.contains("diag_phone_receive_mask"))
@@ -226,7 +242,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
     }
 
     func testUnifiedSceneMatchesDeliveredAssetSize() throws {
-        // Byte-Größe der Owner-Lieferung 2.6 (diag_unified_scene.png) — keine Retusche.
+        // 5.2: neue, vom Owner gewählte Szene (diag_unified_scene.png) — keine Retusche.
         let catalog = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -234,7 +250,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: catalog.path))
         let attrs = try FileManager.default.attributesOfItem(atPath: catalog.path)
         let size = attrs[.size] as? NSNumber
-        XCTAssertEqual(size?.intValue, 1_808_428, "Scene must stay byte-identical to delivered 2.6 asset")
+        XCTAssertEqual(size?.intValue, 995_535, "Scene must stay byte-identical to the chosen 5.2 asset")
     }
 
     func testContentViewWiresAnimationStates() throws {

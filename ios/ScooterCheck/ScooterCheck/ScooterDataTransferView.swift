@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Premium Diagnostic Animation 2.9 — Final Micro-Polish.
-/// Scene `diag_unified_scene` Design-Lock (2.6); nur Overlay-Ebenen. Kein GIF/WebView.
+/// Premium Diagnostic Animation 2.9 → 5.2: neue Szene `diag_unified_scene` (KI-Standbild),
+/// Bewegung nur als native Overlay-Ebenen. Kein GIF/WebView/Video.
 struct ScooterDataTransferView: View {
     /// Drei Balken: Steuergeräte / Fahrzeugdaten / Batteriedaten. `nil` = unbestimmt.
     var ecuProgress: Double?
@@ -24,32 +24,30 @@ struct ScooterDataTransferView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Anker aus `diag_scene_anchors.json` (Assets 2.6) — nicht aus 2.4/2.5 übernehmen.
+    /// 5.2: Szene neu (KI-Standbild, 1168×880, vom Owner gewählt) — Anker aus dem Bild gemessen.
     /// Komponenten illustrativ — keine Teardown-Doku.
     private enum Layout {
-        static let sceneAspect: CGFloat = 2.0
-        // Zoom the unified layers together so the phone, clip masks and data path stay aligned.
-        static let sceneScale: CGFloat = 1.04
-        static let primaryChipCenter = CGPoint(x: 0.39177, y: 0.755355)
-        /// Ursprung exakt auf Chip-Oberfläche (2.9) — nicht oberhalb des Trittbretts.
-        static let streamOrigin = CGPoint(x: 0.39177, y: 0.755355)
-        static let rightModuleCenter = CGPoint(x: 0.453777, y: 0.746336)
-        static let receive = CGPoint(x: 0.760992, y: 0.405862)
+        static let sceneAspect: CGFloat = 1168.0 / 880.0
+        // Szene und Masken teilen dieselbe Transformation (keine Zusatz-Vergrößerung).
+        static let sceneScale: CGFloat = 1.0
+        static let primaryChipCenter = CGPoint(x: 0.43664, y: 0.72159)
+        /// Ursprung exakt auf dem leuchtenden Chip im Trittbrett.
+        static let streamOrigin = CGPoint(x: 0.43664, y: 0.72159)
+        static let receive = CGPoint(x: 0.6781, y: 0.4716)
         /// Native UI-Inhalt (ohne Rahmen/Dynamic Island).
-        static let phoneContent = CGRect(x: 0.777339, y: 0.19053, width: 0.151071, height: 0.614431)
-        static let phoneUISafe = CGRect(x: 0.771139, y: 0.174746, width: 0.163472, height: 0.656144)
-        /// Zwei Bahnen — Start am Chip-Center; Kontrollpunkte an neuen Ursprung angepasst.
+        static let phoneContent = CGRect(x: 0.68493, y: 0.14773, width: 0.24829, height: 0.66477)
+        /// Zwei Bahnen entlang des Lichtbogens im Bild: Chip → linke Handykante.
         static let streamPathA = (
-            start: CGPoint(x: 0.39177, y: 0.755355),
-            c1: CGPoint(x: 0.430, y: 0.620),
-            c2: CGPoint(x: 0.620068, y: 0.287486),
-            end: CGPoint(x: 0.760992, y: 0.388952)
+            start: CGPoint(x: 0.43664, y: 0.72159),
+            c1: CGPoint(x: 0.4666, y: 0.6364),
+            c2: CGPoint(x: 0.5308, y: 0.5),
+            end: CGPoint(x: 0.6781, y: 0.4489)
         )
         static let streamPathB = (
-            start: CGPoint(x: 0.3975, y: 0.758),
-            c1: CGPoint(x: 0.455, y: 0.640),
-            c2: CGPoint(x: 0.631342, y: 0.340474),
-            end: CGPoint(x: 0.760992, y: 0.416009)
+            start: CGPoint(x: 0.44092, y: 0.725),
+            c1: CGPoint(x: 0.4837, y: 0.6534),
+            c2: CGPoint(x: 0.5565, y: 0.5341),
+            end: CGPoint(x: 0.6781, y: 0.4886)
         )
     }
 
@@ -905,6 +903,22 @@ enum DiagnosticPlainProgress {
         case .idle, .scanning, .failed:
             return nil
         }
+    }
+
+    /// 5.2: Das gerade gelesene Register — genau eine Zeile unter der Szene, sonst nirgends.
+    /// Liest die BLE-Statusmeldung `Lese <id> (<n>/<total>, …)…`; außerhalb der Auslese `nil`.
+    static func registerLine(phase: BleClient.Phase, statusMessage: String) -> String? {
+        guard phase == .dumping, statusMessage.hasPrefix("Lese ") else { return nil }
+        let rest = statusMessage.dropFirst("Lese ".count)
+        guard let open = rest.firstIndex(of: "(") else { return nil }
+        let id = rest[..<open].trimmingCharacters(in: .whitespaces)
+        guard !id.isEmpty else { return nil }
+        let inner = rest[rest.index(after: open)...].prefix { $0 != "," && $0 != ")" }
+        let parts = inner.split(separator: "/")
+        if parts.count == 2, let cur = Int(parts[0]), let tot = Int(parts[1]) {
+            return "Register \(cur) von \(tot): \(id)"
+        }
+        return "Register: \(id)"
     }
 }
 

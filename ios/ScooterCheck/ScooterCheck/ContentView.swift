@@ -811,7 +811,7 @@ struct ContentView: View {
                     ),
                     // 5.2: keine technische Statuszeile unter der Szene — Klartext-Schritt darunter.
                     statusText: "",
-                    height: 200
+                    height: 250
                 )
 
                 Text("Fahrzeugdiagnostik")
@@ -824,6 +824,8 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    // Prozent steht sichtbar groß im Handy der Szene; für VoiceOver hier.
+                    .accessibilityValue(homePlainStep?.fraction.map { "\(Int(($0 * 100).rounded())) Prozent" } ?? "")
 
                 if ble.phase == .waitingButton {
                     HStack(alignment: .top, spacing: Theme.Space.md) {
@@ -839,9 +841,18 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
 
-                // 5.2: ein lesbarer Gesamtfortschritt statt Stack-Label und Mini-Balken.
-                if isBusyPhase || ble.phase == .done, let step = homePlainStep {
-                    homePlainProgressBar(step)
+                // 5.2: Prozent steht groß im Handy; hier nur einmal das gerade gelesene Register.
+                if let register = DiagnosticPlainProgress.registerLine(
+                    phase: ble.phase,
+                    statusMessage: ble.statusMessage
+                ) {
+                    Text(register)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(register)
                 }
 
                 ScootPrimaryButton(
@@ -922,31 +933,6 @@ struct ContentView: View {
             return "Suche nach E-Scootern in der Nähe…"
         }
         return "Scooter per Bluetooth suchen und technisch auslesen."
-    }
-
-    private func homePlainProgressBar(_ step: DiagnosticPlainProgress.Step) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            if let fraction = step.fraction {
-                HStack {
-                    ProgressView(value: fraction)
-                        .tint(Theme.accent)
-                    Text("\(Int((fraction * 100).rounded())) %")
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .monospacedDigit()
-                        .frame(minWidth: 40, alignment: .trailing)
-                }
-            } else {
-                HStack(spacing: Theme.Space.sm) {
-                    ProgressView()
-                        .tint(Theme.accent)
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(step.title)
-        .accessibilityValue(step.fraction.map { "\(Int(($0 * 100).rounded())) Prozent" } ?? "läuft")
     }
 
     private func pruneHomeSelection() {
