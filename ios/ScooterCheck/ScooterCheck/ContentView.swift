@@ -476,18 +476,24 @@ struct ContentView: View {
             )
             .transition(.opacity)
         } else if screen == .overview {
-            ProtocolHistoryOverviewView(
-                history: history,
-                shelf: $historyShelf,
-                selecting: $historySelecting,
-                selectedIds: $selectedHistoryIds,
-                onNewCheck: { primaryAction() },
-                onOpen: { openHistoryEntry($0) }
-            )
+            VStack(spacing: 0) {
+                fahrzeugeTabSegmentHeader
+                ProtocolHistoryOverviewView(
+                    history: history,
+                    shelf: $historyShelf,
+                    selecting: $historySelecting,
+                    selectedIds: $selectedHistoryIds,
+                    onNewCheck: { primaryAction() },
+                    onOpen: { openHistoryEntry($0) }
+                )
+            }
             .transition(.opacity)
         } else if screen == .fahrzeuge {
-            FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
-                .transition(.opacity)
+            VStack(spacing: 0) {
+                fahrzeugeTabSegmentHeader
+                FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
+            }
+            .transition(.opacity)
         } else if screen == .result {
             resultNavigationStack
                 .transition(.opacity)
@@ -495,6 +501,24 @@ struct ContentView: View {
             homeOrResultScroll
                 .transition(.opacity)
         }
+    }
+
+    /// Tab Fahrzeuge (5.2): Fahrzeuge | Alle Berichte — ersetzt den eigenen Tab Akten.
+    private var fahrzeugeTabSegmentHeader: some View {
+        Picker(
+            "Ansicht",
+            selection: Binding(
+                get: { screen == .overview ? 1 : 0 },
+                set: { navigateFromMenu(to: $0 == 1 ? .overview : .fahrzeuge) }
+            )
+        ) {
+            Text("Fahrzeuge").tag(0)
+            Text("Alle Berichte").tag(1)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.vertical, Theme.Space.sm)
+        .accessibilityLabel("Fahrzeuge oder alle Berichte")
     }
 
     /// Reiter im Prüfbericht (5.2): Bericht | Live | Rohdaten. Live nur mit Verbindung oder Livedaten.
@@ -784,7 +808,8 @@ struct ContentView: View {
                         phase: ble.phase,
                         isVehicleDump: isVehicleDumpTransfer
                     ),
-                    statusText: ble.statusMessage,
+                    // 5.2: keine technische Statuszeile unter der Szene — Klartext-Schritt darunter.
+                    statusText: "",
                     height: 200
                 )
 
@@ -813,11 +838,9 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
 
-                if ble.detectedStack != .unknown {
-                    Text("Stack: \(ble.detectedStack.label)")
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                // 5.2: ein lesbarer Gesamtfortschritt statt Stack-Label und Mini-Balken.
+                if isBusyPhase || ble.phase == .done, let step = homePlainStep {
+                    homePlainProgressBar(step)
                 }
 
                 ScootPrimaryButton(
@@ -879,9 +902,17 @@ struct ContentView: View {
         return "magnifyingglass"
     }
 
+    private var homePlainStep: DiagnosticPlainProgress.Step? {
+        DiagnosticPlainProgress.step(
+            phase: ble.phase,
+            dumpCurrent: ble.dumpProgressCurrent,
+            dumpTotal: ble.dumpProgressTotal
+        )
+    }
+
     private var homeDiagnosticSubtitle: String {
         if isBusyPhase || ble.phase == .done {
-            return ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+            return homePlainStep?.title ?? connectTitle
         }
         if homeSelectedDevice != nil {
             return "Ausgewähltes Fahrzeug verbinden und auslesen."
@@ -890,6 +921,31 @@ struct ContentView: View {
             return "Suche nach E-Scootern in der Nähe…"
         }
         return "Scooter per Bluetooth suchen und technisch auslesen."
+    }
+
+    private func homePlainProgressBar(_ step: DiagnosticPlainProgress.Step) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            if let fraction = step.fraction {
+                HStack {
+                    ProgressView(value: fraction)
+                        .tint(Theme.accent)
+                    Text("\(Int((fraction * 100).rounded())) %")
+                        .font(Theme.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .monospacedDigit()
+                        .frame(minWidth: 40, alignment: .trailing)
+                }
+            } else {
+                HStack(spacing: Theme.Space.sm) {
+                    ProgressView()
+                        .tint(Theme.accent)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(step.title)
+        .accessibilityValue(step.fraction.map { "\(Int(($0 * 100).rounded())) Prozent" } ?? "läuft")
     }
 
     private func pruneHomeSelection() {
@@ -1404,9 +1460,13 @@ struct ContentView: View {
     }
 
     /// Auswertung fertig → zuerst Zuordnungs-Popup, dann Protokoll.
-    private func presentResultWithSubjectPrompt(triggerUnlockRescan: Bool = false, forcePrompt: Bool = true) {
+    private func presentResultWithSubjectPrompt(
+        triggerUnlockRescan: Bool = false,
+        forcePrompt: Bool = true,
+        promptIfSubjectEmpty: Bool = true
+    ) {
         pendingUnlockRescanAfterSubject = triggerUnlockRescan
-        let needsPrompt = forcePrompt || (session?.subject.isEmpty ?? true)
+        let needsPrompt = forcePrompt || (promptIfSubjectEmpty && (session?.subject.isEmpty ?? true))
         if needsPrompt {
             showSubjectPrompt = true
         } else {
@@ -2342,9 +2402,13 @@ struct ContentView: View {
         )
         session = newSession
         _ = persistSession(newSession, announce: false)
-        // Bei eindeutiger Übernahme kein zusätzliches Popup — Hinweis in der Zuordnungskarte.
-        let needsPrompt = subject.isEmpty || !conflictingPriorAssignments.isEmpty
-        presentResultWithSubjectPrompt(triggerUnlockRescan: true, forcePrompt: needsPrompt)
+        // 5.2: Kein Popup vor dem Ergebnis — das Urteil kommt zuerst. Kennzeichen/Nutzer und
+        // widersprüchliche frühere Zuordnungen stehen in der Zuordnungskarte im Bericht.
+        presentResultWithSubjectPrompt(
+            triggerUnlockRescan: true,
+            forcePrompt: false,
+            promptIfSubjectEmpty: false
+        )
     }
 
     /// Wenn Tuning erkannt wurde: geführten Vergleichstest (Aktivierung + Persistenz) starten.
@@ -2404,8 +2468,8 @@ struct ContentView: View {
             // Gesamter Diagnoseablauf (Start → Suche → Auslese → Ergebnis) = Tab Prüfen.
             return .pruefen
         case .find: return AppFeatureFlags.findenTabVisible ? .finden : .pruefen
-        case .overview: return .akten
-        case .fahrzeuge: return .fahrzeuge
+        // 5.2: Berichte (Akten) und Fahrzeuge teilen sich den Tab Fahrzeuge.
+        case .overview, .fahrzeuge: return .fahrzeuge
         case .mehr, .pedelec: return .mehr
         }
     }

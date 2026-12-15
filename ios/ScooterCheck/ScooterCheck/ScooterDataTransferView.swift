@@ -896,6 +896,38 @@ struct CompactBluetoothSearchIndicator: View {
 
 // MARK: - Progress mapping from BLE phase / dump
 
+/// Klartext-Schritt und Gesamtfortschritt für die Prüfung (5.2).
+/// Ersetzt technische Statuszeilen (Register-IDs, Enc2/AUTH, Stack) im Hauptfluss;
+/// Details bleiben im Bericht unter Rohdaten. Prozent nur aus echten Dump-Zählern.
+enum DiagnosticPlainProgress {
+    struct Step: Equatable {
+        let title: String
+        /// 0…1, `nil` = unbestimmt (kein erfundener Wert).
+        let fraction: Double?
+    }
+
+    static func step(phase: BleClient.Phase, dumpCurrent: Int?, dumpTotal: Int?) -> Step? {
+        switch phase {
+        case .connecting, .detecting:
+            return Step(title: "Verbinde mit dem Scooter…", fraction: nil)
+        case .handshake:
+            return Step(title: "Sichere Verbindung wird aufgebaut…", fraction: nil)
+        case .waitingButton:
+            return Step(title: "Bitte Power-Knopf am Scooter drücken", fraction: nil)
+        case .dumping:
+            guard let cur = dumpCurrent, let tot = dumpTotal, tot > 0 else {
+                return Step(title: "Fahrzeugdaten werden gelesen…", fraction: nil)
+            }
+            let f = min(1, max(0, Double(cur) / Double(tot)))
+            return Step(title: "Fahrzeugdaten werden gelesen", fraction: f)
+        case .done:
+            return Step(title: "Auslesen abgeschlossen", fraction: 1)
+        case .idle, .scanning, .failed:
+            return nil
+        }
+    }
+}
+
 enum ScooterTransferProgressMapper {
     /// Mappt echte Phasen/Dump-Zähler auf die drei Balken. Keine erfundenen Werte.
     static func bars(

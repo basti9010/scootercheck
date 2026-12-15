@@ -78,7 +78,7 @@ final class FullAuditCoreStabilizeTests: XCTestCase {
         XCTAssertFalse(AppFeatureFlags.radarMapEnabled)
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["pruefen", "fahrzeuge", "akten", "mehr"]
+            ["pruefen", "fahrzeuge", "mehr"]
         )
     }
 

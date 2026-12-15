@@ -21,7 +21,7 @@ final class AppFeatureFlagsTests: XCTestCase {
 
     func testVisibleGeneralTabsArePruefenFahrzeugeAktenMehr() {
         let ids = AppFeatureFlags.visibleGeneralTabs.map(\.rawValue)
-        XCTAssertEqual(ids, ["pruefen", "fahrzeuge", "akten", "mehr"])
+        XCTAssertEqual(ids, ["pruefen", "fahrzeuge", "mehr"])
         XCTAssertFalse(ids.contains("finden"))
         XCTAssertFalse(ids.contains("home"))
     }

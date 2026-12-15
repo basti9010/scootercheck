@@ -58,7 +58,8 @@ enum AppFeatureFlags {
     }
 
     /// Sichtbare General-Tabs.
-    /// 5.1: Prüfen | Fahrzeuge | Akten | Mehr (Home/Finden legacy oder feature-gated).
+    /// 5.2: Prüfen | Fahrzeuge | Mehr — Akten (alle Berichte) liegt als Reiter im Tab Fahrzeuge.
+    /// Home/Finden legacy oder feature-gated.
     static var visibleGeneralTabs: [GeneralTab] {
         GeneralTab.allCases.filter { tab in
             switch tab {
@@ -66,7 +67,9 @@ enum AppFeatureFlags {
                 return false
             case .finden:
                 return findenTabVisible
-            case .pruefen, .fahrzeuge, .akten, .mehr:
+            case .akten:
+                return false
+            case .pruefen, .fahrzeuge, .mehr:
                 return true
             }
         }

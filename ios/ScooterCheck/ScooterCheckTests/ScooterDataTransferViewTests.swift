@@ -78,6 +78,27 @@ final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Animation state mapping
 
+    func testPlainProgressUsesOnlyRealDumpCounters() {
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .idle, dumpCurrent: nil, dumpTotal: nil))
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .scanning, dumpCurrent: nil, dumpTotal: nil))
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .connecting, dumpCurrent: nil, dumpTotal: nil)?.fraction)
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .dumping, dumpCurrent: nil, dumpTotal: nil)?.fraction)
+        let mid = DiagnosticPlainProgress.step(phase: .dumping, dumpCurrent: 33, dumpTotal: 66)
+        XCTAssertEqual(mid?.fraction ?? -1, 0.5, accuracy: 0.001)
+        XCTAssertEqual(DiagnosticPlainProgress.step(phase: .done, dumpCurrent: nil, dumpTotal: nil)?.fraction, 1)
+    }
+
+    func testPlainProgressHidesTechnicalTerms() {
+        let phases: [BleClient.Phase] = [.connecting, .detecting, .handshake, .waitingButton, .dumping, .done]
+        for phase in phases {
+            let title = DiagnosticPlainProgress.step(phase: phase, dumpCurrent: 1, dumpTotal: 2)?.title ?? ""
+            XCTAssertFalse(title.isEmpty, "\(phase)")
+            for term in ["Enc2", "AUTH", "Register", "Stack", "0x", "Proto"] {
+                XCTAssertFalse(title.contains(term), "\(phase): \(title)")
+            }
+        }
+    }
+
     func testAnimationStateFromBlePhases() {
         XCTAssertEqual(DiagnosticAnimationState.from(phase: .idle, isVehicleDump: false), .idle)
         XCTAssertEqual(DiagnosticAnimationState.from(phase: .scanning, isVehicleDump: false), .scanning)
