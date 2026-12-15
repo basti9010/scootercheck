@@ -49,6 +49,7 @@ enum IntegrityAnalyzer {
         facts += buildIntegrityFacts(reading: reading)
         facts += buildBoardFacts(reading: reading)
         facts += buildHistoryFacts(reading: reading)
+        facts += OdometerPlausibilityCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildPhysicalFacts(reading: reading)
         // Nur Engine-Ausgabe — keine Neubewertung in Analyzer/UI.
         facts += EvidenceEngine.buildFacts(evidence, reading: reading, profile: profile)
