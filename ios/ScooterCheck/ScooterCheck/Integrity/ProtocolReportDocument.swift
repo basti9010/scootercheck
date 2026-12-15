@@ -358,6 +358,7 @@ enum ProtocolReportBuilder {
             speed.append(.init(key: "Kilometerstand", value: String(format: "%.1f km", km), kind: "measured"))
         }
         if !speed.isEmpty { groups.append(.init(title: "Geschwindigkeitsparameter", rows: speed)) }
+        if let standTest = StandTestCheck.reportGroup(result: result) { groups.append(standTest) }
 
         var modes: [ProtocolReportDocument.KeyValue] = []
         if let gear = reading.gearMode {

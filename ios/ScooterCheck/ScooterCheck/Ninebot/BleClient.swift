@@ -279,6 +279,13 @@ final class BleClient: NSObject, ObservableObject {
     /// DarknessBot-ähnliche Livedaten (Poll nach erfolgreichem Dump).
     @Published private(set) var liveTelemetry = LiveTelemetrySnapshot()
     @Published private(set) var isLiveTelemetryActive = false
+    /// Aufbock-Test: nur Tempo, Strom und Spannung pollen, im schnellen Takt.
+    @Published var liveFocusMode = false
+    static let liveFocusSpecIds: Set<String> = [
+        "vcu_g3_speed", "dis_speed", "g2_speed", "d_speed",
+        "bms_g3_current", "g2_bms_current", "d_bms_current",
+        "bms_g3_voltage", "bms_voltage", "g2_bms_voltage", "d_bms_voltage", "dis_power"
+    ]
     @Published private(set) var lastError: String?
     @Published private(set) var detectedStack: BleStack = .unknown
     /// Wenn true: Liste nur mit Namen, die nach Scooter aussehen. Sonst alle BLE-Geräte.
@@ -2158,7 +2165,7 @@ final class BleClient: NSObject, ObservableObject {
             guard let self else { return }
             while !Task.isCancelled {
                 await self.pollLiveTelemetryOnce(profile: profile, mode: mode)
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: self.liveFocusMode ? 100_000_000 : 1_000_000_000)
             }
         }
     }
@@ -2169,7 +2176,8 @@ final class BleClient: NSObject, ObservableObject {
             return
         }
         var snap = liveTelemetry
-        let specs = DiagnosticMap.liveTelemetryFields(for: profile)
+        let allSpecs = DiagnosticMap.liveTelemetryFields(for: profile)
+        let specs = liveFocusMode ? allSpecs.filter { Self.liveFocusSpecIds.contains($0.id) } : allSpecs
         for spec in specs {
             if Task.isCancelled { return }
             if let parsed = await readDiagnosticRegister(
