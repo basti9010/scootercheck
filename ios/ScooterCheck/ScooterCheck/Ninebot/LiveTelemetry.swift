@@ -125,8 +125,14 @@ enum DemoScenario: String, CaseIterable, Identifiable, Sendable {
         if reading.batteryTempC == nil { reading.batteryTempC = 23.0 }
         if reading.mcuTempC == nil { reading.mcuTempC = 29.0 }
         if reading.remainKm == nil { reading.remainKm = 24.5 }
-        if reading.fwBle == nil { reading.fwBle = "1.1.4" }
-        if reading.fwBms == nil { reading.fwBms = "1.0.3" }
+        // Max-G3-Serienstände aus StockFirmwareCatalog.maxG3 (Analyzer-Demo nutzt ZT3-Versionen).
+        reading.fwBle = "0.4.0"
+        reading.fwBms = "4.1.6.8"
+        if self == .stock {
+            reading.fwMcu = "1.4.12"
+            reading.fwVcu = "1.6.2"
+            reading.fwEsc = nil
+        }
         return reading
     }
 
