@@ -33,6 +33,7 @@ enum IntegrityAnalyzer {
         var facts: [MeasuredFact] = []
 
         facts += buildSerialFacts(reading: reading, profile: profile)
+        facts += ComponentSerialCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildSpeedFacts(reading: reading, profile: profile)
         facts += buildFirmwareFacts(reading: reading, profile: profile)
         facts += CustomFirmwareDiff.buildFacts(reading: reading, profile: profile)
