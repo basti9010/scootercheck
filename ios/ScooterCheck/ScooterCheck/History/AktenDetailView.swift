@@ -28,8 +28,9 @@ struct AktenDetailView: View {
     @State private var verifyBusy = false
     @State private var versionBusy = false
     @State private var statusMessage: String?
-    @State private var showShare = false
-    @State private var shareURL: URL?
+    /// `sheet(item:)` statt `isPresented` + separatem State: sonst rendert SwiftUI das
+    /// Share-Sheet beim ersten Öffnen mit dem alten Wert (nil) und es bleibt leer.
+    @State private var sharePayload: SharePayload?
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -81,10 +82,8 @@ struct AktenDetailView: View {
             .onAppear {
                 integrityStatus = history.verifyPackIntegrity(for: entry)
             }
-            .sheet(isPresented: $showShare, onDismiss: { shareURL = nil }) {
-                if let shareURL {
-                    ActivityShare(items: [shareURL], subject: "ScooterCheck \(entry.protocolNumber)")
-                }
+            .sheet(item: $sharePayload) { payload in
+                ActivityShare(items: payload.items, subject: payload.subject)
             }
             .overlay(alignment: .bottom) {
                 if let statusMessage {
@@ -244,16 +243,14 @@ struct AktenDetailView: View {
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
                     Button("Exportieren") {
-                        shareURL = url
-                        showShare = true
+                        sharePayload = SharePayload(items: [url], subject: "ScooterCheck \(entry.protocolNumber)")
                     }
                     .font(Theme.secondary.weight(.semibold))
                     .foregroundStyle(Theme.accent)
                 }
                 .padding(.horizontal, Theme.Space.page)
                 AktenPDFKitView(fileURL: url, onShare: { u in
-                    shareURL = u
-                    showShare = true
+                    sharePayload = SharePayload(items: [u], subject: "ScooterCheck \(entry.protocolNumber)")
                 }, onPrint: { u in
                     if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                        let root = scene.windows.first?.rootViewController {
