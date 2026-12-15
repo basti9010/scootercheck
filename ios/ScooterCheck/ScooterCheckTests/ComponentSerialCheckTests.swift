@@ -100,7 +100,7 @@ final class ComponentSerialCheckTests: XCTestCase {
         let doc = ProtocolReportBuilder.build(session: session, result: result)
         let group = doc.technicalGroups.first { $0.title == "Seriennummern-Abgleich" }
         XCTAssertNotNil(group)
-        XCTAssertTrue(group?.rows.contains { $0.key == "VCU-SN" && $0.value == "Fahrzeug-SN, weicht ab" } == true)
+        XCTAssertTrue(group?.rows.contains { $0.key == "VCU-SN" && $0.value == "andere Fahrzeug-SN — weicht ab" } == true)
         // Nummern selbst nur in der Fahrzeugidentifikation.
         XCTAssertFalse(group?.rows.contains { $0.value == "1CGBE2433C1234" } == true)
     }
