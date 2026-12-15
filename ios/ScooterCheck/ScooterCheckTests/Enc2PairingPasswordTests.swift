@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class Enc2PairingPasswordTests: XCTestCase {
-    private let testKeyPrefix = "ninebot_password_"
+    private let legacyPrefix = BleClient.legacyPasswordKeyPrefix
 
     override func tearDown() {
         BleClient.clearAllStoredPairingPasswords()
@@ -15,8 +15,8 @@ final class Enc2PairingPasswordTests: XCTestCase {
         let keepKey = "app.settings.textSize.v1"
         let previousKeep = defaults.object(forKey: keepKey)
         defaults.set("standard", forKey: keepKey)
-        defaults.set(Data(repeating: 0xAB, count: 16), forKey: testKeyPrefix + "DEVICE-A")
-        defaults.set(Data(repeating: 0xCD, count: 16), forKey: testKeyPrefix + "DEVICE-B")
+        defaults.set(Data(repeating: 0xAB, count: 16), forKey: legacyPrefix + "DEVICE-A")
+        defaults.set(Data(repeating: 0xCD, count: 16), forKey: legacyPrefix + "DEVICE-B")
         defaults.set("leave-me", forKey: "unrelated.setting")
 
         XCTAssertEqual(BleClient.storedPairingPasswordCount(), 2)
@@ -32,5 +32,29 @@ final class Enc2PairingPasswordTests: XCTestCase {
         } else {
             defaults.removeObject(forKey: keepKey)
         }
+    }
+
+    func testSessionPasswordIsNeverWrittenToUserDefaults() {
+        let password = Data(repeating: 0x42, count: 16)
+        BleClient.storeSessionPairingPassword(password, for: "DEVICE-S")
+
+        XCTAssertEqual(BleClient.sessionPairingPassword(for: "DEVICE-S"), password)
+        XCTAssertNil(UserDefaults.standard.object(forKey: legacyPrefix + "DEVICE-S"))
+        XCTAssertEqual(BleClient.storedPairingPasswordCount(), 1)
+
+        XCTAssertEqual(BleClient.clearAllStoredPairingPasswords(), 1)
+        XCTAssertNil(BleClient.sessionPairingPassword(for: "DEVICE-S"))
+    }
+
+    func testInvalidLengthSessionPasswordIsIgnored() {
+        BleClient.storeSessionPairingPassword(Data(repeating: 0x01, count: 8), for: "DEVICE-X")
+        XCTAssertNil(BleClient.sessionPairingPassword(for: "DEVICE-X"))
+        XCTAssertEqual(BleClient.storedPairingPasswordCount(), 0)
+    }
+
+    func testPurgeLegacyRemovesPersistedPasswords() {
+        UserDefaults.standard.set(Data(repeating: 0xEE, count: 16), forKey: legacyPrefix + "OLD")
+        XCTAssertEqual(BleClient.purgeLegacyStoredPairingPasswords(), 1)
+        XCTAssertNil(UserDefaults.standard.object(forKey: legacyPrefix + "OLD"))
     }
 }
