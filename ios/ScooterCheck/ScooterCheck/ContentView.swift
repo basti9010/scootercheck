@@ -46,6 +46,8 @@ struct ContentView: View {
     @State private var powerCycleScanA: IntegrityReading? = nil
     @State private var powerCycleDevice: ScannedDevice? = nil
     @State private var powerCycleHint: String? = nil
+    /// Neustart-Prüfung ohne vorherigen Aktivierungsschritt (aus dem Menü gestartet).
+    @State private var powerCycleStandalone = false
     @State private var unlockRescanPhase: UnlockRescanPhase = .idle
     @State private var unlockRescanScanA: IntegrityReading? = nil
     @State private var unlockRescanDevice: ScannedDevice? = nil
@@ -1779,7 +1781,7 @@ struct ContentView: View {
                 ) {
                     Task { await continuePowerCycleScanB() }
                 }
-                Button("Persistenzprüfung überspringen") {
+                Button(powerCycleStandalone ? "Neustart-Prüfung abbrechen" : "Persistenzprüfung überspringen") {
                     cancelPersistenzPhaseOnly()
                 }
                 .font(Theme.caption.weight(.medium))
@@ -1821,6 +1823,12 @@ struct ContentView: View {
                         } label: {
                             Label("Teilen", systemImage: "square.and.arrow.up")
                         }
+                        Button {
+                            startStandalonePowerCycle()
+                        } label: {
+                            Label("Neustart-Prüfung", systemImage: "bolt.horizontal.circle")
+                        }
+                        .disabled(busy)
                         Button {
                             startComparisonTest()
                         } label: {
@@ -2200,6 +2208,33 @@ struct ContentView: View {
     }
 
     private var powerCycleBanner: some View {
+        if powerCycleStandalone {
+            return AnyView(standalonePowerCycleBanner)
+        }
+        return AnyView(chainedPowerCycleBanner)
+    }
+
+    private var standalonePowerCycleBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Neustart-Prüfung")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Theme.accent)
+            Text("Roller aus- und wieder einschalten")
+                .font(.subheadline.weight(.semibold))
+            Text("1. Die erste Auslesung ist gespeichert.\n2. Roller regulär ausschalten, etwa 10 Sekunden warten und wieder einschalten.\n3. Unten „Weiter nach Neustart“ tippen.")
+                .font(.footnote)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("ScooterCheck liest dann erneut aus und markiert Einstellungen, die sich durch den Neustart geändert haben. Das spricht für Tuning, das nur im Arbeitsspeicher aktiv war.")
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(.white)
+        .scootCard()
+    }
+
+    private var chainedPowerCycleBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Vergleichstest · Schritt 3 von 3")
                 .font(.caption.weight(.bold))
@@ -2268,6 +2303,7 @@ struct ContentView: View {
         powerCycleScanA = nil
         powerCycleDevice = nil
         powerCycleHint = nil
+        powerCycleStandalone = false
     }
 
     /// Persistenz-Phase überspringen, Aktivierungs-Ergebnis behalten.
@@ -2277,14 +2313,24 @@ struct ContentView: View {
         powerCycleScanA = nil
         powerCycleDevice = nil
         powerCycleHint = nil
+        powerCycleStandalone = false
+    }
+
+    /// Neustart-Prüfung direkt aus dem Bericht: Scan A = aktueller Bericht.
+    private func startStandalonePowerCycle() {
+        comparisonChainsPersistenz = false
+        powerCycleStandalone = true
+        startPowerCycleTest()
     }
 
     private func startPowerCycleTest() {
         guard let report = result else { return }
         powerCycleScanA = report.reading
         powerCyclePhase = .awaitReboot
-        // Gerät für Reconnect merken (falls noch in Scan-Liste / last connect).
-        if let last = ble.visibleDevices.first {
+        // Gerät für Reconnect merken: zuletzt verbundenes Gerät zuerst.
+        if let connected = ble.lastConnectedDevice {
+            powerCycleDevice = connected
+        } else if let last = ble.visibleDevices.first {
             powerCycleDevice = last
         } else if let unlockDevice = unlockRescanDevice {
             powerCycleDevice = unlockDevice
@@ -2337,6 +2383,7 @@ struct ContentView: View {
             powerCyclePhase = .idle
             powerCycleScanA = nil
             powerCycleDevice = nil
+            powerCycleStandalone = false
             comparisonChainsPersistenz = false
             presentResultWithSubjectPrompt(forcePrompt: false)
         } catch {
