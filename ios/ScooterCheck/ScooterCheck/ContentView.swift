@@ -96,6 +96,8 @@ struct ContentView: View {
 
     /// Aktiver Reiter im Prüfbericht (5.2).
     @State private var resultSegment: ResultSegment = .bericht
+    /// Geführter Aufbock-Test (Sheet aus dem Live-Reiter).
+    @State private var showStandTest = false
 
     enum ResultSegment: String, CaseIterable, Identifiable {
         case bericht
@@ -582,8 +584,19 @@ struct ContentView: View {
                 result: result,
                 recorder: telemetryRecorder,
                 deepStatusLines: ble.reading.deepStatus.map { Array($0.summaryLines.prefix(8)) } ?? [],
-                onOpenReport: { resultSegment = .bericht }
+                onOpenReport: { resultSegment = .bericht },
+                onOpenStandTest: (result != nil && ble.isLiveTelemetryActive) ? { showStandTest = true } : nil
             )
+            .sheet(isPresented: $showStandTest) {
+                if let result {
+                    StandTestView(
+                        ble: ble,
+                        allowedKmh: StandTestCheck.allowedKmh(for: result.profile),
+                        onSave: { report in applyStandTest(report) },
+                        onClose: { showStandTest = false }
+                    )
+                }
+            }
         case .rohdaten:
             if let result {
                 ResultExtendedHubView(
@@ -1817,6 +1830,20 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(msg)
         }
+    }
+
+    /// Übernimmt den Aufbock-Test in Ergebnis und Sitzung und speichert, falls schon gespeichert werden darf.
+    private func applyStandTest(_ report: StandTestReport) {
+        guard let current = result else { return }
+        let updated = StandTestCheck.applying(report, to: current)
+        result = updated
+        if var s = session {
+            s.reading.standTest = report
+            s.result = updated
+            session = s
+        }
+        persistCurrentSession()
+        resultSegment = .bericht
     }
 
     @discardableResult

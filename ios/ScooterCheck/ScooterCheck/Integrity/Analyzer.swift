@@ -44,6 +44,7 @@ enum IntegrityAnalyzer {
         if let unlockRescan {
             facts += buildUnlockRescanFacts(unlockRescan)
         }
+        facts += StandTestCheck.buildFacts(reading: reading, profile: profile)
         facts += buildGearFacts(reading: reading, profile: profile)
         facts += buildProtocolFacts(reading: reading)
         facts += buildIntegrityFacts(reading: reading)

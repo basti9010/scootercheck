@@ -372,6 +372,8 @@ struct ResultLiveView: View {
     /// SHFW / Security / UID aus der Tiefenauslese (falls vorhanden).
     var deepStatusLines: [String] = []
     var onOpenReport: () -> Void = {}
+    /// Geführter Aufbock-Test (nil = Eintrag ausblenden).
+    var onOpenStandTest: (() -> Void)? = nil
 
     /// Zulässiges Limit (DE: 22 km/h), nicht die Typschild-Zahl.
     private var ratedKmh: Double? { result.map { ReportKeyFactsBuilder.allowedSpeedKmh($0.profile) } }
@@ -401,6 +403,9 @@ struct ResultLiveView: View {
                 speedHero
                 metricsGrid
                 recordingLine
+                if let onOpenStandTest {
+                    standTestEntry(onOpenStandTest)
+                }
                 if !deepStatusLines.isEmpty {
                     deepStatusBlock
                 }
@@ -608,5 +613,37 @@ struct ResultLiveView: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Einstieg in den Aufbock-Test; zeigt ein schon gemessenes Ergebnis an.
+    private func standTestEntry(_ action: @escaping () -> Void) -> some View {
+        let done = result?.reading.standTest
+        return Button(action: action) {
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: "gauge.with.dots.needle.67percent")
+                    .font(.system(size: Theme.Icon.standard, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(done == nil ? "Aufbock-Test starten" : "Aufbock-Test wiederholen")
+                        .font(Theme.cardTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(done.map { StandTestCheck.sentence(for: $0) }
+                         ?? "30 s Vollgas bei frei drehendem Rad, Spitze kommt in den Bericht")
+                        .font(Theme.caption)
+                        .foregroundStyle(done?.exceedsAllowed == true ? Theme.danger : Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .padding(Theme.Space.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
