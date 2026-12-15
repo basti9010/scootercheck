@@ -105,6 +105,7 @@
 		A1000000000000000000000E /* ProtocolHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* ProtocolHistoryStore.swift */; };
 		A10000000000000000000031 /* ScooterVerification.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000031 /* ScooterVerification.swift */; };
 		A100000000000000000000C3 /* PackIntegrity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000C3 /* PackIntegrity.swift */; };
+		38FA91B6EFA396C0576762D3 /* ErrorCodeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943037CD1BB876E2EA5F47F5 /* ErrorCodeCatalog.swift */; };
 		A1000000000000000000FAC3 /* ProtocolReportV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */; };
 		A1000000000000000000F031 /* UXRedesign3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000F031 /* UXRedesign3Tests.swift */; };
 		A1000000000000000000C31B /* UXRedesign31M3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C31B /* UXRedesign31M3Tests.swift */; };
@@ -172,6 +173,7 @@
 		A1000000000000000000001D /* G3OdometerScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* G3OdometerScaleTests.swift */; };
 		A1000000000000000000001E /* PeakDisReportBugsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001E /* PeakDisReportBugsTests.swift */; };
 		A10000000000000000000020 /* SoftUnlockComboStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* SoftUnlockComboStoreTests.swift */; };
+		09A45EA800794777E6CC188D /* ErrorCodeCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47CDB3A9F7DF7861FB021AFE /* ErrorCodeCatalogTests.swift */; };
 		A10000000000000000000040 /* BLESearchCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* BLESearchCore.swift */; };
 		A10000000000000000000041 /* BLESearchEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000041 /* BLESearchEngine.swift */; };
 		A10000000000000000000042 /* BLESearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000042 /* BLESearchScreen.swift */; };
@@ -364,6 +366,7 @@
 		B1000000000000000000000F /* ProtocolHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolHistoryStore.swift; sourceTree = "<group>"; };
 		B10000000000000000000031 /* ScooterVerification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterVerification.swift; sourceTree = "<group>"; };
 		B100000000000000000000C3 /* PackIntegrity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackIntegrity.swift; sourceTree = "<group>"; };
+		943037CD1BB876E2EA5F47F5 /* ErrorCodeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorCodeCatalog.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC2 /* ProtocolReportDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportDocument.swift; sourceTree = "<group>"; };
 		B1000000000000000000BAC3 /* ProtocolReportV2Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolReportV2Tests.swift; sourceTree = "<group>"; };
 		B1000000000000000000F031 /* UXRedesign3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXRedesign3Tests.swift; sourceTree = "<group>"; };
@@ -433,6 +436,7 @@
 		B1000000000000000000001C /* ElevatedLimitVerdictTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevatedLimitVerdictTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001D /* G3OdometerScaleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = G3OdometerScaleTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000020 /* SoftUnlockComboStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoftUnlockComboStoreTests.swift; sourceTree = "<group>"; };
+		47CDB3A9F7DF7861FB021AFE /* ErrorCodeCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorCodeCatalogTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000001E /* PeakDisReportBugsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakDisReportBugsTests.swift; sourceTree = "<group>"; };
 		C10000000000000000000002 /* ScooterCheckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ScooterCheckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000040 /* BLESearchCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLESearchCore.swift; sourceTree = "<group>"; };
@@ -752,6 +756,7 @@
 				B1000000000000000000000F /* ProtocolHistoryStore.swift */,
 				B10000000000000000000031 /* ScooterVerification.swift */,
 				B100000000000000000000C3 /* PackIntegrity.swift */,
+				943037CD1BB876E2EA5F47F5 /* ErrorCodeCatalog.swift */,
 				B1000000000000000000BAC2 /* ProtocolReportDocument.swift */,
 				B10000000000000000000FAD /* MinimalZipWriter.swift */,
 				B10000000000000000000034 /* CheckPhotosUI.swift */,
@@ -807,6 +812,7 @@
 				B1000000000000000000001C /* ElevatedLimitVerdictTests.swift */,
 				B1000000000000000000001D /* G3OdometerScaleTests.swift */,
 				B10000000000000000000020 /* SoftUnlockComboStoreTests.swift */,
+				47CDB3A9F7DF7861FB021AFE /* ErrorCodeCatalogTests.swift */,
 				B1000000000000000000001E /* PeakDisReportBugsTests.swift */,
 				B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */,
 				B10000000000000000000023 /* CompactReportFactsTests.swift */,
@@ -1157,6 +1163,7 @@
 				A1000000000000000000000E /* ProtocolHistoryStore.swift in Sources */,
 				A10000000000000000000031 /* ScooterVerification.swift in Sources */,
 				A100000000000000000000C3 /* PackIntegrity.swift in Sources */,
+				38FA91B6EFA396C0576762D3 /* ErrorCodeCatalog.swift in Sources */,
 				A1000000000000000000FAC2 /* ProtocolReportDocument.swift in Sources */,
 				A100000000000000000000E2 /* IntegrityResultChrome.swift in Sources */,
 				A1000000000000000000C31A /* ResultInvestigationViews.swift in Sources */,
@@ -1222,6 +1229,7 @@
 				A1000000000000000000001C /* ElevatedLimitVerdictTests.swift in Sources */,
 				A1000000000000000000001D /* G3OdometerScaleTests.swift in Sources */,
 				A10000000000000000000020 /* SoftUnlockComboStoreTests.swift in Sources */,
+				09A45EA800794777E6CC188D /* ErrorCodeCatalogTests.swift in Sources */,
 				A1000000000000000000001E /* PeakDisReportBugsTests.swift in Sources */,
 				A10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift in Sources */,
 				A10000000000000000000023 /* CompactReportFactsTests.swift in Sources */,

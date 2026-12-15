@@ -369,6 +369,7 @@ enum ProtocolReportBuilder {
             modes.append(.init(key: fact.title, value: fact.auslesewert, kind: "interpreted"))
         }
         if !modes.isEmpty { groups.append(.init(title: "Betriebsmodi", rows: modes)) }
+        if let errors = ErrorCodeCatalog.reportGroup(result: result) { groups.append(errors) }
 
         return groups
     }

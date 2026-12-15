@@ -40,6 +40,7 @@ enum IntegrityAnalyzer {
         facts += buildBatteryFacts(reading: reading)
         facts += buildTemperatureFacts(reading: reading)
         facts += buildErrorFacts(reading: reading)
+        facts += ErrorCodeCatalog.buildFacts(reading: reading)
         facts += buildFlagFacts(reading: reading, profile: profile, priorUnlock: priorUnlock)
         if let unlockRescan {
             facts += buildUnlockRescanFacts(unlockRescan)
