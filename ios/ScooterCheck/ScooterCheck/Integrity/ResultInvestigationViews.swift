@@ -37,8 +37,8 @@ struct ReportKeyFact: Identifiable, Equatable {
     let tone: Tone
 }
 
-/// Verdichtet Messfakten auf die fünf Punkte, die Prüfer zuerst brauchen:
-/// Höchstgeschwindigkeit, Firmware, Seriennummern, Kilometerstand, Akku.
+/// Verdichtet Messfakten auf die sechs Punkte, die Prüfer zuerst brauchen:
+/// Höchstgeschwindigkeit, Zero Start, Firmware, Seriennummern, Kilometerstand, Akku.
 /// Nie „original bestätigt“: modifizierte Firmware kann Originalwerte vortäuschen.
 enum ReportKeyFactsBuilder {
     static let notReadable = "nicht lesbar"
@@ -46,6 +46,7 @@ enum ReportKeyFactsBuilder {
     static func make(result: IntegrityResult) -> [ReportKeyFact] {
         [
             speed(result),
+            zeroStart(result),
             firmware(result),
             serials(result),
             odometer(result),
@@ -107,8 +108,12 @@ enum ReportKeyFactsBuilder {
     }
 
     /// Schlechtester feststellbarer Fakt einer Gruppe (nicht feststellbar nur, wenn sonst nichts da ist).
-    static func worstFact(in group: FactGroup, of result: IntegrityResult) -> MeasuredFact? {
-        let facts = result.facts.filter { $0.group == group }
+    static func worstFact(
+        in group: FactGroup,
+        of result: IntegrityResult,
+        excluding ids: Set<String> = []
+    ) -> MeasuredFact? {
+        let facts = result.facts.filter { $0.group == group && !ids.contains($0.id) }
         let decidable = facts.filter { $0.status != .nichtFeststellbar }
         let pool = decidable.isEmpty ? facts : decidable
         return pool.max { $0.status.sortOrder < $1.status.sortOrder }
@@ -120,7 +125,9 @@ enum ReportKeyFactsBuilder {
         guard let configured = configuredSpeedKmh(result.reading) else {
             return ReportKeyFact(id: "speed", title: "Höchstgeschwindigkeit", value: notReadable, reference: reference, tone: .unknown)
         }
-        var tone: ReportKeyFact.Tone = worstFact(in: .speed, of: result).map { Self.tone(for: $0.status) } ?? .neutral
+        // Zero Start hat einen eigenen Kernfakt und färbt die Geschwindigkeit nicht mit.
+        var tone: ReportKeyFact.Tone = worstFact(in: .speed, of: result, excluding: ["zero.start"])
+            .map { Self.tone(for: $0.status) } ?? .neutral
         if configured > rated + 0.5 {
             tone = .alert
         } else if tone == .unknown || tone == .neutral {
@@ -133,6 +140,27 @@ enum ReportKeyFactsBuilder {
             reference: reference,
             tone: tone
         )
+    }
+
+    /// Zero Start (Anfahren aus dem Stand, Anfahrschwelle 0 km/h) — DE/EU-Serie hat Kickstart.
+    private static func zeroStart(_ result: IntegrityResult) -> ReportKeyFact {
+        let isUS = result.profile.market == .us37
+        let reference = isUS ? "Serie: modellabhängig" : "Serie: Anfahren erst ab ca. 3 km/h"
+        guard let start = result.reading.startSpeedKmh else {
+            return ReportKeyFact(id: "zeroStart", title: "Zero Start", value: notReadable, reference: reference, tone: .unknown)
+        }
+        let active = ZeroStart.isActive(start)
+        let fact = result.facts.first { $0.id == "zero.start" }
+        let tone: ReportKeyFact.Tone
+        if let fact, fact.status != .nichtFeststellbar {
+            tone = Self.tone(for: fact.status)
+        } else {
+            tone = active && !isUS ? .alert : .ok
+        }
+        let value = active
+            ? "aktiv"
+            : String(format: "aus (ab %.0f km/h)", start)
+        return ReportKeyFact(id: "zeroStart", title: "Zero Start", value: value, reference: reference, tone: tone)
     }
 
     private static func firmware(_ result: IntegrityResult) -> ReportKeyFact {
@@ -199,7 +227,7 @@ enum ReportKeyFactsBuilder {
 
 // MARK: - Ebene 1: Übersicht
 
-/// Prüfbericht-Übersicht (5.2): Urteil in einem Satz → 5 Kernfakten → Begründung → Prüfqualität.
+/// Prüfbericht-Übersicht (5.2): Urteil in einem Satz → 6 Kernfakten → Begründung → Prüfqualität.
 /// Ebene 2/3 per NavigationLink — Zustand bleibt in ContentView.
 struct ResultOverviewView<Banners: View>: View {
     let result: IntegrityResult

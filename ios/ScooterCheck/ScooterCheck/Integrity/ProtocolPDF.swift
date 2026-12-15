@@ -255,7 +255,7 @@ enum ProtocolPDF {
         return cursor + sectionGap
     }
 
-    /// 5.2: Seite 1 wie der Bericht in der App — Urteil in einem Satz + die fünf Kernfakten.
+    /// 5.2: Seite 1 wie der Bericht in der App — Urteil in einem Satz + die Kernfakten (inkl. Zero Start).
     /// Nie „original bestätigt“: Formulierungen kommen aus `ReportKeyFactsBuilder`.
     private static func drawV2AtAGlance(
         context: UIGraphicsPDFRendererContext,
