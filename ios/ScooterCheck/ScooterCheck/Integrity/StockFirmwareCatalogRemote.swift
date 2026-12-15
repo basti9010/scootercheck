@@ -43,13 +43,13 @@ enum StockFirmwareCatalogRemote {
 
     private static let lock = NSLock()
     private static var memory: Snapshot?
-    /// Gesetzt von `installForTesting`: dann zählt nur `memory` (kein Disk-Cache, kein Überschreiben durch Refresh).
-    private static var testingOverrideActive = false
+    /// Tests: true = nur `memory` zählt, kein Disk-Cache und kein Hintergrund-Abruf.
+    private static var testOverrideActive = false
 
     /// Aktueller Remote-/Cache-Stand (nil = nur Bundled).
     static var current: Snapshot? {
         lock.lock(); defer { lock.unlock() }
-        if testingOverrideActive { return memory }
+        if testOverrideActive { return memory }
         if let memory { return memory }
         if let disk = loadFromDisk() {
             memory = disk
@@ -84,21 +84,21 @@ enum StockFirmwareCatalogRemote {
             let payload = try JSONDecoder().decode(Payload.self, from: data)
             guard payload.schemaVersion >= 1, !payload.families.isEmpty else { return false }
             let snap = Snapshot(payload: payload, fetchedAt: Date(), sourceURL: url.absoluteString)
-            lock.lock()
-            let overridden = testingOverrideActive
-            if !overridden { memory = snap }
-            lock.unlock()
-            if !overridden { saveToDisk(snap) }
+            lock.lock(); defer { lock.unlock() }
+            // Ein Test hat den Stand festgelegt: Abruf beim App-Start darf ihn nicht überschreiben.
+            if testOverrideActive { return false }
+            saveToDisk(snap)
+            memory = snap
             return true
         } catch {
             return false
         }
     }
 
-    /// Für Tests: Snapshot setzen ohne Netzwerk.
-    /// `nil` heißt „nur Bundled“ — auch wenn ein App-Start-Refresh schon einen Disk-Cache geschrieben hat.
+    /// Für Tests: Snapshot setzen ohne Netzwerk. `nil` heißt „nur Bundled“,
+    /// auch wenn ein früherer Online-Abruf einen Disk-Cache hinterlassen hat.
     static func installForTesting(_ snapshot: Snapshot?) {
-        lock.lock(); memory = snapshot; testingOverrideActive = true; lock.unlock()
+        lock.lock(); memory = snapshot; testOverrideActive = true; lock.unlock()
     }
 
     // MARK: - Disk

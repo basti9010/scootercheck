@@ -1,0 +1,48 @@
+name: Delete listed branches
+
+# Deletes the branches named in docs/archive/delete-branches.txt when that file
+# changes on main. Used for the one-time cleanup of old Cursor branches
+# (approved by the Owner on 2026-12-15). Skips main, claude/* branches and any
+# branch that an open pull request uses as head or base.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/archive/delete-branches.txt
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: delete-listed-branches
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | .head.ref, .base.ref' | sort -u > keep.txt
+          deleted=0; skipped=0; missing=0
+          while IFS= read -r b; do
+            b="${b%%#*}"; b="$(echo "$b" | xargs)"
+            [ -z "$b" ] && continue
+            if [ "$b" = "main" ] || [[ "$b" == claude/* ]] || grep -qxF "$b" keep.txt; then
+              echo "skip  $b"; skipped=$((skipped+1)); continue
+            fi
+            if gh api -X DELETE "repos/$REPO/git/refs/heads/$b" --silent 2>/dev/null; then
+              echo "delete $b"; deleted=$((deleted+1))
+            else
+              echo "gone  $b"; missing=$((missing+1))
+            fi
+          done < docs/archive/delete-branches.txt
+          echo "deleted=$deleted skipped=$skipped not_found=$missing" | tee -a "$GITHUB_STEP_SUMMARY"
