@@ -573,7 +573,8 @@ enum VerdictLevel: String, Codable, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .stock: return "Serienzustand"
+        // Nie „Serienzustand bestätigt“: modifizierte Firmware kann Originalwerte vortäuschen.
+        case .stock: return "Keine Veränderung gefunden"
         case .auffaellig: return "auffällig"
         case .hinweise: return "Manipulationshinweise"
         case .eindeutig: return "technisch eindeutige Abweichung"
@@ -583,7 +584,7 @@ enum VerdictLevel: String, Codable, CaseIterable, Sendable {
     var laymanText: String {
         switch self {
         case .stock:
-            return "Kurz: Nichts Auffälliges gefunden — die geprüften Werte passen zum Serienzustand."
+            return "Kurz: Keine Veränderung gefunden — die gelesenen Werte passen zum Serienprofil. Eine verschleierte Firmware lässt sich nie ganz ausschließen."
         case .auffaellig:
             return "Kurz: Einzelne Auffälligkeiten — noch kein klarer Nachweis für eine Veränderung."
         case .hinweise:

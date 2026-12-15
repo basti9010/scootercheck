@@ -15,7 +15,7 @@ final class NavCleanupAdminRestoreTests: XCTestCase {
     func testVisibleTabsArePruefenFahrzeugeAktenMehr() {
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["pruefen", "fahrzeuge", "akten", "mehr"]
+            ["pruefen", "fahrzeuge", "mehr"]
         )
     }
 

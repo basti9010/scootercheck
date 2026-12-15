@@ -78,6 +78,27 @@ final class ScooterDataTransferViewTests: XCTestCase {
 
     // MARK: - Animation state mapping
 
+    func testPlainProgressUsesOnlyRealDumpCounters() {
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .idle, dumpCurrent: nil, dumpTotal: nil))
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .scanning, dumpCurrent: nil, dumpTotal: nil))
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .connecting, dumpCurrent: nil, dumpTotal: nil)?.fraction)
+        XCTAssertNil(DiagnosticPlainProgress.step(phase: .dumping, dumpCurrent: nil, dumpTotal: nil)?.fraction)
+        let mid = DiagnosticPlainProgress.step(phase: .dumping, dumpCurrent: 33, dumpTotal: 66)
+        XCTAssertEqual(mid?.fraction ?? -1, 0.5, accuracy: 0.001)
+        XCTAssertEqual(DiagnosticPlainProgress.step(phase: .done, dumpCurrent: nil, dumpTotal: nil)?.fraction, 1)
+    }
+
+    func testPlainProgressHidesTechnicalTerms() {
+        let phases: [BleClient.Phase] = [.connecting, .detecting, .handshake, .waitingButton, .dumping, .done]
+        for phase in phases {
+            let title = DiagnosticPlainProgress.step(phase: phase, dumpCurrent: 1, dumpTotal: 2)?.title ?? ""
+            XCTAssertFalse(title.isEmpty, "\(phase)")
+            for term in ["Enc2", "AUTH", "Register", "Stack", "0x", "Proto"] {
+                XCTAssertFalse(title.contains(term), "\(phase): \(title)")
+            }
+        }
+    }
+
     func testAnimationStateFromBlePhases() {
         XCTAssertEqual(DiagnosticAnimationState.from(phase: .idle, isVehicleDump: false), .idle)
         XCTAssertEqual(DiagnosticAnimationState.from(phase: .scanning, isVehicleDump: false), .scanning)
@@ -100,6 +121,31 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertEqual(DesignPreviewProgress.battery(18), 1, accuracy: 0.001)
         XCTAssertEqual(DesignPreviewProgress.battery(19), 1, accuracy: 0.001)
         XCTAssertEqual(DesignPreviewProgress.cycle, 20, accuracy: 0.001)
+    }
+
+    func testRegisterLineShowsCurrentRegisterOnlyWhileDumping() {
+        XCTAssertEqual(
+            DiagnosticPlainProgress.registerLine(phase: .dumping, statusMessage: "Lese vcu_g3_speed (41/66, u16)…"),
+            "Register 41 von 66: vcu_g3_speed"
+        )
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .dumping, statusMessage: "Lese Register…"))
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .done, statusMessage: "Lese vcu_g3_speed (41/66, u16)…"))
+        XCTAssertNil(DiagnosticPlainProgress.registerLine(phase: .handshake, statusMessage: "Enc2 AUTH…"))
+    }
+
+    func testHomeShowsRegisterOnceAndPercentOnlyInPhone() throws {
+        let src = try contents("ContentView.swift")
+        XCTAssertTrue(src.contains("DiagnosticPlainProgress.registerLine("))
+        XCTAssertFalse(src.contains("homePlainProgressBar"))
+    }
+
+    func testWordmarkIsWhiteScooterMintCheckEverywhere() throws {
+        let pdf = try contents("Integrity/ProtocolPDF.swift")
+        XCTAssertTrue(pdf.contains("drawText(\"Scooter\", at: brandY, font: titleFont(size: 22), color: Theme.UI.text)"))
+        XCTAssertTrue(pdf.contains("drawText(\"Check\", at: brandY, font: titleFont(size: 22), color: Theme.UI.accent"))
+        XCTAssertFalse(pdf.contains("drawText(\"Scooter\", at: brandY, font: titleFont(size: 26), color: Theme.UI.accent)"))
+        XCTAssertTrue(try contents("Auth/AuthGateView.swift").contains("Wordmark(size: Theme.brandWordmark)"))
+        XCTAssertTrue(try contents("SettingsView.swift").contains("Wordmark(size: Theme.cardTitle)"))
     }
 
     func testSceneSpaceAspectFitCentersContent() {
@@ -139,23 +185,24 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertFalse(src.contains("max(5, g.size.width"))
         XCTAssertFalse(src.contains("max(4, g.size.width"))
         XCTAssertTrue(src.contains("0.000_1") || src.contains("clamped > 0"))
-        XCTAssertTrue(src.contains("Steuergeräte"))
-        XCTAssertTrue(src.contains("Fahrzeugdaten"))
-        XCTAssertTrue(src.contains("Batteriedaten"))
+        // 5.2: Handy in der Szene zeigt eine große Prozentzahl statt drei ~4-pt-Balken.
+        XCTAssertTrue(src.contains("overallProgress"))
+        XCTAssertTrue(src.contains("percentSize"))
+        XCTAssertFalse(src.contains("transferRow(title:"))
         // Letterbox-Fill 0x12171C entfernt (2.9: reines 2:1 ohne dunkle Balken).
         XCTAssertFalse(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
         XCTAssertTrue(src.contains("0x2A323A"))
         XCTAssertTrue(src.contains("travelDuration: Double = 5.0"))
         XCTAssertTrue(src.contains("CompactBluetoothSearchIndicator"))
-        // 2.9 — Micro-Polish auf Design-Lock Scene 2.6
-        XCTAssertTrue(src.contains("sceneAspect: CGFloat = 2.0"))
+        // 5.2 — neue Szene (KI-Standbild 1168×880), Anker aus dem Bild gemessen
+        XCTAssertTrue(src.contains("sceneAspect: CGFloat = 1168.0 / 880.0"))
         XCTAssertTrue(src.contains("HStack(spacing: 0)"))
         XCTAssertTrue(src.contains("Text(\"Scooter\")"))
         XCTAssertTrue(src.contains("Text(\"Check\")"))
         XCTAssertTrue(src.contains("Premium Diagnostic Animation 2.9"))
-        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.39177, y: 0.755355)"))
-        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.760992"))
+        XCTAssertTrue(src.contains("streamOrigin = CGPoint(x: 0.43664, y: 0.72159)"))
+        XCTAssertTrue(src.contains("receive = CGPoint(x: 0.6781"))
         XCTAssertTrue(src.contains("phoneContent"))
         XCTAssertTrue(src.contains("diag_right_module_glow_mask"))
         XCTAssertTrue(src.contains("diag_phone_receive_mask"))
@@ -173,13 +220,13 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("scaleEffect"))
         XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.175"))
         XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.94"))
-        XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))
         XCTAssertFalse(src.contains("ellipseIn"))
-        XCTAssertTrue(src.contains("\"cpu\""))
-        XCTAssertTrue(src.contains("cylinder.split.1x2"))
-        XCTAssertTrue(src.contains("battery.100"))
+        // 5.2: Drei Symbol-Balken im Handy ersetzt durch eine große Prozentzahl.
+        XCTAssertTrue(src.contains("design: .rounded"))
+        XCTAssertTrue(src.contains("monospacedDigit()"))
+        XCTAssertFalse(src.contains("cylinder.split.1x2"))
         XCTAssertFalse(src.contains("studioAmbient"))
         XCTAssertFalse(src.contains("0.132"))
     }
@@ -204,7 +251,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
     }
 
     func testUnifiedSceneMatchesDeliveredAssetSize() throws {
-        // Byte-Größe der Owner-Lieferung 2.6 (diag_unified_scene.png) — keine Retusche.
+        // 5.2: neue, vom Owner gewählte Szene (diag_unified_scene.png) — keine Retusche.
         let catalog = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -212,7 +259,7 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: catalog.path))
         let attrs = try FileManager.default.attributesOfItem(atPath: catalog.path)
         let size = attrs[.size] as? NSNumber
-        XCTAssertEqual(size?.intValue, 1_808_428, "Scene must stay byte-identical to delivered 2.6 asset")
+        XCTAssertEqual(size?.intValue, 995_535, "Scene must stay byte-identical to the chosen 5.2 asset")
     }
 
     func testContentViewWiresAnimationStates() throws {

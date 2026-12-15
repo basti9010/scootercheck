@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Premium Diagnostic Animation 2.9 — Final Micro-Polish.
-/// Scene `diag_unified_scene` Design-Lock (2.6); nur Overlay-Ebenen. Kein GIF/WebView.
+/// Premium Diagnostic Animation 2.9 → 5.2: neue Szene `diag_unified_scene` (KI-Standbild),
+/// Bewegung nur als native Overlay-Ebenen. Kein GIF/WebView/Video.
 struct ScooterDataTransferView: View {
     /// Drei Balken: Steuergeräte / Fahrzeugdaten / Batteriedaten. `nil` = unbestimmt.
     var ecuProgress: Double?
     var vehicleProgress: Double?
     var batteryProgress: Double?
+    /// 5.2: Gesamtfortschritt 0…1 für die große Prozentzahl im Handy. `nil` = unbestimmt.
+    var overallProgress: Double? = nil
     /// Laufende Auslese — steuert Strom-Animation (Legacy-Kompatibilität).
     var isTransferring: Bool = true
     /// Expliziter Animationszustand; wenn `nil`, aus Progress/`isTransferring` abgeleitet.
@@ -22,32 +24,30 @@ struct ScooterDataTransferView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Anker aus `diag_scene_anchors.json` (Assets 2.6) — nicht aus 2.4/2.5 übernehmen.
+    /// 5.2: Szene neu (KI-Standbild, 1168×880, vom Owner gewählt) — Anker aus dem Bild gemessen.
     /// Komponenten illustrativ — keine Teardown-Doku.
     private enum Layout {
-        static let sceneAspect: CGFloat = 2.0
-        // Zoom the unified layers together so the phone, clip masks and data path stay aligned.
-        static let sceneScale: CGFloat = 1.04
-        static let primaryChipCenter = CGPoint(x: 0.39177, y: 0.755355)
-        /// Ursprung exakt auf Chip-Oberfläche (2.9) — nicht oberhalb des Trittbretts.
-        static let streamOrigin = CGPoint(x: 0.39177, y: 0.755355)
-        static let rightModuleCenter = CGPoint(x: 0.453777, y: 0.746336)
-        static let receive = CGPoint(x: 0.760992, y: 0.405862)
+        static let sceneAspect: CGFloat = 1168.0 / 880.0
+        // Szene und Masken teilen dieselbe Transformation (keine Zusatz-Vergrößerung).
+        static let sceneScale: CGFloat = 1.0
+        static let primaryChipCenter = CGPoint(x: 0.43664, y: 0.72159)
+        /// Ursprung exakt auf dem leuchtenden Chip im Trittbrett.
+        static let streamOrigin = CGPoint(x: 0.43664, y: 0.72159)
+        static let receive = CGPoint(x: 0.6781, y: 0.4716)
         /// Native UI-Inhalt (ohne Rahmen/Dynamic Island).
-        static let phoneContent = CGRect(x: 0.777339, y: 0.19053, width: 0.151071, height: 0.614431)
-        static let phoneUISafe = CGRect(x: 0.771139, y: 0.174746, width: 0.163472, height: 0.656144)
-        /// Zwei Bahnen — Start am Chip-Center; Kontrollpunkte an neuen Ursprung angepasst.
+        static let phoneContent = CGRect(x: 0.68493, y: 0.14773, width: 0.24829, height: 0.66477)
+        /// Zwei Bahnen entlang des Lichtbogens im Bild: Chip → linke Handykante.
         static let streamPathA = (
-            start: CGPoint(x: 0.39177, y: 0.755355),
-            c1: CGPoint(x: 0.430, y: 0.620),
-            c2: CGPoint(x: 0.620068, y: 0.287486),
-            end: CGPoint(x: 0.760992, y: 0.388952)
+            start: CGPoint(x: 0.43664, y: 0.72159),
+            c1: CGPoint(x: 0.4666, y: 0.6364),
+            c2: CGPoint(x: 0.5308, y: 0.5),
+            end: CGPoint(x: 0.6781, y: 0.4489)
         )
         static let streamPathB = (
-            start: CGPoint(x: 0.3975, y: 0.758),
-            c1: CGPoint(x: 0.455, y: 0.640),
-            c2: CGPoint(x: 0.631342, y: 0.340474),
-            end: CGPoint(x: 0.760992, y: 0.416009)
+            start: CGPoint(x: 0.44092, y: 0.725),
+            c1: CGPoint(x: 0.4837, y: 0.6534),
+            c2: CGPoint(x: 0.5565, y: 0.5341),
+            end: CGPoint(x: 0.6781, y: 0.4886)
         )
     }
 
@@ -288,6 +288,9 @@ struct ScooterDataTransferView: View {
         static let titleSize: CGFloat = cardHeight * 0.22
         static let barHeight: CGFloat = cardHeight * 0.12
         static let rowSpacing: CGFloat = cardHeight * 0.08
+        /// Große Prozentzahl (≈ 20 pt auf dem iPhone bei ~56 pt Displaybreite in der Szene).
+        static let percentSize: CGFloat = size.width * 0.36
+        static let percentBarHeight: CGFloat = size.height * 0.03
     }
 
     private func phoneDisplay(previewTime: TimeInterval, screenSize: CGSize) -> some View {
@@ -303,16 +306,28 @@ struct ScooterDataTransferView: View {
             .accessibilityHidden(true)
     }
 
-    private func phoneDisplayDesign(previewTime: TimeInterval) -> some View {
-        let ecu = barValue(ecuProgress, preview: DesignPreviewProgress.ecu(previewTime))
-        let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
-        let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
+    /// Wert für die große Prozentzahl: echter Gesamtfortschritt, in der Designvorschau die Rampe.
+    private func overallValue(previewTime: TimeInterval) -> Double? {
+        if designPreviewLoop {
+            let parts = [
+                DesignPreviewProgress.ecu(previewTime),
+                DesignPreviewProgress.vehicle(previewTime),
+                DesignPreviewProgress.battery(previewTime)
+            ]
+            return parts.reduce(0, +) / Double(parts.count)
+        }
+        switch resolvedState {
+        case .idle, .scanning, .error: return nil
+        case .completed: return 1
+        case .connecting, .reading: return overallProgress
+        }
+    }
 
+    /// 5.2: Im Handy nur Wortmarke + eine große Prozentzahl — die frühere Drei-Balken-UI
+    /// war auf dem iPhone nur ~4 pt groß und damit nicht lesbar.
+    private func phoneDisplayDesign(previewTime: TimeInterval) -> some View {
+        let value = overallValue(previewTime: previewTime)
         let innerW = PhoneDesign.size.width - PhoneDesign.padX * 2
-        let usableH = PhoneDesign.size.height - PhoneDesign.padTop - PhoneDesign.padBottom
-        let cardsBlock = PhoneDesign.cardHeight * 3
-        let afterWordmark = usableH - PhoneDesign.wordmarkBlock - PhoneDesign.gapAfterWordmark
-        let cardGap = max(8, (afterWordmark - cardsBlock) / 4)
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -328,86 +343,49 @@ struct ScooterDataTransferView: View {
             .frame(maxWidth: .infinity)
             .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
 
-            Color.clear.frame(height: PhoneDesign.gapAfterWordmark + cardGap)
+            Spacer(minLength: PhoneDesign.gapAfterWordmark)
 
-            transferRow(title: "Steuergeräte", systemImage: "cpu", value: ecu)
-                .frame(height: PhoneDesign.cardHeight)
+            Group {
+                if let value {
+                    Text("\(Int((min(1, max(0, value)) * 100).rounded()))%")
+                        .monospacedDigit()
+                } else {
+                    Text(resolvedState == .error ? "!" : "…")
+                }
+            }
+            .font(.system(size: PhoneDesign.percentSize, weight: .bold, design: .rounded))
+            .foregroundStyle(resolvedState == .error ? Color(hex: 0xFF6B6B) : Color(hex: 0x6BDBC2))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity)
 
-            Color.clear.frame(height: cardGap)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color(hex: 0x2A323A))
+                    if let value {
+                        let clamped = min(1, max(0, value))
+                        if clamped > 0.000_1 {
+                            Capsule()
+                                .fill(Color(hex: 0x6BDBC2))
+                                .frame(width: g.size.width * clamped)
+                                .animation(.easeInOut(duration: 0.45), value: clamped)
+                        }
+                    } else if resolvedState == .connecting || resolvedState == .reading {
+                        IndeterminateBarCapsule(active: animationsAllowed)
+                            .frame(width: g.size.width * 0.36)
+                    }
+                }
+            }
+            .frame(width: innerW * 0.78, height: PhoneDesign.percentBarHeight)
+            .padding(.top, PhoneDesign.percentBarHeight)
 
-            transferRow(title: "Fahrzeugdaten", systemImage: "cylinder.split.1x2", value: vehicle)
-                .frame(height: PhoneDesign.cardHeight)
-
-            Color.clear.frame(height: cardGap)
-
-            transferRow(title: "Batteriedaten", systemImage: "battery.100", value: battery)
-                .frame(height: PhoneDesign.cardHeight)
-
-            Spacer(minLength: cardGap)
+            Spacer(minLength: PhoneDesign.gapAfterWordmark)
         }
         .padding(.horizontal, PhoneDesign.padX)
         .padding(.top, PhoneDesign.padTop)
         .padding(.bottom, PhoneDesign.padBottom)
         .frame(width: PhoneDesign.size.width, height: PhoneDesign.size.height, alignment: .top)
-    }
-
-    private func barValue(_ live: Double?, preview: Double) -> Double? {
-        if designPreviewLoop { return preview }
-        switch resolvedState {
-        case .idle, .scanning: return nil
-        default: return live
-        }
-    }
-
-    private func transferRow(
-        title: String,
-        systemImage: String,
-        value: Double?
-    ) -> some View {
-        // Symbol links mittig; Beschriftung + Balken rechts daneben.
-        HStack(alignment: .center, spacing: PhoneDesign.rowSpacing + 4) {
-            Image(systemName: systemImage)
-                .symbolRenderingMode(.monochrome)
-                .font(.system(size: PhoneDesign.iconSize, weight: .semibold))
-                .foregroundStyle(Color(hex: 0xF4F7FA))
-                .frame(width: PhoneDesign.iconSize, height: PhoneDesign.iconSize)
-
-            VStack(alignment: .leading, spacing: PhoneDesign.rowSpacing) {
-                Text(title)
-                    .font(.system(size: PhoneDesign.titleSize, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xF4F7FA))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .allowsTightening(true)
-
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color(hex: 0x2A323A))
-                        if let value {
-                            let clamped = min(1, max(0, value))
-                            if clamped > 0.000_1 {
-                                Capsule()
-                                    .fill(Color(hex: 0x6BDBC2))
-                                    .frame(width: g.size.width * clamped)
-                                    .animation(.easeInOut(duration: 0.45), value: clamped)
-                            }
-                        } else if resolvedState == .connecting || resolvedState == .reading {
-                            IndeterminateBarCapsule(active: animationsAllowed)
-                                .frame(width: g.size.width * 0.36)
-                        }
-                    }
-                }
-                .frame(height: PhoneDesign.barHeight)
-            }
-        }
-        .padding(.horizontal, PhoneDesign.cardPadH)
-        .padding(.vertical, PhoneDesign.cardPadV)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: PhoneDesign.cardRadius, style: .continuous)
-                .fill(Color(hex: 0x141A20).opacity(0.88))
-        )
     }
 
     private var scanningPulse: some View {
@@ -895,6 +873,54 @@ struct CompactBluetoothSearchIndicator: View {
 }
 
 // MARK: - Progress mapping from BLE phase / dump
+
+/// Klartext-Schritt und Gesamtfortschritt für die Prüfung (5.2).
+/// Ersetzt technische Statuszeilen (Register-IDs, Enc2/AUTH, Stack) im Hauptfluss;
+/// Details bleiben im Bericht unter Rohdaten. Prozent nur aus echten Dump-Zählern.
+enum DiagnosticPlainProgress {
+    struct Step: Equatable {
+        let title: String
+        /// 0…1, `nil` = unbestimmt (kein erfundener Wert).
+        let fraction: Double?
+    }
+
+    static func step(phase: BleClient.Phase, dumpCurrent: Int?, dumpTotal: Int?) -> Step? {
+        switch phase {
+        case .connecting, .detecting:
+            return Step(title: "Verbinde mit dem Scooter…", fraction: nil)
+        case .handshake:
+            return Step(title: "Sichere Verbindung wird aufgebaut…", fraction: nil)
+        case .waitingButton:
+            return Step(title: "Bitte Power-Knopf am Scooter drücken", fraction: nil)
+        case .dumping:
+            guard let cur = dumpCurrent, let tot = dumpTotal, tot > 0 else {
+                return Step(title: "Fahrzeugdaten werden gelesen…", fraction: nil)
+            }
+            let f = min(1, max(0, Double(cur) / Double(tot)))
+            return Step(title: "Fahrzeugdaten werden gelesen", fraction: f)
+        case .done:
+            return Step(title: "Auslesen abgeschlossen", fraction: 1)
+        case .idle, .scanning, .failed:
+            return nil
+        }
+    }
+
+    /// 5.2: Das gerade gelesene Register — genau eine Zeile unter der Szene, sonst nirgends.
+    /// Liest die BLE-Statusmeldung `Lese <id> (<n>/<total>, …)…`; außerhalb der Auslese `nil`.
+    static func registerLine(phase: BleClient.Phase, statusMessage: String) -> String? {
+        guard phase == .dumping, statusMessage.hasPrefix("Lese ") else { return nil }
+        let rest = statusMessage.dropFirst("Lese ".count)
+        guard let open = rest.firstIndex(of: "(") else { return nil }
+        let id = rest[..<open].trimmingCharacters(in: .whitespaces)
+        guard !id.isEmpty else { return nil }
+        let inner = rest[rest.index(after: open)...].prefix { $0 != "," && $0 != ")" }
+        let parts = inner.split(separator: "/")
+        if parts.count == 2, let cur = Int(parts[0]), let tot = Int(parts[1]) {
+            return "Register \(cur) von \(tot): \(id)"
+        }
+        return "Register: \(id)"
+    }
+}
 
 enum ScooterTransferProgressMapper {
     /// Mappt echte Phasen/Dump-Zähler auf die drei Balken. Keine erfundenen Werte.

@@ -18,136 +18,313 @@ enum ResultReportDocumentFactory {
     }
 }
 
+// MARK: - Kernfakten (5.2)
+
+/// Eine Zeile der „wichtigsten Fakten“: Ist-Wert gegen Soll, mit Ampel.
+struct ReportKeyFact: Identifiable, Equatable {
+    enum Tone: Equatable {
+        case ok
+        case warn
+        case alert
+        case neutral
+        case unknown
+    }
+
+    let id: String
+    let title: String
+    let value: String
+    let reference: String
+    let tone: Tone
+}
+
+/// Verdichtet Messfakten auf die fünf Punkte, die Prüfer zuerst brauchen:
+/// Höchstgeschwindigkeit, Firmware, Seriennummern, Kilometerstand, Akku.
+/// Nie „original bestätigt“: modifizierte Firmware kann Originalwerte vortäuschen.
+enum ReportKeyFactsBuilder {
+    static let notReadable = "nicht lesbar"
+
+    static func make(result: IntegrityResult) -> [ReportKeyFact] {
+        [
+            speed(result),
+            firmware(result),
+            serials(result),
+            odometer(result),
+            battery(result)
+        ]
+    }
+
+    /// Eingestellte Höchstgeschwindigkeit (Limit, sonst Speed-Max).
+    static func configuredSpeedKmh(_ reading: IntegrityReading) -> Double? {
+        reading.speedLimitKmh ?? reading.speedMaxKmh
+    }
+
+    /// Zulässige eingestellte Höchstgeschwindigkeit: werkseitiges Internlimit des Markts
+    /// (DE: 22 km/h — Typschild 20 km/h, intern und rechtlich bis 22 km/h unauffällig).
+    static func allowedSpeedKmh(_ profile: ScooterProfile) -> Double {
+        profile.stockInternalLimitKmh
+    }
+
+    /// Eingestelltes Tempo liegt über dem zulässigen Wert des Profils.
+    static func speedExceedsRated(_ result: IntegrityResult) -> Bool {
+        guard let configured = configuredSpeedKmh(result.reading) else { return false }
+        return configured > allowedSpeedKmh(result.profile) + 0.5
+    }
+
+    /// Ein Satz als Überschrift der Urteilskarte.
+    static func headline(result: IntegrityResult) -> String {
+        if speedExceedsRated(result) {
+            return "Höchstgeschwindigkeit wurde verändert"
+        }
+        switch result.verdict {
+        case .stock:
+            return "Keine Veränderung gefunden"
+        case .auffaellig:
+            return "Einzelne Auffälligkeiten, kein klarer Nachweis"
+        case .hinweise:
+            return "Mehrere Hinweise auf eine Veränderung"
+        case .eindeutig:
+            return "Klare technische Abweichung vom Serienzustand"
+        }
+    }
+
+    /// Ergänzender Satz unter der Überschrift, wenn das Tempo verändert ist.
+    static func speedSentence(result: IntegrityResult) -> String? {
+        guard speedExceedsRated(result), let configured = configuredSpeedKmh(result.reading) else { return nil }
+        return String(
+            format: "Eingestellt sind %.0f km/h, zulässig sind bis %.0f km/h.",
+            configured,
+            allowedSpeedKmh(result.profile)
+        )
+    }
+
+    static func tone(for status: FactStatus) -> ReportKeyFact.Tone {
+        switch status {
+        case .regelkonform: return .ok
+        case .abweichend: return .warn
+        case .erheblichAbweichend: return .alert
+        case .nichtFeststellbar: return .unknown
+        }
+    }
+
+    /// Schlechtester feststellbarer Fakt einer Gruppe (nicht feststellbar nur, wenn sonst nichts da ist).
+    static func worstFact(in group: FactGroup, of result: IntegrityResult) -> MeasuredFact? {
+        let facts = result.facts.filter { $0.group == group }
+        let decidable = facts.filter { $0.status != .nichtFeststellbar }
+        let pool = decidable.isEmpty ? facts : decidable
+        return pool.max { $0.status.sortOrder < $1.status.sortOrder }
+    }
+
+    private static func speed(_ result: IntegrityResult) -> ReportKeyFact {
+        let rated = allowedSpeedKmh(result.profile)
+        let reference = String(format: "Zulässig: bis %.0f km/h", rated)
+        guard let configured = configuredSpeedKmh(result.reading) else {
+            return ReportKeyFact(id: "speed", title: "Höchstgeschwindigkeit", value: notReadable, reference: reference, tone: .unknown)
+        }
+        var tone: ReportKeyFact.Tone = worstFact(in: .speed, of: result).map { Self.tone(for: $0.status) } ?? .neutral
+        if configured > rated + 0.5 {
+            tone = .alert
+        } else if tone == .unknown || tone == .neutral {
+            tone = .ok
+        }
+        return ReportKeyFact(
+            id: "speed",
+            title: "Höchstgeschwindigkeit",
+            value: String(format: "%.0f km/h", configured),
+            reference: reference,
+            tone: tone
+        )
+    }
+
+    private static func firmware(_ result: IntegrityResult) -> ReportKeyFact {
+        guard let worst = worstFact(in: .firmware, of: result) else {
+            return ReportKeyFact(id: "firmware", title: "Firmware", value: notReadable, reference: "Keine Firmware-Daten gelesen", tone: .unknown)
+        }
+        let tone = Self.tone(for: worst.status)
+        let value: String
+        switch tone {
+        case .ok: value = "unauffällig"
+        case .warn: value = "auffällig"
+        case .alert: value = "verändert"
+        case .unknown, .neutral: value = "nicht feststellbar"
+        }
+        let reference = tone == .ok ? "Kein Hinweis auf Fremd-Firmware" : worst.title
+        return ReportKeyFact(id: "firmware", title: "Firmware", value: value, reference: reference, tone: tone)
+    }
+
+    private static func serials(_ result: IntegrityResult) -> ReportKeyFact {
+        guard let worst = worstFact(in: .serial, of: result) else {
+            return ReportKeyFact(id: "serial", title: "Seriennummern", value: notReadable, reference: "Keine Seriennummern gelesen", tone: .unknown)
+        }
+        let tone = Self.tone(for: worst.status)
+        let value: String
+        switch tone {
+        case .ok: value = "passen zusammen"
+        case .warn, .alert: value = "widersprüchlich"
+        case .unknown, .neutral: value = "nicht feststellbar"
+        }
+        let reference = tone == .ok ? "Steuergeräte untereinander verglichen" : worst.title
+        return ReportKeyFact(id: "serial", title: "Seriennummern", value: value, reference: reference, tone: tone)
+    }
+
+    private static func odometer(_ result: IntegrityResult) -> ReportKeyFact {
+        guard let km = result.reading.odometerKm else {
+            return ReportKeyFact(id: "odometer", title: "Kilometerstand", value: notReadable, reference: "Gesamtstrecke laut Controller", tone: .unknown)
+        }
+        var tone: ReportKeyFact.Tone = .neutral
+        if let worst = worstFact(in: .odometer, of: result), worst.status == .abweichend || worst.status == .erheblichAbweichend {
+            tone = Self.tone(for: worst.status)
+        }
+        let formatted = Int(km.rounded()).formatted(.number.locale(Locale(identifier: "de_DE")))
+        return ReportKeyFact(id: "odometer", title: "Kilometerstand", value: "\(formatted) km", reference: "Gesamtstrecke laut Controller", tone: tone)
+    }
+
+    private static func battery(_ result: IntegrityResult) -> ReportKeyFact {
+        let reading = result.reading
+        var referenceParts: [String] = []
+        if reading.batteryHealth != nil { referenceParts.append("Gesundheit") }
+        if let cycles = reading.chargeCycles { referenceParts.append("\(cycles) Ladezyklen") }
+        let reference = referenceParts.isEmpty ? "Akkudaten" : referenceParts.joined(separator: " · ")
+        var tone: ReportKeyFact.Tone = worstFact(in: .battery, of: result).map { Self.tone(for: $0.status) } ?? .neutral
+        if let health = reading.batteryHealth {
+            if tone == .unknown { tone = .neutral }
+            return ReportKeyFact(id: "battery", title: "Akku", value: "\(health) %", reference: reference, tone: tone)
+        }
+        if let cycles = reading.chargeCycles {
+            if tone == .unknown { tone = .neutral }
+            return ReportKeyFact(id: "battery", title: "Akku", value: "\(cycles) Zyklen", reference: "Ladezyklen laut BMS", tone: tone)
+        }
+        return ReportKeyFact(id: "battery", title: "Akku", value: notReadable, reference: reference, tone: .unknown)
+    }
+}
+
 // MARK: - Ebene 1: Übersicht
 
-/// Dreistufige Untersuchungs-UI (UX Redesign 3.1 / M3).
-/// Ebene 1 = Viewport; Ebene 2/3 per NavigationLink — Zustand bleibt in ContentView.
-struct ResultOverviewView<Banners: View, Telemetry: View>: View {
+/// Prüfbericht-Übersicht (5.2): Urteil in einem Satz → 5 Kernfakten → Begründung → Prüfqualität.
+/// Ebene 2/3 per NavigationLink — Zustand bleibt in ContentView.
+struct ResultOverviewView<Banners: View>: View {
     let result: IntegrityResult
     let document: ProtocolReportDocument
     var photosEntryId: UUID?
     @ViewBuilder var banners: () -> Banners
-    @ViewBuilder var telemetry: () -> Telemetry
+
+    private var keyFacts: [ReportKeyFact] {
+        ReportKeyFactsBuilder.make(result: result)
+    }
 
     private var topFindings: [ProtocolReportDocument.FindingBlock] {
-        Array(document.findings.prefix(5))
+        Array(document.findings.prefix(3))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.section) {
-            headerBlock
+            verdictCard
             banners()
-            telemetry()
-            qualityBlock
-            findingsPreview
-            navigationLinks
+            keyFactsBlock
+            reasonsBlock
+            qualityLine
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var headerBlock: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.md) {
-            HStack(alignment: .center, spacing: Theme.Space.lg) {
-                ScoreRing(score: result.score, color: Theme.verdict(result.verdict))
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text(result.verdict.label)
-                        .font(Theme.sectionTitle)
-                        .foregroundStyle(Theme.verdict(result.verdict))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(document.overall.scoreNote)
-                        .font(Theme.caption)
-                        .foregroundStyle(Theme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let model = document.identification.model {
-                        Text(modelLabel(model))
-                            .font(Theme.secondary)
-                            .foregroundStyle(Theme.accent)
-                            .lineLimit(2)
-                    }
-                    Text("Prüfung \(document.overview.investigationId)")
-                        .font(Theme.meta)
-                        .foregroundStyle(Theme.textMuted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
+    // MARK: Urteil
+
+    private var verdictCard: some View {
+        let color = Theme.verdict(result.verdict)
+        return VStack(alignment: .leading, spacing: Theme.Space.md) {
+            Text(Theme.verdictBadgeTitle(result.verdict).uppercased())
+                .font(Theme.badgeFont)
+                .tracking(0.6)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(color)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityLabel("Bewertung: \(Theme.verdictBadgeTitle(result.verdict))")
+
+            Text(ReportKeyFactsBuilder.headline(result: result))
+                .font(Theme.verdictHeadline)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            if let sentence = ReportKeyFactsBuilder.speedSentence(result: result) {
+                Text(sentence)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.textBody)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(document.overview.summary)
-                .font(Theme.body)
+                .font(Theme.secondary)
                 .foregroundStyle(Theme.textBody)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if !document.overview.limitationHints.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text("Einschränkungen")
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.warn)
-                    ForEach(Array(document.overview.limitationHints.prefix(3).enumerated()), id: \.offset) { _, hint in
-                        Text("• \(hint)")
-                            .font(Theme.caption)
-                            .foregroundStyle(Theme.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
+            Text(metaLine)
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(Theme.Space.cardPadding)
+        .padding(Theme.Space.hero)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                .stroke(color.opacity(0.35), lineWidth: 1)
+        )
         .accessibilityElement(children: .contain)
     }
 
-    private var qualityBlock: some View {
+    private var metaLine: String {
+        var parts: [String] = []
+        if let model = document.identification.model {
+            parts.append(modelLabel(model))
+        }
+        if let sn = result.reading.serialDisplay ?? result.reading.serialVcu, !sn.isEmpty {
+            parts.append("SN \(sn)")
+        }
+        parts.append("Prüfung \(document.overview.investigationId)")
+        return parts.joined(separator: " · ")
+    }
+
+    // MARK: Kernfakten
+
+    private var keyFactsBlock: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Untersuchungsqualität")
+            Text("Die wichtigsten Fakten")
                 .font(Theme.sectionTitle)
                 .foregroundStyle(Theme.textPrimary)
-            ForEach(Array(document.dataQuality.prefix(6).enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .top, spacing: Theme.Space.sm) {
-                    Image(systemName: qualityIcon(item.status))
-                        .font(.system(size: Theme.Icon.compact, weight: .semibold))
-                        .foregroundStyle(qualityColor(item.status))
-                        .frame(width: 18)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(item.topic) · \(item.status.rawValue)")
-                            .font(Theme.caption.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(item.detail)
-                            .font(Theme.meta)
-                            .foregroundStyle(Theme.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(keyFacts.enumerated()), id: \.element.id) { index, fact in
+                    ReportKeyFactRow(fact: fact)
+                    if index < keyFacts.count - 1 {
+                        Rectangle()
+                            .fill(Theme.line)
+                            .frame(height: Theme.Control.hairline)
+                            .padding(.leading, Theme.Space.cardPadding + 22)
                     }
                 }
-                .accessibilityElement(children: .combine)
             }
-            if document.dataQuality.count > 6 {
-                Text("+\(document.dataQuality.count - 6) weitere Qualitätsangaben unter Erweiterte Daten")
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-            }
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
         }
     }
 
-    private var findingsPreview: some View {
+    // MARK: Begründung
+
+    private var reasonsBlock: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            HStack {
-                Text("Wichtigste Befunde")
-                    .font(Theme.sectionTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: 0)
-                Text("\(document.findings.count)")
-                    .font(Theme.meta.weight(.semibold))
-                    .foregroundStyle(Theme.textMuted)
-                    .accessibilityLabel("\(document.findings.count) Befunde")
-            }
+            Text("Warum diese Bewertung?")
+                .font(Theme.sectionTitle)
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             if document.findings.isEmpty {
-                Text("Keine urteilsrelevanten Befunde dokumentiert.")
+                Text("Keine urteilsrelevanten Befunde. Bewertet wurden nur die tatsächlich gelesenen Bereiche.")
                     .font(Theme.caption)
                     .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(topFindings, id: \.findingId) { block in
                     NavigationLink {
@@ -158,70 +335,69 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
                     .buttonStyle(.plain)
                 }
             }
-        }
-    }
 
-    private var navigationLinks: some View {
-        VStack(spacing: Theme.Space.sm) {
             NavigationLink {
                 ResultFindingsListView(findings: document.findings)
             } label: {
-                scootNavRow(
-                    title: "Alle technischen Befunde",
-                    subtitle: document.findings.isEmpty
-                        ? "Keine Befunde"
-                        : "\(document.findings.count) Befunde · Report-IDs F-01…",
-                    systemImage: "list.bullet.rectangle"
-                )
-            }
-            .buttonStyle(.plain)
-
-            NavigationLink {
-                ResultExtendedHubView(
-                    result: result,
-                    document: document,
-                    photosEntryId: photosEntryId
-                )
-            } label: {
-                scootNavRow(
-                    title: "Erweiterte technische Daten",
-                    subtitle: "Identifikation, Firmware, Konfiguration, Rohdaten, Fotos",
-                    systemImage: "wrench.and.screwdriver"
-                )
+                HStack(spacing: Theme.Space.xs) {
+                    Text(document.findings.isEmpty
+                         ? "Alle Messwerte ansehen"
+                         : "Alle \(document.findings.count) technischen Befunde")
+                        .font(Theme.buttonSecondary)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                }
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: Theme.Control.buttonMinHeight)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
     }
 
-    private func scootNavRow(title: String, subtitle: String, systemImage: String) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            Image(systemName: systemImage)
-                .font(.system(size: Theme.Icon.standard, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                Text(subtitle)
-                    .font(Theme.meta)
-                    .foregroundStyle(Theme.textMuted)
-                    .lineLimit(2)
+    // MARK: Prüfqualität
+
+    private var availableQualityCount: Int {
+        document.dataQuality.filter { $0.status == .available }.count
+    }
+
+    private var qualityLine: some View {
+        let total = document.dataQuality.count
+        let complete = total > 0 && availableQualityCount == total
+        return NavigationLink {
+            ResultDataQualityListView(items: document.dataQuality)
+        } label: {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                HStack(spacing: Theme.Space.sm) {
+                    Image(systemName: complete ? "checkmark.circle.fill" : "exclamationmark.circle")
+                        .foregroundStyle(complete ? Theme.accent : Theme.warn)
+                        .accessibilityHidden(true)
+                    Text(complete
+                         ? "Prüfung vollständig: alle \(total) Bereiche gelesen"
+                         : "\(availableQualityCount) von \(total) Bereichen vollständig gelesen")
+                        .font(Theme.caption.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                ForEach(Array(document.overview.limitationHints.prefix(2).enumerated()), id: \.offset) { _, hint in
+                    Text("• \(hint)")
+                        .font(Theme.meta)
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: Theme.Icon.chevron, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
+            .padding(Theme.Space.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.surfaceSecondary)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+            .contentShape(Rectangle())
         }
-        .padding(Theme.Space.cardPadding)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                .stroke(Theme.border, lineWidth: Theme.Control.hairline)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .buttonStyle(.plain)
+        .accessibilityHint("Öffnet die Datenqualität im Detail")
     }
 
     private func modelLabel(_ model: String) -> String {
@@ -231,23 +407,57 @@ struct ResultOverviewView<Banners: View, Telemetry: View>: View {
         }
         return parts.joined(separator: " · ")
     }
+}
 
-    private func qualityIcon(_ status: ReportDataAvailability) -> String {
-        switch status {
-        case .available: return "checkmark.circle.fill"
-        case .contradictory: return "exclamationmark.triangle.fill"
-        case .notVerified: return "questionmark.circle"
-        case .notRead, .notAvailable, .notSupported: return "minus.circle"
+struct ReportKeyFactRow: View {
+    let fact: ReportKeyFact
+
+    private var toneColor: Color {
+        switch fact.tone {
+        case .ok: return Theme.accent
+        case .warn: return Theme.warn
+        case .alert: return Theme.danger
+        case .neutral, .unknown: return Theme.textSecondary
         }
     }
 
-    private func qualityColor(_ status: ReportDataAvailability) -> Color {
-        switch status {
-        case .available: return Theme.accent
-        case .contradictory: return Theme.danger
-        case .notVerified: return Theme.warn
-        case .notRead, .notAvailable, .notSupported: return Theme.textMuted
+    private var valueColor: Color {
+        switch fact.tone {
+        case .ok: return Theme.accent
+        case .warn: return Theme.warn
+        case .alert: return Theme.danger
+        case .neutral: return Theme.textPrimary
+        case .unknown: return Theme.textSecondary
         }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            Circle()
+                .fill(toneColor)
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(fact.title)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.textPrimary)
+                Text(fact.reference)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            Text(fact.value)
+                .font(Theme.keyFactValue)
+                .foregroundStyle(valueColor)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, Theme.Space.cardPadding + 4)
+        .padding(.vertical, Theme.Space.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(fact.title): \(fact.value). \(fact.reference)")
     }
 }
 
@@ -408,6 +618,8 @@ struct ResultExtendedHubView: View {
     let result: IntegrityResult
     let document: ProtocolReportDocument
     var photosEntryId: UUID?
+    /// 5.2: als Reiter „Rohdaten“ im Prüfbericht eingebettet (ohne eigene Nav-Bar).
+    var embedded: Bool = false
     @ObservedObject private var history = ProtocolHistoryStore.shared
 
     private var nonEmptyTechGroups: [ProtocolReportDocument.TechnicalGroup] {
@@ -487,8 +699,21 @@ struct ResultExtendedHubView: View {
             .padding(.bottom, Theme.Space.xxl)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .scootCompactNavigationBar("Erweiterte technische Daten")
+        .modifier(ExtendedHubChrome(embedded: embedded))
         .preferredColorScheme(.dark)
+    }
+
+    private struct ExtendedHubChrome: ViewModifier {
+        let embedded: Bool
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if embedded {
+                content
+            } else {
+                content.scootCompactNavigationBar("Erweiterte technische Daten")
+            }
+        }
     }
 
     private var identificationCard: some View {

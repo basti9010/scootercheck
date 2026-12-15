@@ -358,3 +358,255 @@ private extension String {
         isEmpty ? fallback : self
     }
 }
+
+// MARK: - 5.2 Live-Reiter im Prüfbericht
+
+/// Live-Ansicht als Reiter im Prüfbericht (ersetzt die Kachelwand des Fahrzeugmodus).
+/// Eine große Hauptzahl (Tempo) mit Serien- und eingestelltem Limit, darunter vier Werte.
+struct ResultLiveView: View {
+    let telemetry: LiveTelemetrySnapshot
+    let isLive: Bool
+    let isStale: Bool
+    let result: IntegrityResult?
+    @ObservedObject var recorder: TelemetryRecorder
+    /// SHFW / Security / UID aus der Tiefenauslese (falls vorhanden).
+    var deepStatusLines: [String] = []
+    var onOpenReport: () -> Void = {}
+
+    /// Zulässiges Limit (DE: 22 km/h), nicht die Typschild-Zahl.
+    private var ratedKmh: Double? { result.map { ReportKeyFactsBuilder.allowedSpeedKmh($0.profile) } }
+    private var configuredKmh: Double? {
+        result.flatMap { ReportKeyFactsBuilder.configuredSpeedKmh($0.reading) }
+    }
+
+    /// Höchstwert der laufenden Aufzeichnung (nur echte Messpunkte).
+    private var sessionPeakKmh: Double? {
+        let recorded = recorder.activeSession?.samples.compactMap { $0.snapshot?.speedKmh } ?? []
+        let values = recorded + [telemetry.speedKmh].compactMap { $0 }
+        return values.max()
+    }
+
+    private var scaleMaxKmh: Double {
+        let candidates = [ratedKmh, configuredKmh, sessionPeakKmh, telemetry.speedKmh].compactMap { $0 }
+        let top = max(candidates.max() ?? 30, 25)
+        return (top / 10).rounded(.up) * 10 + 5
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.section) {
+                if let result {
+                    verdictLink(result)
+                }
+                speedHero
+                metricsGrid
+                recordingLine
+                if !deepStatusLines.isEmpty {
+                    deepStatusBlock
+                }
+            }
+            .scootPagePadding()
+            .padding(.top, Theme.Space.sm)
+            .padding(.bottom, Theme.Space.xxl)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+    }
+
+    private func verdictLink(_ result: IntegrityResult) -> some View {
+        Button(action: onOpenReport) {
+            HStack(spacing: Theme.Space.sm) {
+                Text(Theme.verdictBadgeTitle(result.verdict).uppercased())
+                    .font(Theme.badgeFont)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Theme.verdict(result.verdict))
+                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                Text(ReportKeyFactsBuilder.headline(result: result))
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Theme.Icon.chevron, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .padding(.horizontal, Theme.Space.md)
+            .frame(minHeight: Theme.Control.buttonMinHeight)
+            .background(Theme.verdict(result.verdict).opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Zurück zum Prüfbericht")
+    }
+
+    private var statusText: String {
+        if isStale { return "Verbindung unterbrochen · Werte veraltet" }
+        if isLive { return "Live" }
+        return telemetry.hasAnyValue ? "Zuletzt empfangen" : "Warte auf Livedaten"
+    }
+
+    private var speedHero: some View {
+        VStack(spacing: Theme.Space.sm) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(isLive && !isStale ? Theme.accent : (isStale ? Theme.warn : Theme.textMuted))
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+                Text(statusText)
+                    .font(Theme.caption)
+                    .foregroundStyle(isStale ? Theme.warn : Theme.textSecondary)
+            }
+            Text(telemetry.speedKmh.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "—")
+                .font(Theme.liveHero)
+                .foregroundStyle(isStale ? Theme.textSecondary : Theme.textPrimary)
+                .monospacedDigit()
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .accessibilityLabel(telemetry.speedKmh.map { String(format: "%.1f Kilometer pro Stunde", $0) } ?? "Keine Geschwindigkeit")
+            Text("km/h")
+                .font(Theme.body)
+                .foregroundStyle(Theme.textBody)
+            limitScale
+                .padding(.top, Theme.Space.md)
+        }
+        .padding(Theme.Space.hero)
+        .frame(maxWidth: .infinity)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+    }
+
+    private var limitScale: some View {
+        let maxKmh = scaleMaxKmh
+        let current = min(telemetry.speedKmh ?? 0, maxKmh)
+        return VStack(spacing: 6) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule()
+                        .fill(Theme.accent)
+                        .frame(width: max(0, w * current / maxKmh))
+                    if let rated = ratedKmh {
+                        Rectangle()
+                            .fill(Theme.textPrimary)
+                            .frame(width: 2, height: 16)
+                            .offset(x: w * min(rated, maxKmh) / maxKmh - 1)
+                    }
+                    if let configured = configuredKmh, let rated = ratedKmh, configured > rated + 0.5 {
+                        Rectangle()
+                            .fill(Theme.danger)
+                            .frame(width: 2, height: 16)
+                            .offset(x: w * min(configured, maxKmh) / maxKmh - 1)
+                    }
+                }
+                .frame(height: 16)
+            }
+            .frame(height: 16)
+            .accessibilityHidden(true)
+            HStack {
+                if let rated = ratedKmh {
+                    Text(String(format: "Zulässig %.0f km/h", rated))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                Spacer(minLength: Theme.Space.sm)
+                if let configured = configuredKmh {
+                    let tuned = (ratedKmh.map { configured > $0 + 0.5 } ?? false)
+                    Text(String(format: "Eingestellt %.0f km/h", configured))
+                        .foregroundStyle(tuned ? Theme.danger : Theme.textSecondary)
+                }
+            }
+            .font(Theme.meta)
+        }
+    }
+
+    private var metricsGrid: some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: Theme.Space.md), GridItem(.flexible(), spacing: Theme.Space.md)],
+            spacing: Theme.Space.md
+        ) {
+            metric(
+                "Akku",
+                telemetry.batteryPercent.map { "\($0) %" },
+                telemetry.voltageV.map { String(format: "%.1f V", $0) }
+            )
+            metric(
+                "Leistung",
+                telemetry.powerW.map { String(format: "%.0f W", $0) },
+                telemetry.currentA.map { String(format: "%.1f A", $0) }
+            )
+            metric(
+                "Temperatur",
+                (telemetry.controllerTempC ?? telemetry.batteryTempC).map { String(format: "%.0f °C", $0) },
+                telemetry.controllerTempC != nil ? "Controller" : (telemetry.batteryTempC != nil ? "Akku" : nil)
+            )
+            metric(
+                "Höchstwert",
+                sessionPeakKmh.map { String(format: "%.1f km/h", $0) },
+                "in dieser Sitzung",
+                alert: {
+                    guard let peak = sessionPeakKmh, let rated = ratedKmh else { return false }
+                    return peak > rated + 0.5
+                }()
+            )
+        }
+    }
+
+    private func metric(_ title: String, _ value: String?, _ detail: String?, alert: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            Text(title)
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textSecondary)
+            Text(value ?? "—")
+                .font(Theme.verdictHeadline)
+                .foregroundStyle(alert ? Theme.danger : (value == nil ? Theme.textSecondary : Theme.textPrimary))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(detail ?? " ")
+                .font(Theme.meta)
+                .foregroundStyle(Theme.textMuted)
+        }
+        .padding(Theme.Space.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var deepStatusBlock: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            Text("Erweitert (SHFW / Security / UID)")
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.textMuted)
+            ForEach(deepStatusLines, id: \.self) { line in
+                Text(line)
+                    .font(Theme.meta)
+                    .foregroundStyle(Theme.textBody)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Theme.Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surfaceSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+    }
+
+    private var recordingLine: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Circle()
+                .fill(recorder.isRecording ? Theme.danger : Theme.textMuted)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(recorder.isRecording
+                 ? "Aufzeichnung läuft · \(recorder.sampleCount) Messpunkte"
+                 : "Keine Aufzeichnung aktiv")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textSecondary)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

@@ -13,6 +13,10 @@ enum AppFeatureFlags {
     /// ScooterCheck 5.0 adaptive General↔Vehicle chrome.
     static let ui50AdaptiveNavigation = true
 
+    /// Vollflächiger Fahrzeugmodus mit eigener zweiter Tab-Leiste (Live/Gerät/Daten/Analyse/Details).
+    /// 5.2: aus — nach dem Auslesen erscheint direkt der Prüfbericht, Live ist dort ein Reiter.
+    static let vehicleChromeHostEnabled = false
+
     // MARK: - Core Diagnostics Refocus (Standard: Finden/Firmware-Lab aus)
 
     /// Produktmodus: lesende Fahrzeugdiagnostik + Akten; Finden/Firmware-Lab ausgeblendet.
@@ -54,7 +58,8 @@ enum AppFeatureFlags {
     }
 
     /// Sichtbare General-Tabs.
-    /// 5.1: Prüfen | Fahrzeuge | Akten | Mehr (Home/Finden legacy oder feature-gated).
+    /// 5.2: Prüfen | Fahrzeuge | Mehr — Akten (alle Berichte) liegt als Reiter im Tab Fahrzeuge.
+    /// Home/Finden legacy oder feature-gated.
     static var visibleGeneralTabs: [GeneralTab] {
         GeneralTab.allCases.filter { tab in
             switch tab {
@@ -62,7 +67,9 @@ enum AppFeatureFlags {
                 return false
             case .finden:
                 return findenTabVisible
-            case .pruefen, .fahrzeuge, .akten, .mehr:
+            case .akten:
+                return false
+            case .pruefen, .fahrzeuge, .mehr:
                 return true
             }
         }

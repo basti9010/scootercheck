@@ -7,7 +7,7 @@ final class HomeDiagnosticsUnificationTests: XCTestCase {
     func testFourTabNavigation() {
         XCTAssertEqual(
             AppFeatureFlags.visibleGeneralTabs.map(\.rawValue),
-            ["pruefen", "fahrzeuge", "akten", "mehr"]
+            ["pruefen", "fahrzeuge", "mehr"]
         )
         XCTAssertEqual(GeneralTab.home.resolvedVisible, .pruefen)
         XCTAssertEqual(GeneralTab.fahrzeuge.systemImage, "scooter")
