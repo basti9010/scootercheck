@@ -419,6 +419,13 @@ final class BleClient: NSObject, ObservableObject {
     /// ließen AUTH scheitern und den Scooter die Verbindung trennen.
     private static var sessionPairingPasswords: [String: Data] = [:]
 
+    /// Non-SN-Boards (Max G3 / F3 / ZT3 / GT3), bei denen der feste App-Key in dieser Sitzung
+    /// abgelehnt wurde (z. B. Scooter mit fremder App gekoppelt) → dort direkt Power-Taste-Pairing.
+    private static var stableKeyRejectedDevices: Set<String> = []
+
+    /// Fester Enc2-App-Key für Non-SN-Pairing (wie Max-G3-Flasher). Gleich bei jedem Pairing.
+    static let nonSNStablePassword = Data(0..<16)
+
     override init() {
         super.init()
         Self.purgeLegacyStoredPairingPasswords()
@@ -1474,6 +1481,19 @@ final class BleClient: NSObject, ObservableObject {
             statusMessage = "Kein Scooter-Bond — neues Pairing (Power-Taste)…"
         }
 
+        // Non-SN: Die App paart immer mit demselben festen Key. Hat der Scooter schon einen Bond,
+        // ist es sehr wahrscheinlich unserer → erst ohne Power-Taste anmelden. Scheitert das,
+        // merkt sich die Sitzung das Gerät und der nächste Versuch paart neu (Power-Taste).
+        var usingAssumedStableKey = false
+        if password == nil && hasStoredPwd && nonSNPairing
+            && !Self.stableKeyRejectedDevices.contains(passwordSessionKey) {
+            password = Self.nonSNStablePassword
+            usingAssumedStableKey = true
+            // Vorab markieren: bricht die Verbindung während AUTH ab, paart der Retry neu.
+            Self.stableKeyRejectedDevices.insert(passwordSessionKey)
+            statusMessage = "Bekannter Scooter — Anmeldung ohne Power-Taste…"
+        }
+
         if password == nil && hasStoredPwd {
             statusMessage = "Neues Pairing — gleich Power-Taste am Scooter drücken"
         }
@@ -1482,7 +1502,7 @@ final class BleClient: NSObject, ObservableObject {
             crypto.setKey(nameKey, authParam)
             // Stabiles App-Key-Material wie Max-G3-Flasher (0x00…0x0F), nicht jedes Mal neu random.
             if nonSNPairing {
-                password = Data(0..<16)
+                password = Self.nonSNStablePassword
             } else {
                 password = generatePassword(auth: authParam)
             }
@@ -1547,9 +1567,11 @@ final class BleClient: NSObject, ObservableObject {
         flushQueuedCommands(crypto: crypto, cmds: [Nb.Cmd.setPwd.rawValue])
         let authPlain = Nb.auth(serialNumber: serialNumber, target: pairingBoard, gen: gen)
         var authParsed: Nb.ParsedFrame?
-        for attempt in 1...6 {
+        // Mit angenommenem Key nicht 6× 4 s warten: lieber schnell zum Power-Taste-Pairing.
+        let authAttempts = usingAssumedStableKey ? 2 : 6
+        for attempt in 1...authAttempts {
             guard peripheral != nil else { throw BleError.notConnected }
-            statusMessage = "Enc2 AUTH (Versuch \(attempt)/6)…"
+            statusMessage = "Enc2 AUTH (Versuch \(attempt)/\(authAttempts))…"
             if nonSNPairing {
                 crypto.resetSN()
             }
@@ -1581,6 +1603,7 @@ final class BleClient: NSObject, ObservableObject {
         }
 
         savePassword(sessionPassword)
+        Self.stableKeyRejectedDevices.remove(passwordSessionKey)
 
         // Nach erfolgreichem Pairing: Max G3 oft weiter Non-SN; sonst SN für Register.
         if nonSNPairing {
@@ -2773,6 +2796,7 @@ final class BleClient: NSObject, ObservableObject {
     static func clearAllStoredPairingPasswords() -> Int {
         let sessionCount = sessionPairingPasswords.count
         sessionPairingPasswords.removeAll()
+        stableKeyRejectedDevices.removeAll()
         return sessionCount + purgeLegacyStoredPairingPasswords()
     }
 
