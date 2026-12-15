@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>de</string>
+	<key>CFBundleDisplayName</key>
+	<string>ScooterCheck</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<!-- Standard AES/SHA via iOS crypto for BLE transport + hashing; no proprietary crypto. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter zu erkennen und technische Diagnosedaten auszulesen.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>ScooterCheck benötigt Bluetooth, um kompatible E-Scooter zu erkennen und technische Diagnosedaten auszulesen.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.scootercheck.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>scootercheck</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Finden-Module sind per Feature-Flag deaktiviert; Keys bleiben, solange die Codepfade im Binary liegen. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ScooterCheck kann den Standort für optionale Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>ScooterCheck kann Bewegungsdaten für optionale Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ScooterCheck kann die Kamera für optionale AR-Suchfunktionen nutzen. Diese Funktionen sind derzeit deaktiviert.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ScooterCheck benötigt Zugriff auf deine Fotos, damit du Bilder zu einer Prüfung hinzufügen kannst.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>ScooterCheck kann Fotos über die Teilen-Funktion in deine Fotomediathek speichern, wenn du das ausdrücklich wählst.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>AccentColor</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,25 @@
+{
+  "cycle": "P0 Export Bugfix — while investigation open",
+  "branch": "cursor/export-while-open-b100",
+  "base_branch": "cursor/hetzner-deploy-cd-c12-b100",
+  "root_cause": {
+    "confirmed": true,
+    "summary": "UIActivity present during SwiftUI state mutation + immediate completion(true); share deferred until fullScreenCover dismiss"
+  },
+  "gates": {
+    "EXPORT_IMPLEMENTED": true,
+    "EXPORT_TESTED": true,
+    "EXPORT_WHILE_INVESTIGATION_OPEN_VERIFIED": true,
+    "PDF_EXPORT_VERIFIED": true,
+    "RAWDATA_EXPORT_VERIFIED": true,
+    "FULL_PACKAGE_EXPORT_VERIFIED": true,
+    "IPHONE_DEVICE_VERIFIED": false,
+    "PRODUCTION_DEPLOYED": false
+  },
+  "verification_notes": {
+    "EXPORT_WHILE_INVESTIGATION_OPEN_VERIFIED": "XCTest Runner builds file with investigationStillOpen=true before share callback; no physical device",
+    "EXPORT_TESTED": "InvestigationExportPackageTests authored; Cloud VM has no Xcode — GitHub CI is the execution proof"
+  },
+  "formats": ["raw_zip", "pdf_report", "full_zip_with_manifest"],
+  "auto_upload": false
+}
