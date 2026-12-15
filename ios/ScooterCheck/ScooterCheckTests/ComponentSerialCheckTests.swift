@@ -138,7 +138,7 @@ final class Build914ReportConsistencyTests: XCTestCase {
     func testStillElevatedLimitIsNoSessionReset() {
         let a = EvidenceEngine.evaluate(reading: tunedF3Reading(), profile: .ninebotF3D, priorUnlock: prior(limit: 35))
         XCTAssertNil(a.results.first { $0.fact.markerID == "session.reset" })
-        let result = Analyzer.analyze(reading: tunedF3Reading(), profile: .ninebotF3D, priorUnlock: prior(limit: 35))
+        let result = IntegrityAnalyzer.analyze(reading: tunedF3Reading(), profile: .ninebotF3D, priorUnlock: prior(limit: 35))
         XCTAssertNil(result.findings.first { $0.id == "finding.session.reset" })
     }
 
@@ -180,7 +180,7 @@ final class Build914ReportConsistencyTests: XCTestCase {
     }
 
     func testModelConfidenceUsesSerialNotTuningTrack() {
-        let result = Analyzer.analyze(reading: tunedF3Reading(), profile: .ninebotF3D)
+        let result = IntegrityAnalyzer.analyze(reading: tunedF3Reading(), profile: .ninebotF3D)
         XCTAssertTrue(ProtocolReportBuilder.modelConfidence(result: result).hasPrefix("hoch"))
     }
 }
