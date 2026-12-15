@@ -803,6 +803,7 @@ struct ContentView: View {
                     ecuProgress: bars.ecu,
                     vehicleProgress: bars.vehicle,
                     batteryProgress: bars.battery,
+                    overallProgress: homePlainStep?.fraction,
                     isTransferring: isVehicleDumpTransfer,
                     animationState: DiagnosticAnimationState.from(
                         phase: ble.phase,

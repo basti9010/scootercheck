@@ -7,6 +7,8 @@ struct ScooterDataTransferView: View {
     var ecuProgress: Double?
     var vehicleProgress: Double?
     var batteryProgress: Double?
+    /// 5.2: Gesamtfortschritt 0…1 für die große Prozentzahl im Handy. `nil` = unbestimmt.
+    var overallProgress: Double? = nil
     /// Laufende Auslese — steuert Strom-Animation (Legacy-Kompatibilität).
     var isTransferring: Bool = true
     /// Expliziter Animationszustand; wenn `nil`, aus Progress/`isTransferring` abgeleitet.
@@ -288,6 +290,9 @@ struct ScooterDataTransferView: View {
         static let titleSize: CGFloat = cardHeight * 0.22
         static let barHeight: CGFloat = cardHeight * 0.12
         static let rowSpacing: CGFloat = cardHeight * 0.08
+        /// Große Prozentzahl (≈ 20 pt auf dem iPhone bei ~56 pt Displaybreite in der Szene).
+        static let percentSize: CGFloat = size.width * 0.36
+        static let percentBarHeight: CGFloat = size.height * 0.03
     }
 
     private func phoneDisplay(previewTime: TimeInterval, screenSize: CGSize) -> some View {
@@ -303,16 +308,28 @@ struct ScooterDataTransferView: View {
             .accessibilityHidden(true)
     }
 
-    private func phoneDisplayDesign(previewTime: TimeInterval) -> some View {
-        let ecu = barValue(ecuProgress, preview: DesignPreviewProgress.ecu(previewTime))
-        let vehicle = barValue(vehicleProgress, preview: DesignPreviewProgress.vehicle(previewTime))
-        let battery = barValue(batteryProgress, preview: DesignPreviewProgress.battery(previewTime))
+    /// Wert für die große Prozentzahl: echter Gesamtfortschritt, in der Designvorschau die Rampe.
+    private func overallValue(previewTime: TimeInterval) -> Double? {
+        if designPreviewLoop {
+            let parts = [
+                DesignPreviewProgress.ecu(previewTime),
+                DesignPreviewProgress.vehicle(previewTime),
+                DesignPreviewProgress.battery(previewTime)
+            ]
+            return parts.reduce(0, +) / Double(parts.count)
+        }
+        switch resolvedState {
+        case .idle, .scanning, .error: return nil
+        case .completed: return 1
+        case .connecting, .reading: return overallProgress
+        }
+    }
 
+    /// 5.2: Im Handy nur Wortmarke + eine große Prozentzahl — die frühere Drei-Balken-UI
+    /// war auf dem iPhone nur ~4 pt groß und damit nicht lesbar.
+    private func phoneDisplayDesign(previewTime: TimeInterval) -> some View {
+        let value = overallValue(previewTime: previewTime)
         let innerW = PhoneDesign.size.width - PhoneDesign.padX * 2
-        let usableH = PhoneDesign.size.height - PhoneDesign.padTop - PhoneDesign.padBottom
-        let cardsBlock = PhoneDesign.cardHeight * 3
-        let afterWordmark = usableH - PhoneDesign.wordmarkBlock - PhoneDesign.gapAfterWordmark
-        let cardGap = max(8, (afterWordmark - cardsBlock) / 4)
 
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -328,86 +345,49 @@ struct ScooterDataTransferView: View {
             .frame(maxWidth: .infinity)
             .frame(height: PhoneDesign.wordmarkBlock, alignment: .center)
 
-            Color.clear.frame(height: PhoneDesign.gapAfterWordmark + cardGap)
+            Spacer(minLength: PhoneDesign.gapAfterWordmark)
 
-            transferRow(title: "Steuergeräte", systemImage: "cpu", value: ecu)
-                .frame(height: PhoneDesign.cardHeight)
+            Group {
+                if let value {
+                    Text("\(Int((min(1, max(0, value)) * 100).rounded()))%")
+                        .monospacedDigit()
+                } else {
+                    Text(resolvedState == .error ? "!" : "…")
+                }
+            }
+            .font(.system(size: PhoneDesign.percentSize, weight: .bold, design: .rounded))
+            .foregroundStyle(resolvedState == .error ? Color(hex: 0xFF6B6B) : Color(hex: 0x6BDBC2))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity)
 
-            Color.clear.frame(height: cardGap)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color(hex: 0x2A323A))
+                    if let value {
+                        let clamped = min(1, max(0, value))
+                        if clamped > 0.000_1 {
+                            Capsule()
+                                .fill(Color(hex: 0x6BDBC2))
+                                .frame(width: g.size.width * clamped)
+                                .animation(.easeInOut(duration: 0.45), value: clamped)
+                        }
+                    } else if resolvedState == .connecting || resolvedState == .reading {
+                        IndeterminateBarCapsule(active: animationsAllowed)
+                            .frame(width: g.size.width * 0.36)
+                    }
+                }
+            }
+            .frame(width: innerW * 0.78, height: PhoneDesign.percentBarHeight)
+            .padding(.top, PhoneDesign.percentBarHeight)
 
-            transferRow(title: "Fahrzeugdaten", systemImage: "cylinder.split.1x2", value: vehicle)
-                .frame(height: PhoneDesign.cardHeight)
-
-            Color.clear.frame(height: cardGap)
-
-            transferRow(title: "Batteriedaten", systemImage: "battery.100", value: battery)
-                .frame(height: PhoneDesign.cardHeight)
-
-            Spacer(minLength: cardGap)
+            Spacer(minLength: PhoneDesign.gapAfterWordmark)
         }
         .padding(.horizontal, PhoneDesign.padX)
         .padding(.top, PhoneDesign.padTop)
         .padding(.bottom, PhoneDesign.padBottom)
         .frame(width: PhoneDesign.size.width, height: PhoneDesign.size.height, alignment: .top)
-    }
-
-    private func barValue(_ live: Double?, preview: Double) -> Double? {
-        if designPreviewLoop { return preview }
-        switch resolvedState {
-        case .idle, .scanning: return nil
-        default: return live
-        }
-    }
-
-    private func transferRow(
-        title: String,
-        systemImage: String,
-        value: Double?
-    ) -> some View {
-        // Symbol links mittig; Beschriftung + Balken rechts daneben.
-        HStack(alignment: .center, spacing: PhoneDesign.rowSpacing + 4) {
-            Image(systemName: systemImage)
-                .symbolRenderingMode(.monochrome)
-                .font(.system(size: PhoneDesign.iconSize, weight: .semibold))
-                .foregroundStyle(Color(hex: 0xF4F7FA))
-                .frame(width: PhoneDesign.iconSize, height: PhoneDesign.iconSize)
-
-            VStack(alignment: .leading, spacing: PhoneDesign.rowSpacing) {
-                Text(title)
-                    .font(.system(size: PhoneDesign.titleSize, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xF4F7FA))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .allowsTightening(true)
-
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color(hex: 0x2A323A))
-                        if let value {
-                            let clamped = min(1, max(0, value))
-                            if clamped > 0.000_1 {
-                                Capsule()
-                                    .fill(Color(hex: 0x6BDBC2))
-                                    .frame(width: g.size.width * clamped)
-                                    .animation(.easeInOut(duration: 0.45), value: clamped)
-                            }
-                        } else if resolvedState == .connecting || resolvedState == .reading {
-                            IndeterminateBarCapsule(active: animationsAllowed)
-                                .frame(width: g.size.width * 0.36)
-                        }
-                    }
-                }
-                .frame(height: PhoneDesign.barHeight)
-            }
-        }
-        .padding(.horizontal, PhoneDesign.cardPadH)
-        .padding(.vertical, PhoneDesign.cardPadV)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: PhoneDesign.cardRadius, style: .continuous)
-                .fill(Color(hex: 0x141A20).opacity(0.88))
-        )
     }
 
     private var scanningPulse: some View {

@@ -160,9 +160,10 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertFalse(src.contains("max(5, g.size.width"))
         XCTAssertFalse(src.contains("max(4, g.size.width"))
         XCTAssertTrue(src.contains("0.000_1") || src.contains("clamped > 0"))
-        XCTAssertTrue(src.contains("Steuergeräte"))
-        XCTAssertTrue(src.contains("Fahrzeugdaten"))
-        XCTAssertTrue(src.contains("Batteriedaten"))
+        // 5.2: Handy in der Szene zeigt eine große Prozentzahl statt drei ~4-pt-Balken.
+        XCTAssertTrue(src.contains("overallProgress"))
+        XCTAssertTrue(src.contains("percentSize"))
+        XCTAssertFalse(src.contains("transferRow(title:"))
         // Letterbox-Fill 0x12171C entfernt (2.9: reines 2:1 ohne dunkle Balken).
         XCTAssertFalse(src.contains("0x12171C"))
         XCTAssertTrue(src.contains("0x6BDBC2"))
