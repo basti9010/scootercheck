@@ -1,5 +1,5 @@
 {
-  "build_number": 912,
-  "changelog": "ScooterCheck 5.1, Build 912\n- Suche, Diagnoseanimation und Menüleiste überarbeitet: die Diagnose-Szene bleibt von der Suche bis zur Auslese sichtbar\n- ZT3/F3/Max G3: Pairing klappt wieder nach einem Verbindungsabbruch bei der Anmeldung\n- Erster Build über den neuen Release-Weg",
+  "build_number": 913,
+  "changelog": "ScooterCheck 5.1, Build 913\n- Neue App-Struktur: übersichtlicher Start, Bericht und Live-Ansicht\n- Zero-Start wird erkannt (Anfahrschwelle bis 1 km/h), dazu Gang-Limits und Konfigurations-Flags\n- Custom-Firmware (ScooterHacking) wird jetzt auch im Motorcontroller erkannt\n- Bericht speichern und teilen funktioniert wieder\n- Pairing-Passwort gilt nur noch für die laufende Sitzung\n- Live-Werte als CSV teilen\n- Demo ohne Roller mit drei Beispielrollern",
   "internal_groups": "TE"
 }

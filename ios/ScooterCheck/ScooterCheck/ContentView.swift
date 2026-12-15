@@ -5,6 +5,10 @@ struct ContentView: View {
     @StateObject private var ble = BleClient()
     @StateObject private var ui50Nav = AppNavigationCoordinator()
     @StateObject private var telemetryRecorder = TelemetryRecorder()
+    /// Demo ohne Roller (Vorführung / App-Store-Prüfung) — eigener Recorder, nie gespeichert.
+    @StateObject private var demoMode = DemoModeController()
+    @State private var showDemoPicker = false
+    @State private var profileBeforeDemo: ScooterProfile?
     @StateObject private var dashboardStore = DashboardConfigurationStore()
     @StateObject private var expertStore = ExpertInspectorStore()
     @ObservedObject private var history = ProtocolHistoryStore.shared
@@ -228,6 +232,10 @@ struct ContentView: View {
             }
         }
         .onChange(of: screen) { newScreen in
+            // Demo endet, sobald der Bericht verlassen wird (Tab, Schließen, Menü).
+            if newScreen != .result, demoMode.isActive {
+                endDemo()
+            }
             guard AppFeatureFlags.ui50AdaptiveNavigation, !ui50Nav.isVehicleChrome else { return }
             ui50Nav.selectGeneral(generalTab(for: newScreen))
         }
@@ -527,7 +535,8 @@ struct ContentView: View {
 
     /// Reiter im Prüfbericht (5.2): Bericht | Live | Rohdaten. Live nur mit Verbindung oder Livedaten.
     private var availableResultSegments: [ResultSegment] {
-        let liveAvailable = ble.isConnectedToScooter || ble.isLiveTelemetryActive || ble.liveTelemetry.hasAnyValue
+        let liveAvailable = demoMode.isActive
+            || ble.isConnectedToScooter || ble.isLiveTelemetryActive || ble.liveTelemetry.hasAnyValue
         return ResultSegment.allCases.filter { $0 != .live || liveAvailable }
     }
 
@@ -539,7 +548,9 @@ struct ContentView: View {
     private var resultNavigationStack: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if ble.isConnectedToScooter {
+                if demoMode.isActive {
+                    demoStrip
+                } else if ble.isConnectedToScooter {
                     resultConnectionStrip
                 }
                 if availableResultSegments.count > 1 {
@@ -569,7 +580,9 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.section) {
                     if let result {
                         resultCard(result)
-                        subjectAssignmentCard
+                        if !demoMode.isActive {
+                            subjectAssignmentCard
+                        }
                     }
                 }
                 .scootPagePadding()
@@ -577,24 +590,36 @@ struct ContentView: View {
                 .padding(.bottom, scrollBottomPadding)
             }
         case .live:
-            ResultLiveView(
-                telemetry: ble.liveTelemetry,
-                isLive: ble.isLiveTelemetryActive && !ui50Nav.valuesMarkedStale,
-                isStale: ui50Nav.valuesMarkedStale,
-                result: result,
-                recorder: telemetryRecorder,
-                deepStatusLines: ble.reading.deepStatus.map { Array($0.summaryLines.prefix(8)) } ?? [],
-                onOpenReport: { resultSegment = .bericht },
-                onOpenStandTest: (result != nil && ble.isLiveTelemetryActive) ? { showStandTest = true } : nil
-            )
-            .sheet(isPresented: $showStandTest) {
-                if let result {
-                    StandTestView(
-                        ble: ble,
-                        allowedKmh: StandTestCheck.allowedKmh(for: result.profile),
-                        onSave: { report in applyStandTest(report) },
-                        onClose: { showStandTest = false }
-                    )
+            if demoMode.isActive {
+                ResultLiveView(
+                    telemetry: demoMode.telemetry,
+                    isLive: true,
+                    isStale: false,
+                    result: result,
+                    recorder: demoMode.recorder,
+                    isDemo: true,
+                    onOpenReport: { resultSegment = .bericht }
+                )
+            } else {
+                ResultLiveView(
+                    telemetry: ble.liveTelemetry,
+                    isLive: ble.isLiveTelemetryActive && !ui50Nav.valuesMarkedStale,
+                    isStale: ui50Nav.valuesMarkedStale,
+                    result: result,
+                    recorder: telemetryRecorder,
+                    deepStatusLines: ble.reading.deepStatus.map { Array($0.summaryLines.prefix(8)) } ?? [],
+                    onOpenReport: { resultSegment = .bericht },
+                    onOpenStandTest: (result != nil && ble.isLiveTelemetryActive) ? { showStandTest = true } : nil
+                )
+                .sheet(isPresented: $showStandTest) {
+                    if let result {
+                        StandTestView(
+                            ble: ble,
+                            allowedKmh: StandTestCheck.allowedKmh(for: result.profile),
+                            onSave: { report in applyStandTest(report) },
+                            onClose: { showStandTest = false }
+                        )
+                    }
                 }
             }
         case .rohdaten:
@@ -606,6 +631,84 @@ struct ContentView: View {
                     embedded: true
                 )
             }
+        }
+    }
+
+    /// Hinweisleiste im Demo-Modus: Beispieldaten, kein echter Roller.
+    private var demoStrip: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Text("DEMO")
+                .font(Theme.badgeFont)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Theme.warn)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            Text("Beispieldaten · kein echter Roller · wird nicht gespeichert")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textBody)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.sm)
+        .background(Theme.warn.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.top, Theme.Space.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Demo-Modus. Beispieldaten, kein echter Roller, wird nicht gespeichert.")
+    }
+
+    /// Einstieg auf der Startseite: Demo ohne Roller (nur ohne laufende Verbindung/Suche).
+    private var demoEntryButton: some View {
+        Button {
+            showDemoPicker = true
+        } label: {
+            Label("Demo ohne Roller ansehen", systemImage: "play.rectangle")
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Theme.Control.buttonMinHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Zeigt einen Beispielbericht mit simulierter Fahrt, ohne Bluetooth")
+        .confirmationDialog("Demo-Szenario wählen", isPresented: $showDemoPicker, titleVisibility: .visible) {
+            ForEach(DemoScenario.allCases) { scenario in
+                Button(scenario.title) { startDemo(scenario) }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Beispieldaten eines Max G3. Nichts wird gespeichert.")
+        }
+    }
+
+    private func startDemo(_ scenario: DemoScenario) {
+        if ble.phase == .scanning { ble.stopScan() }
+        if profileBeforeDemo == nil { profileBeforeDemo = profile }
+        profile = DemoScenario.profile
+        session = nil
+        saveFeedback = nil
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        result = scenario.makeResult()
+        resultSegment = .bericht
+        demoMode.start(scenario)
+        withAnimation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade) {
+            screen = .result
+        }
+    }
+
+    private func endDemo() {
+        guard demoMode.isActive else { return }
+        demoMode.stop()
+        result = nil
+        session = nil
+        saveFeedback = nil
+        if let previous = profileBeforeDemo {
+            profile = previous
+            profileBeforeDemo = nil
         }
     }
 
@@ -895,6 +998,10 @@ struct ContentView: View {
             if showsNearbySearch {
                 homeNearbySearchSection
                     .transition(homeSearchEnterTransition)
+            }
+
+            if shouldShowRecentVehicles, !showsNearbySearch, !ble.isConnectedToScooter {
+                demoEntryButton
             }
 
             AppCopyrightFooter()
@@ -1691,6 +1798,14 @@ struct ContentView: View {
                 .font(Theme.caption.weight(.medium))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
+            } else if demoMode.isActive {
+                ScootActionPrimaryButton(
+                    title: "Demo beenden",
+                    systemImage: "xmark.circle"
+                ) {
+                    // Verlassen des Berichts beendet die Demo (onChange(screen)).
+                    navigateFromMenu(to: .home)
+                }
             } else {
                 if let saveFeedback {
                     saveFeedbackBanner(saveFeedback)
@@ -1848,6 +1963,8 @@ struct ContentView: View {
 
     @discardableResult
     private func persistCurrentSession(announce: Bool = false) -> Bool {
+        // Demo-Berichte landen nie in Akten/Fahrzeuge; Verlassen bleibt möglich.
+        if demoMode.isActive { return true }
         guard let result else {
             if announce {
                 presentSaveFeedback(.failure("Keine Untersuchung zum Speichern."))
@@ -1881,6 +1998,7 @@ struct ContentView: View {
     }
 
     private func goToOverview() {
+        endDemo()
         cancelComparisonTest()
         discoveredUnlockCombo = nil
         result = nil

@@ -18,6 +18,7 @@ enum IntegrityAnalyzer {
         unlockRescan: UnlockRescanReport? = nil
     ) -> IntegrityResult {
         var reading = reading
+        backfillStartSpeedFromRawRegisters(&reading)
         normalizeSpeedUnlockFlag(&reading)
 
         let trackMatch = TrackClassifier.classify(reading: reading, profile: profile)
@@ -33,13 +34,17 @@ enum IntegrityAnalyzer {
         var facts: [MeasuredFact] = []
 
         facts += buildSerialFacts(reading: reading, profile: profile)
+        facts += ComponentSerialCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildSpeedFacts(reading: reading, profile: profile)
         facts += buildFirmwareFacts(reading: reading, profile: profile)
+        facts += buildConfigRegisterFacts(reading: reading, profile: profile)
         facts += CustomFirmwareDiff.buildFacts(reading: reading, profile: profile)
         facts += buildOdometerFacts(reading: reading)
         facts += buildBatteryFacts(reading: reading)
+        facts += BatteryHealthCheck.buildFacts(reading: reading)
         facts += buildTemperatureFacts(reading: reading)
         facts += buildErrorFacts(reading: reading)
+        facts += ErrorCodeCatalog.buildFacts(reading: reading)
         facts += buildFlagFacts(reading: reading, profile: profile, priorUnlock: priorUnlock)
         if let unlockRescan {
             facts += buildUnlockRescanFacts(unlockRescan)
@@ -50,6 +55,7 @@ enum IntegrityAnalyzer {
         facts += buildIntegrityFacts(reading: reading)
         facts += buildBoardFacts(reading: reading)
         facts += buildHistoryFacts(reading: reading)
+        facts += OdometerPlausibilityCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildPhysicalFacts(reading: reading)
         // Nur Engine-Ausgabe — keine Neubewertung in Analyzer/UI.
         facts += EvidenceEngine.buildFacts(evidence, reading: reading, profile: profile)
@@ -222,6 +228,34 @@ enum IntegrityAnalyzer {
             reading.hiddenTuningDetected = true
         } else if reading.hiddenTuningDetected == nil {
             reading.hiddenTuningDetected = false
+        }
+    }
+
+    /// Zero Start auch aus Rohregistern nachziehen (ältere Dumps / Builds ohne startSpeedKmh).
+    static func backfillStartSpeedFromRawRegisters(_ reading: inout IntegrityReading) {
+        guard reading.startSpeedKmh == nil else { return }
+        guard let raw = reading.rawRegisters.last(where: { $0.name == "vcu_g3_startspd" }) else { return }
+        if let decoded = raw.valueDecoded {
+            let digits = decoded
+                .replacingOccurrences(of: ",", with: ".")
+                .split(whereSeparator: { !$0.isNumber && $0 != "." && $0 != "-" })
+                .first
+                .flatMap { Double($0) }
+            if let kmh = digits, kmh >= 0, kmh <= 40 {
+                reading.startSpeedKmh = kmh
+                return
+            }
+        }
+        // Fallback: wire-order Hex → LE u16 (z. B. "0000", "0500").
+        let hex = raw.valueHex
+            .replacingOccurrences(of: "0x", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: " ", with: "")
+        guard hex.count == 4, let lo = UInt8(hex.prefix(2), radix: 16),
+              let hi = UInt8(hex.suffix(2), radix: 16) else { return }
+        let u = UInt16(lo) | (UInt16(hi) << 8)
+        let kmh = u <= 120 ? RegisterScale.kmhWhole(u) : RegisterScale.kmh(u)
+        if kmh >= 0, kmh <= 40 {
+            reading.startSpeedKmh = kmh
         }
     }
 
@@ -638,6 +672,59 @@ enum IntegrityAnalyzer {
         return facts
     }
 
+    /// Config-Register nur dokumentieren (SHU-Parität lesend — nie schreiben).
+    private static func buildConfigRegisterFacts(
+        reading: IntegrityReading,
+        profile: ScooterProfile
+    ) -> [MeasuredFact] {
+        var facts: [MeasuredFact] = []
+        let stockMax = profile.stockMaxGear
+
+        func gearRow(id: String, title: String, value: Int?, register: String) {
+            guard let value else { return }
+            let over = value > stockMax
+            facts.append(MeasuredFact(
+                id: id,
+                group: .config,
+                title: title,
+                auslesewert: "\(value)",
+                sollwert: "≤ \(stockMax) (Serie)",
+                status: over ? .abweichend : .regelkonform,
+                bewertung: over ? "über Serienfreigabe" : "dokumentiert (nur Lesen)",
+                erlaeuterung: "VCU \(register) — Gang-/Leistungsstufe, nur ausgelesen.",
+                raw: "\(value)"
+            ))
+        }
+        gearRow(id: "config.gear.s", title: "S-Gang-Limit", value: reading.gearLimitS, register: "rSGear 0x6E")
+        gearRow(id: "config.gear.e", title: "E-Gang-Limit", value: reading.gearLimitE, register: "rEGear 0x79")
+        gearRow(id: "config.gear.d", title: "D-Gang-Limit", value: reading.gearLimitD, register: "rDGear 0x7A")
+
+        // Zero Start steht bereits als eigener Messwert `zero.start` im Bericht.
+
+        func flagRow(id: String, title: String, hex: String?, register: String) {
+            guard let hex else { return }
+            let odd = hex.uppercased() == "0XFFFF" || hex.uppercased().hasPrefix("0XFF")
+            facts.append(MeasuredFact(
+                id: id,
+                group: .config,
+                title: title,
+                auslesewert: hex,
+                sollwert: "serienüblich / 0x0000…",
+                status: odd && id.contains("enc") ? .abweichend : .regelkonform,
+                bewertung: "Rohflag dokumentiert (nur Lesen)",
+                erlaeuterung: "VCU \(register) — Bitmuster modellabhängig, keine Schreibfunktion in ScooterCheck.",
+                raw: hex
+            ))
+        }
+        flagRow(id: "config.bool", title: "Bool-Register", hex: reading.configBoolHex, register: "rBool 0x1C")
+        flagRow(id: "config.fun", title: "FunBool", hex: reading.configFunHex, register: "rFun 0x1D")
+        flagRow(id: "config.fun2", title: "FunBool2", hex: reading.configFun2Hex, register: "rFun2 0x1E")
+        flagRow(id: "config.fun3", title: "FunBool3", hex: reading.configFun3Hex, register: "rFun3 0x1F")
+        flagRow(id: "config.encflag", title: "EncFlag", hex: reading.configEncFlagHex, register: "rEncFlag 0xE8")
+
+        return facts
+    }
+
     private static func buildOdometerFacts(reading: IntegrityReading) -> [MeasuredFact] {
         [
             MeasuredFact(
@@ -1050,7 +1137,7 @@ enum IntegrityAnalyzer {
         let stockMax = profile.stockMaxGear
         let modeOverStock = (reading.gearMode ?? 0) > stockMax
         let maxOverStock = (maxGear ?? 0) > stockMax
-        return [
+        var facts = [
             MeasuredFact(
                 id: "gear.mode",
                 group: .gear,
@@ -1078,6 +1165,27 @@ enum IntegrityAnalyzer {
                 raw: maxGear.map { String($0) }
             )
         ]
+
+        let start = reading.startSpeedKmh
+        let zeroStart = ZeroStart.isActive(start)
+        let flagZeroStart = zeroStart && profile.market != .us37
+        facts.append(MeasuredFact(
+            id: "zero.start",
+            group: .speed,
+            title: "Zero Start",
+            auslesewert: EvidenceEngine.zeroStartLabel(start) ?? "—",
+            sollwert: profile.market == .us37 ? "modellabhängig" : "Kickstart ≥ 3 km/h (Serie)",
+            status: start == nil
+                ? .nichtFeststellbar
+                : (flagZeroStart ? .erheblichAbweichend : .regelkonform),
+            bewertung: start == nil
+                ? "Nicht feststellbar"
+                : (flagZeroStart ? "Zero Start — nicht serienmäßig (Indiz)" : "Kickstart / Anfahrschwelle gesetzt"),
+            erlaeuterung: "Anfahrschwelle (VCU rStartSpeed). 0 km/h = Zero Start (Gas aus dem Stand). DE/EU-Serie hat das nicht — Hinweis auf Einstellungs-/Softwareeingriff.",
+            raw: start.map { String(format: "%.1f", $0) },
+            evidenceClass: flagZeroStart ? .indiz : nil
+        ))
+        return facts
     }
 
     private static func buildProtocolFacts(reading: IntegrityReading) -> [MeasuredFact] {
@@ -1244,6 +1352,8 @@ enum IntegrityAnalyzer {
                 && !$0.id.hasPrefix("evidence.")
                 && !$0.id.hasPrefix("diff.")
                 && !$0.id.hasPrefix("positive.")
+                // Akku-Verschleiß ist kein Manipulationsbefund.
+                && $0.group != .battery
         }
         for fact in critical {
             findings.append(Finding(
@@ -1390,11 +1500,12 @@ enum IntegrityAnalyzer {
                     rawHex: raw?.valueHex,
                     resetsOnPowerOff: false
                 )
-            case "speed.limit", "speed.max", "speed.peak":
+            case "speed.limit", "speed.max", "speed.peak", "zero.start":
                 let names: [String]
                 switch fact.id {
                 case "speed.peak": names = ["dis_trip_max", "tft_trip_max"]
                 case "speed.max": names = ["vcu_g3_maxspd", "vcu_g3_edmax"]
+                case "zero.start": names = ["vcu_g3_startspd"]
                 default: names = ["vcu_g3_maxspd", "dis_limit", "vcu_g3_edmax"]
                 }
                 let raw = names.compactMap { name in reading.rawRegisters.last(where: { $0.name == name }) }.first
@@ -1407,6 +1518,10 @@ enum IntegrityAnalyzer {
                 } else {
                     citation = fact.erlaeuterung
                 }
+                let enrichedClass: EvidenceClass = {
+                    if fact.id == "zero.start" { return .indiz }
+                    return fact.status == .erheblichAbweichend ? .indiz : .abweichung
+                }()
                 return MeasuredFact(
                     id: fact.id,
                     group: fact.group,
@@ -1418,7 +1533,7 @@ enum IntegrityAnalyzer {
                     erlaeuterung: citation,
                     raw: citation,
                     volatility: vol,
-                    evidenceClass: fact.status == .erheblichAbweichend ? .indiz : .abweichung,
+                    evidenceClass: enrichedClass,
                     sourceBoard: raw?.name.split(separator: "_").first.map(String.init) ?? "VCU",
                     sourceRegister: raw?.address ?? "—",
                     rawHex: raw?.valueHex,

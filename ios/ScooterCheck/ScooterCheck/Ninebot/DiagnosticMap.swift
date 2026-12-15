@@ -752,8 +752,14 @@ enum DiagnosticMap {
             }
 
         case "vcu_g3_startspd":
-            // Nur Anfahrgeschwindigkeit — niemals als Fahrtlimit übernehmen.
-            break
+            // Anfahrgeschwindigkeit / Zero Start — niemals als Fahrtlimit übernehmen.
+            // 0 km/h = Zero Start (Gas aus dem Stand); ≥ ~3 km/h = Kickstart (Serie DE/EU).
+            if let raw = Nb.u16(data) {
+                let kmh = raw <= 120 ? RegisterScale.kmhWhole(raw) : RegisterScale.kmh(raw)
+                if kmh >= 0, kmh <= 40 {
+                    reading.startSpeedKmh = kmh
+                }
+            }
 
         case "dis_rated", "vcu_g3_rated", "mcu_g3_rated":
             if let raw = Nb.u16(data),
@@ -869,19 +875,39 @@ enum DiagnosticMap {
             }
 
         case "vcu_g3_sgear", "vcu_g3_egear", "vcu_g3_dgear":
-            // Explizite Stufen-/Freigabe-Register (soweit modellabhängig belegt).
-            if let raw = Nb.u16(data), raw > 0 {
-                reading.gearMax = max(reading.gearMax ?? 0, Int(raw))
+            // Explizite Stufen-/Freigabe-Register (soweit modellabhängig belegt) — Einzelwerte nur dokumentieren.
+            if let raw = Nb.u16(data) {
+                let value = Int(raw)
+                switch spec.id {
+                case "vcu_g3_sgear": reading.gearLimitS = value
+                case "vcu_g3_egear": reading.gearLimitE = value
+                case "vcu_g3_dgear": reading.gearLimitD = value
+                default: break
+                }
+                if raw > 0 {
+                    reading.gearMax = max(reading.gearMax ?? 0, value)
+                }
             }
 
         case "vcu_g3_bool", "vcu_g3_fun", "vcu_g3_fun2", "vcu_g3_fun3", "vcu_g3_encflag",
              "g2_fun", "g2_encflag", "d_fun":
-            // Rohflags für Panic-resistente Heuristik (Bitmuster modellabhängig).
-            if let raw = Nb.u16(data), raw != 0 {
-                // Encryption-/Fun-Flags ≠ 0 allein kein belastbarer Hinweis — nur bei ungewöhnlichen Mustern.
-                if (spec.id == "vcu_g3_encflag" || spec.id == "g2_encflag"),
-                   raw == 0xFFFF || (raw & 0xFF00) == 0xFF00 {
-                    reading.fwAppCustom = true
+            // Rohflags für Panic-resistente Heuristik (Bitmuster modellabhängig) — nur Lesen.
+            if let raw = Nb.u16(data) {
+                let hex = "0x\(String(format: "%04X", raw))"
+                switch spec.id {
+                case "vcu_g3_bool": reading.configBoolHex = hex
+                case "vcu_g3_fun": reading.configFunHex = hex
+                case "vcu_g3_fun2": reading.configFun2Hex = hex
+                case "vcu_g3_fun3": reading.configFun3Hex = hex
+                case "vcu_g3_encflag": reading.configEncFlagHex = hex
+                default: break
+                }
+                if raw != 0 {
+                    // Encryption-/Fun-Flags ≠ 0 allein kein belastbarer Hinweis — nur bei ungewöhnlichen Mustern.
+                    if (spec.id == "vcu_g3_encflag" || spec.id == "g2_encflag"),
+                       raw == 0xFFFF || (raw & 0xFF00) == 0xFF00 {
+                        reading.fwAppCustom = true
+                    }
                 }
             }
 

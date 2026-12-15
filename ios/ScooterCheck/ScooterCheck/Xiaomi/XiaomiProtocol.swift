@@ -48,8 +48,11 @@ enum Xiaomi {
         static let totalMileage: UInt8 = 0xB4
         static let tripTime: UInt8 = 0x3A
         static let voltage: UInt8 = 0x34
-        static let cycleCount: UInt8 = 0x17
+        /// M365-BMS: 0x17 = BMS-Firmware, 0x18 = Nennkapazität (mAh), 0x19 = Ist-Kapazität (mAh),
+        /// 0x1B = volle Ladezyklen. Früher stand hier 0x17 — das las die Firmwareversion als Zyklen.
+        static let cycleCount: UInt8 = 0x1B
         static let designCapacity: UInt8 = 0x18
+        /// Ist-(Voll-)Kapazität laut BMS, nicht die momentane Restladung.
         static let remainCapacity: UInt8 = 0x19
         static let bmsFirmware: UInt8 = 0x17
         static let speedLimit: UInt8 = 0x72

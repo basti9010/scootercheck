@@ -298,6 +298,7 @@ enum ProtocolReportBuilder {
             hw.append(.init(key: "BLE-Stack", value: stack, kind: "measured"))
         }
         if !hw.isEmpty { groups.append(.init(title: "Hardware", rows: hw)) }
+        if let serials = ComponentSerialCheck.reportGroup(result: result) { groups.append(serials) }
 
         var fw: [ProtocolReportDocument.KeyValue] = []
         if let v = reading.fwVcu, !v.isEmpty { fw.append(.init(key: "VCU", value: v, kind: "measured")) }
@@ -317,6 +318,7 @@ enum ProtocolReportBuilder {
             fw.append(.init(key: fact.title, value: "\(fact.auslesewert) (Soll: \(fact.sollwert))", kind: "interpreted"))
         }
         if !fw.isEmpty { groups.append(.init(title: "Firmwarestände", rows: fw)) }
+        if let battery = BatteryHealthCheck.reportGroup(result: result) { groups.append(battery) }
 
         var region: [ProtocolReportDocument.KeyValue] = []
         let snRegion = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)
@@ -339,6 +341,7 @@ enum ProtocolReportBuilder {
             region.append(.init(key: "Custom-App-Flag", value: custom ? "gesetzt" : "nicht gesetzt", kind: "measured"))
         }
         if !region.isEmpty { groups.append(.init(title: "Region und Konfiguration", rows: region)) }
+        if let odometer = OdometerPlausibilityCheck.reportGroup(result: result) { groups.append(odometer) }
 
         var speed: [ProtocolReportDocument.KeyValue] = []
         if let lim = reading.speedLimitKmh {
@@ -370,6 +373,7 @@ enum ProtocolReportBuilder {
             modes.append(.init(key: fact.title, value: fact.auslesewert, kind: "interpreted"))
         }
         if !modes.isEmpty { groups.append(.init(title: "Betriebsmodi", rows: modes)) }
+        if let errors = ErrorCodeCatalog.reportGroup(result: result) { groups.append(errors) }
 
         return groups
     }
