@@ -76,13 +76,32 @@ final class UXRedesign31M3Tests: XCTestCase {
 
     // MARK: - 5.2 Kernfakten / Urteil
 
-    func testKeyFactsAlwaysListFiveCorePointsInOrder() {
+    func testKeyFactsAlwaysListSixCorePointsInOrder() {
         for kind in IntegrityAnalyzer.DemoKind.allCases {
             let result = IntegrityAnalyzer.demoResult(kind, profile: .zt3ProD)
             let facts = ReportKeyFactsBuilder.make(result: result)
-            XCTAssertEqual(facts.map(\.id), ["speed", "firmware", "serial", "odometer", "battery"], "\(kind)")
+            XCTAssertEqual(facts.map(\.id), ["speed", "zeroStart", "firmware", "serial", "odometer", "battery"], "\(kind)")
             XCTAssertTrue(facts.allSatisfy { !$0.value.isEmpty && !$0.title.isEmpty })
         }
+    }
+
+    func testZeroStartIsOwnKeyFactAndDoesNotColourSpeed() {
+        let base = IntegrityAnalyzer.demoResult(.stock, profile: .zt3ProD)
+        var reading = base.reading
+        reading.startSpeedKmh = 0
+        let active = IntegrityAnalyzer.analyze(reading: reading, profile: .zt3ProD)
+        let facts = Dictionary(uniqueKeysWithValues: ReportKeyFactsBuilder.make(result: active).map { ($0.id, $0) })
+        XCTAssertEqual(facts["zeroStart"]?.value, "aktiv")
+        XCTAssertEqual(facts["zeroStart"]?.tone, .alert)
+        if !ReportKeyFactsBuilder.speedExceedsRated(active) {
+            XCTAssertNotEqual(facts["speed"]?.tone, .alert)
+        }
+
+        reading.startSpeedKmh = 3
+        let kick = IntegrityAnalyzer.analyze(reading: reading, profile: .zt3ProD)
+        let kickFact = ReportKeyFactsBuilder.make(result: kick).first { $0.id == "zeroStart" }
+        XCTAssertEqual(kickFact?.value, "aus (ab 3 km/h)")
+        XCTAssertEqual(kickFact?.tone, .ok)
     }
 
     func testStockDemoNeverClaimsConfirmedStock() {

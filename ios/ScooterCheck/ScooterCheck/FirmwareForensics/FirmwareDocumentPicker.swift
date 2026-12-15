@@ -37,6 +37,25 @@ enum FirmwareDocumentPickerPresenter {
         host.present(picker, animated: true)
     }
 
+    /// 5.2: „Sichern in Dateien“ direkt — ein Tipp auf „PDF speichern“, kein Teilen-Umweg.
+    @MainActor
+    static func presentExport(
+        url: URL,
+        onSaved: @escaping (URL) -> Void,
+        onCancel: (() -> Void)? = nil
+    ) {
+        guard let host = topViewController() else {
+            onCancel?()
+            return
+        }
+        let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        picker.shouldShowFileExtensions = true
+        let delegate = Delegate(onPick: onSaved, onCancel: onCancel)
+        objc_setAssociatedObject(picker, &AssociateKeys.delegate, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        picker.delegate = delegate
+        host.present(picker, animated: true)
+    }
+
     @MainActor
     private static func topViewController(
         base: UIViewController? = {

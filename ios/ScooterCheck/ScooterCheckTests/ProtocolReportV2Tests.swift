@@ -125,6 +125,22 @@ final class ProtocolReportV2Tests: XCTestCase {
         }
     }
 
+    func testFirstPageStartsWithVerdictAndKeyFacts() throws {
+        let result = IntegrityAnalyzer.demoResult(.stock, profile: .zt3ProD)
+        var session = CheckSession(profile: .zt3ProD, result: result)
+        session.protocolNumber = "SC-GLANCE-008"
+        let data = try ProtocolPDF.render(session: session, result: result)
+        let pdf = try XCTUnwrap(PDFDocument(data: data))
+        let first = pdf.page(at: 0)?.string ?? ""
+        XCTAssertTrue(first.contains("Ergebnis auf einen Blick"))
+        XCTAssertTrue(first.contains("Die wichtigsten Fakten"))
+        XCTAssertTrue(first.contains(ReportKeyFactsBuilder.headline(result: result)))
+        for fact in ReportKeyFactsBuilder.make(result: result) {
+            XCTAssertTrue(first.contains(fact.title), "Missing key fact \(fact.title)")
+        }
+        XCTAssertFalse(first.contains("Serienzustand bestätigt"))
+    }
+
     func testExportWhileOpenStillProducesReadyFile() throws {
         // Regression: investigation export package path remains usable with open flag.
         let temp = FileManager.default.temporaryDirectory

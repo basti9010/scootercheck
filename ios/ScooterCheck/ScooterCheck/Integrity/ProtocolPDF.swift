@@ -184,6 +184,7 @@ enum ProtocolPDF {
         return renderer.pdfData { context in
             var y = beginStyledPage(context)
             y = drawV2Letterhead(context: context, document: document, y: y)
+            y = drawV2AtAGlance(context: context, result: result, y: y)
             y = drawV2Overview(context: context, document: document, y: y)
             y = drawV2Identification(context: context, document: document, y: y)
             y = drawV2Technical(context: context, document: document, y: y)
@@ -252,6 +253,64 @@ enum ProtocolPDF {
             color: Theme.UI.muted
         )
         return cursor + sectionGap
+    }
+
+    /// 5.2: Seite 1 wie der Bericht in der App — Urteil in einem Satz + die Kernfakten (inkl. Zero Start).
+    /// Nie „original bestätigt“: Formulierungen kommen aus `ReportKeyFactsBuilder`.
+    private static func drawV2AtAGlance(
+        context: UIGraphicsPDFRendererContext,
+        result: IntegrityResult,
+        y: CGFloat
+    ) -> CGFloat {
+        var cursor = ensureSpace(context: context, y: y, needed: 200)
+        cursor = drawHeading("Ergebnis auf einen Blick", at: cursor)
+        let verdictColor = Theme.UI.verdict(result.verdict)
+        cursor = drawText(
+            Theme.verdictBadgeTitle(result.verdict).uppercased(),
+            at: cursor,
+            font: bodyFont(size: 9, weight: .semibold),
+            color: verdictColor
+        )
+        cursor = drawText(
+            ReportKeyFactsBuilder.headline(result: result),
+            at: cursor,
+            font: titleFont(size: 17),
+            color: Theme.UI.text
+        )
+        if let sentence = ReportKeyFactsBuilder.speedSentence(result: result) {
+            cursor = drawParagraph(sentence, at: cursor, font: bodyFont(size: 10), color: Theme.UI.text)
+        }
+        cursor += 6
+        cursor = drawSubheading("Die wichtigsten Fakten", at: cursor)
+        for fact in ReportKeyFactsBuilder.make(result: result) {
+            cursor = ensureSpace(context: context, y: cursor, needed: lineHeight * 2)
+            let titleEnd = drawText(fact.title, at: cursor, font: bodyFont(size: 10), color: Theme.UI.muted)
+            let valueEnd = drawText(
+                fact.value,
+                at: cursor,
+                font: bodyFont(size: 10, weight: .semibold),
+                color: keyFactColor(fact.tone),
+                indent: 150
+            )
+            let referenceEnd = drawText(
+                fact.reference,
+                at: cursor,
+                font: bodyFont(size: 9),
+                color: Theme.UI.muted,
+                indent: 300
+            )
+            cursor = max(titleEnd, valueEnd, referenceEnd)
+        }
+        return cursor + sectionGap
+    }
+
+    private static func keyFactColor(_ tone: ReportKeyFact.Tone) -> UIColor {
+        switch tone {
+        case .ok: return Theme.UI.accent
+        case .warn: return Theme.UI.warn
+        case .alert: return Theme.UI.danger
+        case .neutral, .unknown: return Theme.UI.text
+        }
     }
 
     private static func drawV2Overview(
@@ -898,8 +957,19 @@ final class NamedShareFile: NSObject, UIActivityItemSource {
 // MARK: - SwiftUI Convenience
 
 extension View {
-    func shareIntegrityPack(session: CheckSession, result: IntegrityResult, isPresented: Binding<Bool>) -> some View {
-        modifier(IntegrityPackShareModifier(session: session, result: result, isPresented: isPresented))
+    /// 5.2: Standard = nur das Bericht-PDF; `includeAllFiles` legt Rohdaten-PDF + JSON dazu.
+    func shareIntegrityPack(
+        session: CheckSession,
+        result: IntegrityResult,
+        includeAllFiles: Bool = false,
+        isPresented: Binding<Bool>
+    ) -> some View {
+        modifier(IntegrityPackShareModifier(
+            session: session,
+            result: result,
+            includeAllFiles: includeAllFiles,
+            isPresented: isPresented
+        ))
     }
 
     func sharePackURLs(_ packURLs: Binding<ProtocolPack.PackURLs?>, subject: String, isPresented: Binding<Bool>) -> some View {
@@ -910,6 +980,7 @@ extension View {
 private struct IntegrityPackShareModifier: ViewModifier {
     let session: CheckSession
     let result: IntegrityResult
+    var includeAllFiles: Bool = false
     @Binding var isPresented: Bool
     @State private var packURLs: ProtocolPack.PackURLs?
     @State private var errorMessage: String?
@@ -919,14 +990,16 @@ private struct IntegrityPackShareModifier: ViewModifier {
             .sheet(isPresented: $isPresented, onDismiss: { packURLs = nil; errorMessage = nil }) {
                 if let packURLs {
                     ActivityShare(
-                        items: shareItems(from: packURLs, protocolNumber: session.protocolNumber),
-                        subject: "ScooterCheck Protokoll \(session.protocolNumber)"
+                        items: includeAllFiles
+                            ? shareItems(from: packURLs, protocolNumber: session.protocolNumber)
+                            : reportOnlyShareItems(from: packURLs, protocolNumber: session.protocolNumber),
+                        subject: "ScooterCheck Prüfbericht \(session.protocolNumber)"
                     )
                 } else if let errorMessage {
                     Text(errorMessage)
                         .padding()
                 } else {
-                    ProgressView("Protokoll für AirDrop wird erstellt…")
+                    ProgressView("Prüfbericht wird erstellt…")
                         .task { await preparePack() }
                 }
             }
@@ -968,6 +1041,17 @@ private struct PackURLsShareModifier: ViewModifier {
                 }
             }
     }
+}
+
+/// Für Empfänger reicht meist der Bericht — Rohdaten/JSON nur auf Wunsch („Alle Dateien teilen“).
+private func reportOnlyShareItems(from pack: ProtocolPack.PackURLs, protocolNumber: String) -> [Any] {
+    [
+        NamedShareFile(
+            url: pack.pdfURL,
+            title: "ScooterCheck \(protocolNumber) Bericht.pdf",
+            utType: "com.adobe.pdf"
+        )
+    ]
 }
 
 private func shareItems(from pack: ProtocolPack.PackURLs, protocolNumber: String) -> [Any] {

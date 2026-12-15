@@ -35,6 +35,8 @@ struct ContentView: View {
     @State private var auslesenListSort: BleDeviceListSort = AppSettings.shared.auslesenListSort
     @State private var auslesenHideNameless = AppSettings.shared.auslesenHideNameless
     @State private var showShare = false
+    /// 5.2: Teilen = nur Bericht-PDF; „Alle Dateien teilen“ legt Rohdaten + JSON dazu.
+    @State private var shareAllFiles = false
     @State private var busy = false
     /// Prüfungsübersicht: Aktiv | Archiv (bound into ProtocolHistoryOverviewView)
     @State private var historyShelf: ProtocolHistoryShelf = .active
@@ -256,6 +258,7 @@ struct ContentView: View {
             .shareIntegrityPack(
                 session: session ?? CheckSession(profile: profile),
                 result: result ?? IntegrityAnalyzer.demoResult(.stock, profile: profile),
+                includeAllFiles: shareAllFiles,
                 isPresented: $showShare
             )
             .overlay(alignment: .top) {
@@ -1801,16 +1804,22 @@ struct ContentView: View {
                 }
 
                 HStack(spacing: Theme.Space.sm) {
+                    // 5.2: Ein Tipp → PDF erzeugen, in den Akten ablegen, „Sichern in Dateien“ öffnen.
                     ScootActionPrimaryButton(
-                        title: "Speichern",
+                        title: "PDF speichern",
                         systemImage: "square.and.arrow.down",
                         enabled: primaryEnabled && !saveBusy,
                         busy: saveBusy || (busy && !isComparisonFlowActive)
                     ) {
-                        persistCurrentSession(announce: true)
+                        savePDFToFiles()
                     }
 
                     Menu {
+                        Button {
+                            persistCurrentSession(announce: true)
+                        } label: {
+                            Label("Nur in der App speichern", systemImage: "tray.and.arrow.down")
+                        }
                         Button {
                             copyForensicReportV4Text()
                         } label: {
@@ -1819,9 +1828,17 @@ struct ContentView: View {
                         Button {
                             // Teilen ≠ Speichern — Persistenz vorher, aber ohne Erfolgs-Toast-Spam.
                             _ = persistCurrentSession(announce: false)
+                            shareAllFiles = false
                             showShare = true
                         } label: {
-                            Label("Teilen", systemImage: "square.and.arrow.up")
+                            Label("Bericht teilen", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            _ = persistCurrentSession(announce: false)
+                            shareAllFiles = true
+                            showShare = true
+                        } label: {
+                            Label("Alle Dateien teilen (inkl. Rohdaten, JSON)", systemImage: "doc.on.doc.fill")
                         }
                         Button {
                             startStandalonePowerCycle()
@@ -1969,6 +1986,36 @@ struct ContentView: View {
             session = newSession
             return persistSession(newSession, announce: announce)
         }
+    }
+
+    /// 5.2: Prüfbericht-PDF mit einem Tipp aufs Handy (Dateien) — legt die Untersuchung
+    /// zugleich in den Akten ab. Teilen (PDF+JSON, AirDrop …) bleibt im Menü.
+    private func savePDFToFiles() {
+        guard let result else {
+            presentSaveFeedback(.failure("Keine Untersuchung zum Speichern."))
+            return
+        }
+        saveBusy = true
+        _ = persistCurrentSession(announce: false)
+        let current = session ?? CheckSession(
+            id: result.sessionId,
+            profile: profile,
+            reading: result.reading,
+            result: result
+        )
+        let pack: ProtocolPack.PackURLs
+        do {
+            pack = try ProtocolPack.makePack(session: current, result: result)
+        } catch {
+            saveBusy = false
+            presentSaveFeedback(.failure("PDF konnte nicht erstellt werden."))
+            return
+        }
+        saveBusy = false
+        FirmwareDocumentPickerPresenter.presentExport(
+            url: pack.pdfURL,
+            onSaved: { _ in presentSaveFeedback(.success("PDF gespeichert")) }
+        )
     }
 
     /// Prüfbericht 4.0 — verständlicher Fließtext ohne Markdown in die Zwischenablage.
