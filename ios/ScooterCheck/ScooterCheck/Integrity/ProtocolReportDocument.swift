@@ -318,6 +318,7 @@ enum ProtocolReportBuilder {
             fw.append(.init(key: fact.title, value: "\(fact.auslesewert) (Soll: \(fact.sollwert))", kind: "interpreted"))
         }
         if !fw.isEmpty { groups.append(.init(title: "Firmwarestände", rows: fw)) }
+        if let battery = BatteryHealthCheck.reportGroup(result: result) { groups.append(battery) }
 
         var region: [ProtocolReportDocument.KeyValue] = []
         let snRegion = TrackClassifier.serialRegion(for: reading.serialDisplay ?? reading.serialVcu)

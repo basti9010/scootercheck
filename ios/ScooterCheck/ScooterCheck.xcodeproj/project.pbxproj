@@ -79,6 +79,7 @@
 		A1000000000000000000008B /* LiveTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008B /* LiveTelemetry.swift */; };
 		A1000000000000000000C58B /* ShuDeepReadout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C58B /* ShuDeepReadout.swift */; };
 		A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C58A /* ShuDeepReadoutTests.swift */; };
+		3159BA86CD3EBA02A0B82761 /* BatteryHealthCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DF1D8B5F0E872DB379F5C9 /* BatteryHealthCheckTests.swift */; };
 		A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */; };
 		A1000000000000000000008C /* LiveTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008C /* LiveTelemetryTests.swift */; };
 		A1000000000000000000008D /* MinimalZipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000008D /* MinimalZipReader.swift */; };
@@ -165,6 +166,7 @@
 		A10000000000000000000024 /* KnownScooterAliasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* KnownScooterAliasTests.swift */; };
 		A10000000000000000000025 /* IdentifyCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000025 /* IdentifyCommandTests.swift */; };
 		A10000000000000000000013 /* CustomFirmwareDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* CustomFirmwareDiff.swift */; };
+		11A9AC035CF991F380626D84 /* BatteryHealthCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 901E4E76F47CEDE7ADC25310 /* BatteryHealthCheck.swift */; };
 		A10000000000000000000014 /* EvidenceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* EvidenceEngine.swift */; };
 		A10000000000000000000015 /* AttributionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* AttributionEngine.swift */; };
 		A10000000000000000000016 /* AttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* AttributionEngineTests.swift */; };
@@ -388,6 +390,7 @@
 		5B2B69638B861D97313427C7 /* ComponentSerialCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentSerialCheckTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enc2PairingPasswordTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C58A /* ShuDeepReadoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuDeepReadoutTests.swift; sourceTree = "<group>"; };
+		48DF1D8B5F0E872DB379F5C9 /* BatteryHealthCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHealthCheckTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000C58B /* ShuDeepReadout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuDeepReadout.swift; sourceTree = "<group>"; };
 		B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShuFirmwareDecodeTests.swift; sourceTree = "<group>"; };
 		B100000000000000000000F6 /* AdminUserEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminUserEditView.swift; sourceTree = "<group>"; };
@@ -431,6 +434,7 @@
 		B10000000000000000000024 /* KnownScooterAliasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownScooterAliasTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000025 /* IdentifyCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentifyCommandTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000014 /* CustomFirmwareDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomFirmwareDiff.swift; sourceTree = "<group>"; };
+		901E4E76F47CEDE7ADC25310 /* BatteryHealthCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHealthCheck.swift; sourceTree = "<group>"; };
 		B10000000000000000000015 /* EvidenceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvidenceEngine.swift; sourceTree = "<group>"; };
 		B10000000000000000000016 /* AttributionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionEngine.swift; sourceTree = "<group>"; };
 		B10000000000000000000017 /* AttributionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionEngineTests.swift; sourceTree = "<group>"; };
@@ -772,6 +776,7 @@
 				B10000000000000000000013 /* StockFirmwareCatalog.swift */,
 				B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */,
 				B10000000000000000000014 /* CustomFirmwareDiff.swift */,
+				901E4E76F47CEDE7ADC25310 /* BatteryHealthCheck.swift */,
 				B10000000000000000000015 /* EvidenceEngine.swift */,
 				B10000000000000000000016 /* AttributionEngine.swift */,
 				B10000000000000000000018 /* EvidenceExplanationEngine.swift */,
@@ -878,6 +883,7 @@
 				5B2B69638B861D97313427C7 /* ComponentSerialCheckTests.swift */,
 				B1000000000000000000C57A /* Enc2PairingPasswordTests.swift */,
 				B1000000000000000000C58A /* ShuDeepReadoutTests.swift */,
+				48DF1D8B5F0E872DB379F5C9 /* BatteryHealthCheckTests.swift */,
 				B1000000000000000000C59A /* ShuFirmwareDecodeTests.swift */,
 				B1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift */,
 				B10000000000000000000B34 /* AuthCredentialsNormalizerTests.swift */,
@@ -1218,6 +1224,7 @@
 				A10000000000000000000012 /* StockFirmwareCatalog.swift in Sources */,
 				A10000000000000000000021 /* StockFirmwareCatalogRemote.swift in Sources */,
 				A10000000000000000000013 /* CustomFirmwareDiff.swift in Sources */,
+				11A9AC035CF991F380626D84 /* BatteryHealthCheck.swift in Sources */,
 				A10000000000000000000014 /* EvidenceEngine.swift in Sources */,
 				A10000000000000000000015 /* AttributionEngine.swift in Sources */,
 				A10000000000000000000017 /* EvidenceExplanationEngine.swift in Sources */,
@@ -1297,6 +1304,7 @@
 				064CF98520E63F96E0953212 /* ComponentSerialCheckTests.swift in Sources */,
 				A1000000000000000000C57A /* Enc2PairingPasswordTests.swift in Sources */,
 				A1000000000000000000C58A /* ShuDeepReadoutTests.swift in Sources */,
+				3159BA86CD3EBA02A0B82761 /* BatteryHealthCheckTests.swift in Sources */,
 				A1000000000000000000C59A /* ShuFirmwareDecodeTests.swift in Sources */,
 				A1000000000000000000C5A2 /* ScooterCheck5VehicleIntelligenceTests.swift in Sources */,
 				A10000000000000000000A34 /* AuthCredentialsNormalizerTests.swift in Sources */,
