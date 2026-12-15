@@ -589,7 +589,14 @@ enum IntegrityAnalyzer {
             auslesewert: analysis.summaryLine.isEmpty ? "—" : analysis.summaryLine,
             sollwert: analysis.hasCatalog ? "Alle Module im Serienkatalog" : "Dokumentierte Serienversionen",
             status: analysis.overallStatus,
-            bewertung: analysis.overallBewertung,
+            bewertung: {
+                // Versionsnummern im Katalog heißen nicht „Serie“: SHFW behält die Serien-Versionsnummern.
+                let cfw = reading.deepStatus?.shfwMarker?.lowercased().contains("cfw.sh") == true
+                if cfw, analysis.customCount == 0, analysis.notInCatalogCount == 0, analysis.readCount > 0 {
+                    return "Versionsnummern wie Serie — trotzdem Custom-Firmware erkannt (Kennung „cfw.sh“); Custom-Firmware behält die Serien-Versionsnummern"
+                }
+                return analysis.overallBewertung
+            }(),
             erlaeuterung: "Lesende Auswertung der Modul-Firmware (MCU/BLE/BMS/VCU) inkl. Rohwert und Abgleich mit öffentlich bekannten Serienständen. Kein Flash/Dump der Binary — nur Versionsregister. Custom-FW kann Versionen fälschen; dann zählen persistente Marker.",
             raw: [
                 "read=\(analysis.readCount)",
@@ -643,16 +650,17 @@ enum IntegrityAnalyzer {
             facts.append(MeasuredFact(
                 id: "fw.mcu.feedback",
                 group: .firmware,
-                title: "MCU-Versionsfeedback (VCU 22-18)",
+                title: "MCU-Version über VCU (Adresse 0x16, Reg. 0x18)",
                 auslesewert: fb,
                 sollwert: reading.fwMcu.map { "Primär MCU \($0)" } ?? "Dokumentiert, getrennt von Primär-MCU",
                 status: .regelkonform,
                 bewertung: fb == reading.fwMcu
-                    ? "Entspricht Primär-MCU"
-                    : "Separater Feedbackwert — nicht mit Primär-MCU vermischen",
+                    ? "Entspricht MCU-Board-Register"
+                    : "Diesen Wert zeigt SHU als MCU-Firmware; das MCU-Board-Register liefert einen anderen Wert",
                 erlaeuterung: """
-                VCU-Register 0x18 (g3_mcu_fw_fb). Bei F3 Pro oft abweichend von der MCU-Board-Version \
-                (z. B. Feedback 1.5.7 vs. MCU 2.4.0). Semantik modellabhängig — getrennt dokumentiert.
+                Register 0x18 an Adresse 0x16 (g3_mcu_fw_fb). Beim F3 Pro zeigt die ScooterHacking Utility \
+                diesen Wert (z. B. 1.5.7) als MCU-Firmware. Das Register 0x19 an Adresse 0x02 (z. B. 2.4.0) \
+                hat eine noch nicht belegte Bedeutung und wird getrennt aufgeführt.
                 """,
                 raw: fb
             ))
@@ -662,10 +670,16 @@ enum IntegrityAnalyzer {
             id: "fw.app.custom",
             group: .firmware,
             title: "Custom-App-Firmware-Flag",
-            auslesewert: reading.fwAppCustom == true ? "gesetzt" : (reading.fwAppCustom == false ? "nicht gesetzt" : "—"),
+            auslesewert: reading.fwAppCustom == true ? "gesetzt" : (reading.fwAppCustom == false ? "nicht gesetzt" : "nicht ausgelesen"),
             sollwert: "nicht gesetzt",
             status: reading.fwAppCustom == true ? .erheblichAbweichend : (reading.fwAppCustom == nil ? .nichtFeststellbar : .regelkonform),
-            bewertung: reading.fwAppCustom == true ? "Custom-Firmware aktiv" : "Serienzustand",
+            bewertung: {
+                switch reading.fwAppCustom {
+                case .some(true): return "Custom-Firmware aktiv"
+                case .some(false): return "Flag nicht gesetzt (allein kein Nachweis für Serie)"
+                case .none: return "Nicht feststellbar — dieses Modell liefert das Flag nicht"
+                }
+            }(),
             erlaeuterung: "Flag für nicht-werkseitige Firmware-Installation.",
             raw: reading.fwAppCustom.map { String($0) }
         ))
@@ -1003,7 +1017,10 @@ enum IntegrityAnalyzer {
             reading.speedMaxKmh ?? 0,
             reading.peakSpeedKmh ?? 0
         )
-        let sessionActive = reading.hiddenTuningDetected == true || currentTempo >= threshold
+        let storedLimit = reading.speedLimitKmh ?? reading.speedMaxKmh ?? 0
+        let sessionActive = reading.hiddenTuningDetected == true
+            || currentTempo >= threshold
+            || storedLimit > profile.stockInternalLimitKmh + 1
 
         guard let prior = priorUnlock, prior.showsUnlock(threshold: threshold) else {
             return MeasuredFact(
@@ -1030,11 +1047,12 @@ enum IntegrityAnalyzer {
                 id: "flag.session.reset",
                 group: .flags,
                 title: "Session nach Ausschalten",
-                auslesewert: "Unlock aktiv · früher \(Format.kmh.format(Optional(prior.observedTempoKmh))) (\(prior.protocolNumber))",
+                auslesewert: "weiterhin erhöht · früher \(Format.kmh.format(Optional(prior.observedTempoKmh))) (\(prior.protocolNumber))",
                 sollwert: "persistente Marker / Vorher-Auslese",
-                status: .erheblichAbweichend,
-                bewertung: "Aktuell und früher erhöhtes Tempo — Protokoll \(prior.protocolNumber)",
-                erlaeuterung: "Frühere Auslese derselben Seriennummer zeigte bereits freigeschaltetes Tempo.",
+                // Kein eigener Befund: die Freigabe ist nicht weg, sie steht schon als Tempolimit im Bericht.
+                status: .nichtFeststellbar,
+                bewertung: "Nicht zurückgesetzt — erhöhte Freigabe besteht weiter (auch in Protokoll \(prior.protocolNumber))",
+                erlaeuterung: "Frühere Auslese derselben Seriennummer zeigte bereits erhöhtes Tempo; die aktuelle Auslese ebenso. Das ist kein Zurücksetzen nach dem Ausschalten.",
                 raw: prior.protocolNumber
             )
         }

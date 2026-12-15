@@ -161,7 +161,8 @@ enum ComponentSerialCheck {
             matchBewertung = "Indiz: \(boards) trägt eine andere Fahrzeug-SN — Bauteil möglicherweise aus einem anderen Fahrzeug"
         } else if comparable.count >= 2 {
             matchStatus = .regelkonform
-            matchBewertung = "Fahrzeug-SN auf \(comparable.count) Steuergeräten gleich"
+            let names = comparable.map { displayName(board: $0.board, reading: reading) }
+            matchBewertung = "Fahrzeug-SN stimmt überein (\(names.joined(separator: ", ")))"
         } else {
             matchStatus = .nichtFeststellbar
             matchBewertung = "Zu wenige vergleichbare Fahrzeug-SN (nur \(comparable.count))"
@@ -245,7 +246,11 @@ enum ComponentSerialCheck {
         guard outcome.hasData else { return nil }
         var rows: [ProtocolReportDocument.KeyValue] = outcome.entries.map { entry in
             // Die Nummern selbst stehen schon unter Fahrzeugidentifikation — hier nur die Einordnung.
-            .init(key: "\(entry.board)-SN", value: label(for: entry), kind: "interpreted")
+            .init(
+                key: displayName(board: entry.board, reading: result.reading),
+                value: label(for: entry, vehicleSerial: outcome.vehicleSerial),
+                kind: "interpreted"
+            )
         }
         for id in [factMatchId, factPlaceholderId, factHistoryId] {
             guard let fact = result.facts.first(where: { $0.id == id }) else { continue }
@@ -254,19 +259,74 @@ enum ComponentSerialCheck {
         return .init(title: "Seriennummern-Abgleich", rows: rows)
     }
 
-    static func label(for entry: Entry) -> String {
+    static func label(for entry: Entry, vehicleSerial: String? = nil) -> String {
         switch entry.kind {
         case .vehicle:
             switch entry.matchesVehicle {
-            case .some(true): return "Fahrzeug-SN, passt"
-            case .some(false): return "Fahrzeug-SN, weicht ab"
+            case .some(true):
+                guard let ref = normalized(vehicleSerial), let own = normalized(entry.serial), own != ref else {
+                    return "Fahrzeug-SN (Referenz)"
+                }
+                // F3 / F3 Pro: Fahrzeug 1EFH…, Steuergerät 1EFC… — nur der Kennbuchstabe an Stelle 4 unterscheidet sich.
+                if TrackClassifier.sameEnc2VehicleBody(own, ref) {
+                    let a = own[own.index(own.startIndex, offsetBy: 3)]
+                    let b = ref[ref.index(ref.startIndex, offsetBy: 3)]
+                    return "gleiche Fahrzeug-SN; 4. Zeichen \(a) statt \(b) ist die Steuergeräte-Kennung (werkseitig so)"
+                }
+                return "gleiche Fahrzeug-SN"
+            case .some(false): return "andere Fahrzeug-SN — weicht ab"
             case .none: return "Fahrzeug-SN"
             }
-        case .module: return "eigene Board-ID"
-        case .battery: return "Akku-SN"
+        case .module:
+            return isRawHexIdentifier(entry.serial)
+                ? "eigene Board-Kennung (nur Rohwert, keine lesbare SN)"
+                : "eigene Board-ID"
+        case .battery:
+            return isRawHexIdentifier(entry.serial)
+                ? "Akku-Kennung (nur Rohwert, keine lesbare SN)"
+                : "Akku-SN"
         case .placeholder: return "leer / Platzhalter"
         case .unknown: return "nicht zuordenbar"
         }
+    }
+
+    /// Anzeigename eines Boards im Bericht. Auf G3/F3/ZT3 kommt die „Display“-Nummer meist aus dem
+    /// Bluetooth-Namen (wie in SHU), nicht aus einem Display-Register.
+    static func displayName(board: String, reading: IntegrityReading) -> String {
+        guard board == "Display" else { return "\(board)-SN" }
+        return displaySerialFromRegister(reading) ? "Display-SN" : "Fahrzeug-SN (Bluetooth-Name)"
+    }
+
+    /// true, wenn die Fahrzeug-SN aus dem Display-Register (`dis_sn`) stammt.
+    static func displaySerialFromRegister(_ reading: IntegrityReading) -> Bool {
+        guard let sn = normalized(reading.serialDisplay) else { return false }
+        return reading.rawRegisters.contains { raw in
+            guard raw.name == "dis_sn" else { return false }
+            if normalized(raw.valueDecoded)?.contains(sn) == true { return true }
+            let hex = raw.valueHex.replacingOccurrences(of: " ", with: "")
+            var bytes: [UInt8] = []
+            var i = hex.startIndex
+            while let j = hex.index(i, offsetBy: 2, limitedBy: hex.endIndex), i < hex.endIndex {
+                if let b = UInt8(hex[i..<j], radix: 16) { bytes.append(b) }
+                i = j
+            }
+            let ascii = String(bytes: bytes.filter { $0 >= 0x20 && $0 < 0x7F }, encoding: .ascii)
+            return normalized(ascii)?.contains(sn) == true
+        }
+    }
+
+    /// Nicht lesbare Kennung: nur Hex-Zeichen, lang (≥ 16) — z. B. BLE/BMS-Register ohne ASCII-SN.
+    static func isRawHexIdentifier(_ value: String?) -> Bool {
+        guard let sn = normalized(value), sn.count >= 16 else { return false }
+        return sn.unicodeScalars.allSatisfy { CharacterSet(charactersIn: "0123456789ABCDEF").contains($0) }
+    }
+
+    /// Hex-Rohwert lesbar gruppiert („326B 0A85 …“).
+    static func groupedHex(_ value: String) -> String {
+        let chars = Array(value.replacingOccurrences(of: " ", with: ""))
+        return stride(from: 0, to: chars.count, by: 4)
+            .map { String(chars[$0..<min($0 + 4, chars.count)]) }
+            .joined(separator: " ")
     }
 
     // MARK: Helpers

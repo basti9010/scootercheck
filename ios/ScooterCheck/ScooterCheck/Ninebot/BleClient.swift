@@ -1975,11 +1975,17 @@ final class BleClient: NSObject, ObservableObject {
                     crypto: crypto,
                     mode: lengthMode
                 )
-                if let reg = ShuDeepReadout.findCfwMarker(in: blocks) {
-                    let label = scanBoard == mcuBoard ? "MCU" : "VCU"
+                // Erster Fund gewinnt (MCU wird zuerst durchsucht).
+                if deep.shfwMarker?.lowercased().contains("cfw.sh") != true,
+                   let reg = ShuDeepReadout.findCfwMarker(in: blocks) {
                     deep.shfwDetected = true
-                    deep.shfwMarker = String(format: "cfw.sh (%@ 0x%02X)", label, reg)
-                    deep.notes.append(String(format: "SHFW-Kennung „cfw.sh“ im %@-Register 0x%02X", label, reg))
+                    // Nur die gelesene Adresse speichern — keine MCU/VCU-Zuordnung behaupten:
+                    // Adresse 0x16 liefert auf x3 auch die MCU-Version, SHU zeigt „cfw.sh“ bei der MCU.
+                    deep.shfwMarker = ShuDeepReadout.cfwMarker(board: scanBoard.rawValue, register: reg)
+                    deep.notes.append(String(
+                        format: "SHFW-Kennung „cfw.sh“ gelesen über Adresse 0x%02X, Register 0x%02X",
+                        scanBoard.rawValue, reg
+                    ))
                 }
             }
         }

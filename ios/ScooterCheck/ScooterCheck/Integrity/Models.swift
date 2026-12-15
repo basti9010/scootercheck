@@ -311,11 +311,11 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
         let speedNote: String
         switch market {
         case .de20:
-            speedNote = "bauartbedingte Höchstgeschwindigkeit 20 km/h (DE / L1e-B)"
+            speedNote = "bauartbedingter Höchstgeschwindigkeit 20 km/h (DE, eKFV; zulässig bis 22 km/h)"
         case .eu25:
-            speedNote = "bauartbedingte Höchstgeschwindigkeit 25 km/h (EU)"
+            speedNote = "bauartbedingter Höchstgeschwindigkeit 25 km/h (EU)"
         case .us37:
-            speedNote = "marktübliche Höchstgeschwindigkeit ca. 37 km/h (US / ~23 mph)"
+            speedNote = "marktüblicher Höchstgeschwindigkeit ca. 37 km/h (US / ~23 mph)"
         }
         return """
         Soll-Profil für \(family.title) mit \(speedNote). \
@@ -323,6 +323,15 @@ enum ScooterProfile: String, CaseIterable, Codable, Identifiable, Sendable {
         Versicherungsschutz beeinträchtigen. Die App liest nur Diagnosedaten und \
         verändert keine Fahrzeugparameter.
         """
+    }
+
+    /// Einheitliche Soll-Angabe für Bericht und Befunde, z. B. „zulässig bis 22 km/h (Nennwert 20 km/h)“.
+    static func speedReference(_ profile: ScooterProfile) -> String {
+        let allowed = Int(profile.stockInternalLimitKmh.rounded())
+        let rated = Int(profile.ratedMaxKmh.rounded())
+        return allowed == rated
+            ? "zulässig bis \(allowed) km/h"
+            : "zulässig bis \(allowed) km/h (Nennwert \(rated) km/h)"
     }
 
     static func profiles(in family: ScooterFamily) -> [ScooterProfile] {

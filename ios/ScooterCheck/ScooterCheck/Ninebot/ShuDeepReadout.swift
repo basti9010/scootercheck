@@ -233,6 +233,35 @@ enum ShuDeepReadout {
         return nil
     }
 
+    /// Gespeicherte Form der Fundstelle, z. B. „cfw.sh (Board 0x16, Reg 0xC7)“.
+    static func cfwMarker(board: UInt8, register: UInt8) -> String {
+        String(format: "cfw.sh (Board 0x%02X, Reg 0x%02X)", board, register)
+    }
+
+    /// Lesbarer Text zur Fundstelle für Bericht/App. Versteht auch die alte Form „cfw.sh (VCU 0xC7)“
+    /// aus Build ≤ 914, die die Adresse 0x16 fälschlich als VCU-Register ausgab.
+    static func describeCfwMarker(_ marker: String) -> String {
+        let lower = marker.lowercased()
+        guard lower.contains("cfw.sh") else { return "„\(marker)“" }
+        func hex(after token: String) -> String? {
+            guard let r = marker.range(of: token) else { return nil }
+            let tail = marker[r.upperBound...]
+            guard let end = tail.firstIndex(where: { !($0.isHexDigit || $0 == "x") }) else { return String(tail) }
+            return String(tail[..<end])
+        }
+        var where_: String?
+        if let board = hex(after: "Board "), let reg = hex(after: "Reg ") {
+            where_ = "gelesen über Adresse \(board), Register \(reg)"
+        } else if let reg = hex(after: "VCU ") {
+            where_ = "gelesen über Adresse 0x16, Register \(reg)"
+        } else if let reg = hex(after: "MCU ") {
+            where_ = "gelesen über Adresse 0x02, Register \(reg)"
+        }
+        let base = "ScooterHacking-Firmware-Kennung „cfw.sh“"
+        guard let where_ else { return base }
+        return "\(base) (\(where_); SHU zeigt sie im Random-Register der MCU)"
+    }
+
     static func parseCellMillivolts(_ data: Data) -> [Int] {
         guard data.count >= 2 else { return [] }
         var out: [Int] = []

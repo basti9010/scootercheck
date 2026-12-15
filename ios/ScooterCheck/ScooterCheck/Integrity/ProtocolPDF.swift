@@ -719,9 +719,10 @@ enum ProtocolPDF {
         alignment: NSTextAlignment = .left,
         indent: CGFloat = 0,
         continueSameLine: Bool = false,
-        xOffset: CGFloat = 0
+        xOffset: CGFloat = 0,
+        maxWidth: CGFloat? = nil
     ) -> CGFloat {
-        let width = contentWidth - indent
+        let width = min(contentWidth - indent, maxWidth ?? .greatestFiniteMagnitude)
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = alignment
         let attrs: [NSAttributedString.Key: Any] = [
@@ -754,14 +755,16 @@ enum ProtocolPDF {
         valueColor: UIColor = Theme.UI.text
     ) -> CGFloat {
         let keyWidth: CGFloat = 150
-        _ = drawText(key, at: y, font: bodyFont(size: 10), color: Theme.UI.muted)
-        return drawText(
+        // Lange Beschriftungen umbrechen statt in den Wert zu laufen (z. B. „Seriennummern-Abgleich der Steuergeräte“).
+        let keyEnd = drawText(key, at: y, font: bodyFont(size: 10), color: Theme.UI.muted, maxWidth: keyWidth - 10)
+        let valueEnd = drawText(
             value,
             at: y,
             font: bodyFont(size: 10, weight: .medium),
             color: valueColor,
             indent: keyWidth
         )
+        return max(keyEnd, valueEnd)
     }
 
     private static func drawTableHeader(at y: CGFloat) -> CGFloat {
