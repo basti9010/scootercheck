@@ -5,6 +5,10 @@ struct ContentView: View {
     @StateObject private var ble = BleClient()
     @StateObject private var ui50Nav = AppNavigationCoordinator()
     @StateObject private var telemetryRecorder = TelemetryRecorder()
+    /// Demo ohne Roller (Vorführung / App-Store-Prüfung) — eigener Recorder, nie gespeichert.
+    @StateObject private var demoMode = DemoModeController()
+    @State private var showDemoPicker = false
+    @State private var profileBeforeDemo: ScooterProfile?
     @StateObject private var dashboardStore = DashboardConfigurationStore()
     @StateObject private var expertStore = ExpertInspectorStore()
     @ObservedObject private var history = ProtocolHistoryStore.shared
@@ -94,6 +98,25 @@ struct ContentView: View {
         case mehr
     }
 
+    /// Aktiver Reiter im Prüfbericht (5.2).
+    @State private var resultSegment: ResultSegment = .bericht
+
+    enum ResultSegment: String, CaseIterable, Identifiable {
+        case bericht
+        case live
+        case rohdaten
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .bericht: return "Bericht"
+            case .live: return "Live"
+            case .rohdaten: return "Rohdaten"
+            }
+        }
+    }
+
     /// Unterziel in „E-Scooter finden“ (Hub / Radar / Wächter / Signal-Finder).
     @State private var findDestination: ScooterFindDestination = .hub
 
@@ -131,6 +154,13 @@ struct ContentView: View {
             }
         }
         return nil
+    }
+
+    /// Legacy-Fahrzeugmodus (zweite Tab-Leiste) nur bei aktivem Flag. 5.2: Live ist ein Reiter im Prüfbericht.
+    private var showsVehicleHost: Bool {
+        AppFeatureFlags.ui50AdaptiveNavigation
+            && AppFeatureFlags.vehicleChromeHostEnabled
+            && ui50Nav.presentsVehicleHost
     }
 
     /// Idle-Start ohne Scan; Geräte-UI sobald gesucht wird oder Geräte da sind.
@@ -200,6 +230,10 @@ struct ContentView: View {
             }
         }
         .onChange(of: screen) { newScreen in
+            // Demo endet, sobald der Bericht verlassen wird (Tab, Schließen, Menü).
+            if newScreen != .result, demoMode.isActive {
+                endDemo()
+            }
             guard AppFeatureFlags.ui50AdaptiveNavigation, !ui50Nav.isVehicleChrome else { return }
             ui50Nav.selectGeneral(generalTab(for: newScreen))
         }
@@ -235,7 +269,7 @@ struct ContentView: View {
     private var rootChrome: some View {
         ZStack(alignment: .bottom) {
             Theme.bg.ignoresSafeArea()
-            if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.presentsVehicleHost {
+            if showsVehicleHost {
                 VehicleChromeHost(
                     navigation: ui50Nav,
                     dashboardStore: dashboardStore,
@@ -452,18 +486,24 @@ struct ContentView: View {
             )
             .transition(.opacity)
         } else if screen == .overview {
-            ProtocolHistoryOverviewView(
-                history: history,
-                shelf: $historyShelf,
-                selecting: $historySelecting,
-                selectedIds: $selectedHistoryIds,
-                onNewCheck: { primaryAction() },
-                onOpen: { openHistoryEntry($0) }
-            )
+            VStack(spacing: 0) {
+                fahrzeugeTabSegmentHeader
+                ProtocolHistoryOverviewView(
+                    history: history,
+                    shelf: $historyShelf,
+                    selecting: $historySelecting,
+                    selectedIds: $selectedHistoryIds,
+                    onNewCheck: { primaryAction() },
+                    onOpen: { openHistoryEntry($0) }
+                )
+            }
             .transition(.opacity)
         } else if screen == .fahrzeuge {
-            FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
-                .transition(.opacity)
+            VStack(spacing: 0) {
+                fahrzeugeTabSegmentHeader
+                FahrzeugeOverviewView(onOpenAkte: { openHistoryEntry($0) })
+            }
+            .transition(.opacity)
         } else if screen == .result {
             resultNavigationStack
                 .transition(.opacity)
@@ -473,24 +513,214 @@ struct ContentView: View {
         }
     }
 
+    /// Tab Fahrzeuge (5.2): Fahrzeuge | Alle Berichte — ersetzt den eigenen Tab Akten.
+    private var fahrzeugeTabSegmentHeader: some View {
+        Picker(
+            "Ansicht",
+            selection: Binding(
+                get: { screen == .overview ? 1 : 0 },
+                set: { navigateFromMenu(to: $0 == 1 ? .overview : .fahrzeuge) }
+            )
+        ) {
+            Text("Fahrzeuge").tag(0)
+            Text("Alle Berichte").tag(1)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.vertical, Theme.Space.sm)
+        .accessibilityLabel("Fahrzeuge oder alle Berichte")
+    }
+
+    /// Reiter im Prüfbericht (5.2): Bericht | Live | Rohdaten. Live nur mit Verbindung oder Livedaten.
+    private var availableResultSegments: [ResultSegment] {
+        let liveAvailable = demoMode.isActive
+            || ble.isConnectedToScooter || ble.isLiveTelemetryActive || ble.liveTelemetry.hasAnyValue
+        return ResultSegment.allCases.filter { $0 != .live || liveAvailable }
+    }
+
+    private var effectiveResultSegment: ResultSegment {
+        availableResultSegments.contains(resultSegment) ? resultSegment : .bericht
+    }
+
     /// Eigenes NavigationStack für M3-Ebenen (Befunde / Erweiterte Daten), ohne Root-Zustand zu verlieren.
     private var resultNavigationStack: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+                if demoMode.isActive {
+                    demoStrip
+                } else if ble.isConnectedToScooter {
+                    resultConnectionStrip
+                }
+                if availableResultSegments.count > 1 {
+                    Picker("Ansicht", selection: $resultSegment) {
+                        ForEach(availableResultSegments) { segment in
+                            Text(segment.title).tag(segment)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, Theme.Space.page)
+                    .padding(.vertical, Theme.Space.sm)
+                }
+                resultSegmentContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(Theme.bg.ignoresSafeArea())
+            // Root: Nav-Bar aus (Chrome-X). Gepushte Ziele setzen eigenen inline-Titel + Back.
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    @ViewBuilder
+    private var resultSegmentContent: some View {
+        switch effectiveResultSegment {
+        case .bericht:
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.section) {
                     if let result {
                         resultCard(result)
-                        subjectAssignmentCard
+                        if !demoMode.isActive {
+                            subjectAssignmentCard
+                        }
                     }
                 }
                 .scootPagePadding()
                 .padding(.top, Theme.Space.sm)
                 .padding(.bottom, scrollBottomPadding)
             }
-            .background(Theme.bg.ignoresSafeArea())
-            // Root: Nav-Bar aus (Chrome-X). Gepushte Ziele setzen eigenen inline-Titel + Back.
-            .toolbar(.hidden, for: .navigationBar)
+        case .live:
+            if demoMode.isActive {
+                ResultLiveView(
+                    telemetry: demoMode.telemetry,
+                    isLive: true,
+                    isStale: false,
+                    result: result,
+                    recorder: demoMode.recorder,
+                    isDemo: true,
+                    onOpenReport: { resultSegment = .bericht }
+                )
+            } else {
+                ResultLiveView(
+                    telemetry: ble.liveTelemetry,
+                    isLive: ble.isLiveTelemetryActive && !ui50Nav.valuesMarkedStale,
+                    isStale: ui50Nav.valuesMarkedStale,
+                    result: result,
+                    recorder: telemetryRecorder,
+                    deepStatusLines: ble.reading.deepStatus.map { Array($0.summaryLines.prefix(8)) } ?? [],
+                    onOpenReport: { resultSegment = .bericht }
+                )
+            }
+        case .rohdaten:
+            if let result {
+                ResultExtendedHubView(
+                    result: result,
+                    document: ResultReportDocumentFactory.make(session: session, result: result),
+                    photosEntryId: session?.id ?? result.sessionId,
+                    embedded: true
+                )
+            }
         }
+    }
+
+    /// Hinweisleiste im Demo-Modus: Beispieldaten, kein echter Roller.
+    private var demoStrip: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Text("DEMO")
+                .font(Theme.badgeFont)
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Theme.warn)
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            Text("Beispieldaten · kein echter Roller · wird nicht gespeichert")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textBody)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.sm)
+        .background(Theme.warn.opacity(0.10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.top, Theme.Space.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Demo-Modus. Beispieldaten, kein echter Roller, wird nicht gespeichert.")
+    }
+
+    /// Einstieg auf der Startseite: Demo ohne Roller (nur ohne laufende Verbindung/Suche).
+    private var demoEntryButton: some View {
+        Button {
+            showDemoPicker = true
+        } label: {
+            Label("Demo ohne Roller ansehen", systemImage: "play.rectangle")
+                .font(Theme.caption.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Theme.Control.buttonMinHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Zeigt einen Beispielbericht mit simulierter Fahrt, ohne Bluetooth")
+        .confirmationDialog("Demo-Szenario wählen", isPresented: $showDemoPicker, titleVisibility: .visible) {
+            ForEach(DemoScenario.allCases) { scenario in
+                Button(scenario.title) { startDemo(scenario) }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Beispieldaten eines Max G3. Nichts wird gespeichert.")
+        }
+    }
+
+    private func startDemo(_ scenario: DemoScenario) {
+        if ble.phase == .scanning { ble.stopScan() }
+        if profileBeforeDemo == nil { profileBeforeDemo = profile }
+        profile = DemoScenario.profile
+        session = nil
+        saveFeedback = nil
+        assignmentAutofillHint = nil
+        conflictingPriorAssignments = []
+        result = scenario.makeResult()
+        resultSegment = .bericht
+        demoMode.start(scenario)
+        withAnimation(reduceMotion ? Theme.Motion.reduced : Theme.Motion.rootCrossfade) {
+            screen = .result
+        }
+    }
+
+    private func endDemo() {
+        guard demoMode.isActive else { return }
+        demoMode.stop()
+        result = nil
+        session = nil
+        saveFeedback = nil
+        if let previous = profileBeforeDemo {
+            profile = previous
+            profileBeforeDemo = nil
+        }
+    }
+
+    /// Schmale Statusleiste statt eigenem Fahrzeugmodus — Trennen sitzt im Kopfbereich.
+    private var resultConnectionStrip: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Circle()
+                .fill(ui50Nav.valuesMarkedStale ? Theme.warn : Theme.accent)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(ui50Nav.valuesMarkedStale
+                 ? "Verbindung unterbrochen · \(profile.label)"
+                 : "Verbunden · \(profile.label)")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.textBody)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.sm)
+        .background((ui50Nav.valuesMarkedStale ? Theme.warn : Theme.accent).opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .padding(.horizontal, Theme.Space.page)
+        .padding(.top, Theme.Space.xs)
+        .accessibilityElement(children: .combine)
     }
 
     private var homeOrResultScroll: some View {
@@ -678,13 +908,15 @@ struct ContentView: View {
                     ecuProgress: bars.ecu,
                     vehicleProgress: bars.vehicle,
                     batteryProgress: bars.battery,
+                    overallProgress: homePlainStep?.fraction,
                     isTransferring: isVehicleDumpTransfer,
                     animationState: DiagnosticAnimationState.from(
                         phase: ble.phase,
                         isVehicleDump: isVehicleDumpTransfer
                     ),
-                    statusText: ble.statusMessage,
-                    height: 200
+                    // 5.2: keine technische Statuszeile unter der Szene — Klartext-Schritt darunter.
+                    statusText: "",
+                    height: 250
                 )
 
                 Text("Fahrzeugdiagnostik")
@@ -697,6 +929,8 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                    // Prozent steht sichtbar groß im Handy der Szene; für VoiceOver hier.
+                    .accessibilityValue(homePlainStep?.fraction.map { "\(Int(($0 * 100).rounded())) Prozent" } ?? "")
 
                 if ble.phase == .waitingButton {
                     HStack(alignment: .top, spacing: Theme.Space.md) {
@@ -712,11 +946,18 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
                 }
 
-                if ble.detectedStack != .unknown {
-                    Text("Stack: \(ble.detectedStack.label)")
-                        .font(Theme.caption.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                // 5.2: Prozent steht groß im Handy; hier nur einmal das gerade gelesene Register.
+                if let register = DiagnosticPlainProgress.registerLine(
+                    phase: ble.phase,
+                    statusMessage: ble.statusMessage
+                ) {
+                    Text(register)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(register)
                 }
 
                 ScootPrimaryButton(
@@ -744,6 +985,10 @@ struct ContentView: View {
             if showsNearbySearch {
                 homeNearbySearchSection
                     .transition(homeSearchEnterTransition)
+            }
+
+            if shouldShowRecentVehicles, !showsNearbySearch, !ble.isConnectedToScooter {
+                demoEntryButton
             }
 
             AppCopyrightFooter()
@@ -778,9 +1023,17 @@ struct ContentView: View {
         return "magnifyingglass"
     }
 
+    private var homePlainStep: DiagnosticPlainProgress.Step? {
+        DiagnosticPlainProgress.step(
+            phase: ble.phase,
+            dumpCurrent: ble.dumpProgressCurrent,
+            dumpTotal: ble.dumpProgressTotal
+        )
+    }
+
     private var homeDiagnosticSubtitle: String {
         if isBusyPhase || ble.phase == .done {
-            return ble.statusMessage.isEmpty ? connectTitle : ble.statusMessage
+            return homePlainStep?.title ?? connectTitle
         }
         if homeSelectedDevice != nil {
             return "Ausgewähltes Fahrzeug verbinden und auslesen."
@@ -1145,13 +1398,6 @@ struct ContentView: View {
                         }
                     }
                 }
-            },
-            telemetry: {
-                Group {
-                    if ble.liveTelemetry.hasAnyValue || ble.isLiveTelemetryActive {
-                        liveTelemetryCard(ble.liveTelemetry, active: ble.isLiveTelemetryActive)
-                    }
-                }
             }
         )
     }
@@ -1163,7 +1409,7 @@ struct ContentView: View {
                 Section {
                     Text("Zuordnung für dieses Protokoll. Alle Angaben freiwillig und nicht bewertungsrelevant.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .listRowBackground(Color.clear)
                 }
                 Section("Fahrzeug / Person") {
@@ -1310,9 +1556,13 @@ struct ContentView: View {
     }
 
     /// Auswertung fertig → zuerst Zuordnungs-Popup, dann Protokoll.
-    private func presentResultWithSubjectPrompt(triggerUnlockRescan: Bool = false, forcePrompt: Bool = true) {
+    private func presentResultWithSubjectPrompt(
+        triggerUnlockRescan: Bool = false,
+        forcePrompt: Bool = true,
+        promptIfSubjectEmpty: Bool = true
+    ) {
         pendingUnlockRescanAfterSubject = triggerUnlockRescan
-        let needsPrompt = forcePrompt || (session?.subject.isEmpty ?? true)
+        let needsPrompt = forcePrompt || (promptIfSubjectEmpty && (session?.subject.isEmpty ?? true))
         if needsPrompt {
             showSubjectPrompt = true
         } else {
@@ -1459,62 +1709,6 @@ struct ContentView: View {
         }
     }
 
-    /// Livedaten-Streifen (DarknessBot-Parität) nach erfolgreicher Enc2-Auslese.
-    @ViewBuilder
-    private func liveTelemetryCard(_ snap: LiveTelemetrySnapshot, active: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            HStack {
-                Text("Livedaten")
-                    .font(Theme.sectionTitle)
-                Spacer()
-                Text(active ? "live" : "zuletzt")
-                    .font(Theme.caption)
-                    .foregroundStyle(active ? Theme.accent : Theme.textMuted)
-            }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                liveMetric("Geschwindigkeit", snap.speedKmh.map { String(format: "%.1f km/h", $0) })
-                liveMetric("Batterie", snap.batteryPercent.map { "\($0) %" })
-                liveMetric("Spannung", snap.voltageV.map { String(format: "%.2f V", $0) })
-                liveMetric("Strom", snap.currentA.map { String(format: "%.2f A", $0) })
-                liveMetric("Leistung", snap.powerW.map { String(format: "%.0f W", $0) })
-                liveMetric("Restreichweite", snap.remainKm.map { String(format: "%.1f km", $0) })
-                liveMetric("Trip", snap.tripKm.map { String(format: "%.1f km", $0) })
-                liveMetric("Trip-Zeit", snap.tripMinutes.map { "\($0) min" })
-                liveMetric("Controller", snap.controllerTempC.map { String(format: "%.1f °C", $0) })
-                liveMetric("Batterie-Temp.", snap.batteryTempC.map { String(format: "%.1f °C", $0) })
-            }
-            if let deep = ble.reading.deepStatus, deep.hasAnyValue {
-                Divider().overlay(Theme.line.opacity(0.5))
-                Text("Erweitert (SHFW / Security / UID)")
-                    .font(Theme.caption.weight(.semibold))
-                    .foregroundStyle(Theme.textMuted)
-                ForEach(deep.summaryLines.prefix(8), id: \.self) { line in
-                    Text(line)
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.88))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-        .padding(Theme.Space.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    @ViewBuilder
-    private func liveMetric(_ title: String, _ value: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(Theme.textMuted)
-            Text(value ?? "—")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.92))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: Theme.Space.md) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -1591,6 +1785,14 @@ struct ContentView: View {
                 .font(Theme.caption.weight(.medium))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: .infinity)
+            } else if demoMode.isActive {
+                ScootActionPrimaryButton(
+                    title: "Demo beenden",
+                    systemImage: "xmark.circle"
+                ) {
+                    // Verlassen des Berichts beendet die Demo (onChange(screen)).
+                    navigateFromMenu(to: .home)
+                }
             } else {
                 if let saveFeedback {
                     saveFeedbackBanner(saveFeedback)
@@ -1734,6 +1936,8 @@ struct ContentView: View {
 
     @discardableResult
     private func persistCurrentSession(announce: Bool = false) -> Bool {
+        // Demo-Berichte landen nie in Akten/Fahrzeuge; Verlassen bleibt möglich.
+        if demoMode.isActive { return true }
         guard let result else {
             if announce {
                 presentSaveFeedback(.failure("Keine Untersuchung zum Speichern."))
@@ -1767,6 +1971,7 @@ struct ContentView: View {
     }
 
     private func goToOverview() {
+        endDemo()
         cancelComparisonTest()
         discoveredUnlockCombo = nil
         result = nil
@@ -1842,7 +2047,7 @@ struct ContentView: View {
                         } else {
                             Text("Modell nicht eindeutig aus dem Bluetooth-Namen erkannt — bitte Profil prüfen.")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                         if let badge = device.modelBadge {
                             LabeledContent("Kurz") { Text(badge) }
@@ -1865,7 +2070,7 @@ struct ContentView: View {
 
                     Text(profile.family.supportNote)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } header: {
                     Text("Vergleichsprofil")
@@ -1886,7 +2091,7 @@ struct ContentView: View {
                             Spacer(minLength: 0)
                             Text("Piepton")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                     }
                     .disabled(pendingDevice == nil || busy || identifyBusy || isBusyPhase)
@@ -1894,7 +2099,7 @@ struct ContentView: View {
                     if let identifyNote, !identifyNote.isEmpty {
                         Text(identifyNote)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -2266,6 +2471,7 @@ struct ContentView: View {
             priorProtocolNumber: snapshot?.protocolNumber
         )
         result = analyzed
+        resultSegment = .bericht
         // Fahrzeugwiedererkennung: nur bestätigte SN (≥8), nie nur Modell/BLE-Name.
         let prefill = history.suggestedSubjectForNewInvestigation(
             serial: serial,
@@ -2303,9 +2509,13 @@ struct ContentView: View {
         )
         session = newSession
         _ = persistSession(newSession, announce: false)
-        // Bei eindeutiger Übernahme kein zusätzliches Popup — Hinweis in der Zuordnungskarte.
-        let needsPrompt = subject.isEmpty || !conflictingPriorAssignments.isEmpty
-        presentResultWithSubjectPrompt(triggerUnlockRescan: true, forcePrompt: needsPrompt)
+        // 5.2: Kein Popup vor dem Ergebnis — das Urteil kommt zuerst. Kennzeichen/Nutzer und
+        // widersprüchliche frühere Zuordnungen stehen in der Zuordnungskarte im Bericht.
+        presentResultWithSubjectPrompt(
+            triggerUnlockRescan: true,
+            forcePrompt: false,
+            promptIfSubjectEmpty: false
+        )
     }
 
     /// Wenn Tuning erkannt wurde: geführten Vergleichstest (Aktivierung + Persistenz) starten.
@@ -2331,7 +2541,7 @@ struct ContentView: View {
     private var appChromeHeader: some View {
         AppChromeHeaderBar {
             HStack(spacing: Theme.Space.sm) {
-                if ble.isConnectedToScooter, !ui50Nav.presentsVehicleHost {
+                if ble.isConnectedToScooter, !showsVehicleHost {
                     Button {
                         performIntentionalDisconnect(navigateHome: true)
                     } label: {
@@ -2365,8 +2575,8 @@ struct ContentView: View {
             // Gesamter Diagnoseablauf (Start → Suche → Auslese → Ergebnis) = Tab Prüfen.
             return .pruefen
         case .find: return AppFeatureFlags.findenTabVisible ? .finden : .pruefen
-        case .overview: return .akten
-        case .fahrzeuge: return .fahrzeuge
+        // 5.2: Berichte (Akten) und Fahrzeuge teilen sich den Tab Fahrzeuge.
+        case .overview, .fahrzeuge: return .fahrzeuge
         case .mehr, .pedelec: return .mehr
         }
     }
@@ -2523,9 +2733,16 @@ struct ContentView: View {
                 screen = .investigate
             case .home:
                 if AppFeatureFlags.ui50AdaptiveNavigation, ui50Nav.isVehicleChrome {
-                    // Home while connected → resume Live host (session stays).
-                    ui50Nav.resumeVehicleHost(tab: .live)
-                    return
+                    if AppFeatureFlags.vehicleChromeHostEnabled {
+                        // Legacy 5.0: Home while connected → resume Live host (session stays).
+                        ui50Nav.resumeVehicleHost(tab: .live)
+                        return
+                    }
+                    // 5.2: Prüfen while connected → zurück zum Prüfbericht der laufenden Sitzung.
+                    if result != nil {
+                        screen = .result
+                        return
+                    }
                 }
                 // NAV-P1-HOME: Home = Idle-Landing — kein Auto-Scan (Scan über CTA / Prüfen).
                 screen = .home

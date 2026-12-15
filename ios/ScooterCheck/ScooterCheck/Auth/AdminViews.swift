@@ -482,14 +482,14 @@ struct AdminDomainsView: View {
             Section {
                 Text("Nur diese Domains dürfen sich registrieren (nach dem @). Ohne Eintrag ist die Registrierung gesperrt.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.textSecondary)
                     .listRowBackground(Color.clear)
             }
 
             Section("Neue Domain") {
                 HStack {
                     Text("@")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                     TextField("polizei.bayern.de", text: $newDomain)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -504,7 +504,7 @@ struct AdminDomainsView: View {
             Section("Freigegeben") {
                 if domains.isEmpty {
                     Text("Noch keine Domains")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 ForEach(domains) { item in
                     HStack {
@@ -606,7 +606,7 @@ struct AdminFirmwareUploadsView: View {
                 Section("Worker") {
                     Text(workerStatusLine(workerHealth))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                     if workerHealth.llmConfigured == true {
                         Text("KI: \(workerHealth.llmProvider ?? "?") · \(workerHealth.llmModel ?? "Default-Modell")")
                             .font(.caption2)
@@ -636,7 +636,7 @@ struct AdminFirmwareUploadsView: View {
                                 .font(.subheadline.weight(.semibold))
                             Text("\(ref.model) · \(ref.controllerType) · \(ref.version) · \(ref.byteCount) B")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                             Text("source=\(ref.source ?? "unknown")\(ref.trusted == true ? " · trusted" : " · nicht für Diff")\(ref.region.map { $0.isEmpty ? "" : " · \($0)" } ?? "")")
                                 .font(.caption2)
                                 .foregroundStyle(ref.trusted == true ? Theme.accent : Theme.warn)
@@ -653,7 +653,7 @@ struct AdminFirmwareUploadsView: View {
                 Section("Übersicht") {
                     Text("Gesamt: \(stats.totalJobs) Jobs · Aufbewahrung \(stats.retentionDays) Tage · Cap \(stats.maxStoredJobs)")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                     ForEach(stats.users) { u in
                         Button {
                             filterUser = u.createdBy
@@ -665,7 +665,7 @@ struct AdminFirmwareUploadsView: View {
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("\(u.jobs) Uploads · \(u.completed) ok · \(u.failed) fehlgeschlagen · \(u.withDecompile) mit .c")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.textSecondary)
                             }
                         }
                     }
@@ -681,7 +681,7 @@ struct AdminFirmwareUploadsView: View {
             Section(filterUser.map { "Jobs von \($0)" } ?? "Letzte Jobs") {
                 if jobs.isEmpty {
                     Text("Keine Uploads")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 ForEach(jobs, id: \.jobId) { job in
                     VStack(alignment: .leading, spacing: 8) {
@@ -689,14 +689,14 @@ struct AdminFirmwareUploadsView: View {
                             .font(.headline)
                         Text(job.createdBy ?? "unbekannt")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                         Text("\(job.state.label) · Decrypt \(job.plaintextSaved == true ? "ja" : "nein") · Ghidra .c \(job.decompileSaved == true ? "ja" : "nein")")
                             .font(.caption2)
                             .foregroundStyle(Theme.accent)
                         if !job.message.isEmpty {
                             Text(job.message)
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(3)
                         }
                         HStack {

@@ -38,9 +38,13 @@ enum GeneralTab: String, CaseIterable, Codable, Hashable, Sendable, Identifiable
         }
     }
 
-    /// Mappt Legacy-Home auf Prüfen (5.1 Unification).
+    /// Mappt Legacy-Home auf Prüfen (5.1) und Akten auf Fahrzeuge (5.2: Berichte als Reiter dort).
     var resolvedVisible: GeneralTab {
-        self == .home ? .pruefen : self
+        switch self {
+        case .home: return .pruefen
+        case .akten: return .fahrzeuge
+        default: return self
+        }
     }
 }
 

@@ -34,6 +34,7 @@ enum IntegrityAnalyzer {
         var facts: [MeasuredFact] = []
 
         facts += buildSerialFacts(reading: reading, profile: profile)
+        facts += ComponentSerialCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildSpeedFacts(reading: reading, profile: profile)
         facts += buildFirmwareFacts(reading: reading, profile: profile)
         facts += FirmwareAgeCheck.buildFacts(reading: reading, profile: profile)
@@ -41,8 +42,10 @@ enum IntegrityAnalyzer {
         facts += CustomFirmwareDiff.buildFacts(reading: reading, profile: profile)
         facts += buildOdometerFacts(reading: reading)
         facts += buildBatteryFacts(reading: reading)
+        facts += BatteryHealthCheck.buildFacts(reading: reading)
         facts += buildTemperatureFacts(reading: reading)
         facts += buildErrorFacts(reading: reading)
+        facts += ErrorCodeCatalog.buildFacts(reading: reading)
         facts += buildFlagFacts(reading: reading, profile: profile, priorUnlock: priorUnlock)
         if let unlockRescan {
             facts += buildUnlockRescanFacts(unlockRescan)
@@ -53,6 +56,7 @@ enum IntegrityAnalyzer {
         facts += buildBoardFacts(reading: reading)
         facts += ForeignControllerCheck.buildFacts(reading: reading)
         facts += buildHistoryFacts(reading: reading)
+        facts += OdometerPlausibilityCheck.buildFacts(reading: reading, prior: priorReading, priorProtocolNumber: priorProtocolNumber)
         facts += buildPhysicalFacts(reading: reading)
         // Nur Engine-Ausgabe — keine Neubewertung in Analyzer/UI.
         facts += EvidenceEngine.buildFacts(evidence, reading: reading, profile: profile)
@@ -1349,6 +1353,8 @@ enum IntegrityAnalyzer {
                 && !$0.id.hasPrefix("evidence.")
                 && !$0.id.hasPrefix("diff.")
                 && !$0.id.hasPrefix("positive.")
+                // Akku-Verschleiß ist kein Manipulationsbefund.
+                && $0.group != .battery
         }
         for fact in critical {
             findings.append(Finding(

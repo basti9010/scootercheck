@@ -229,8 +229,8 @@ enum ProtocolPDF {
         var cursor = y
         let brandY = cursor
         let scooterW = measure("Scooter", font: titleFont(size: 22))
-        _ = drawText("Scooter", at: brandY, font: titleFont(size: 22), color: Theme.UI.accent)
-        cursor = drawText("Check", at: brandY, font: titleFont(size: 22), color: Theme.UI.text, xOffset: scooterW)
+        _ = drawText("Scooter", at: brandY, font: titleFont(size: 22), color: Theme.UI.text)
+        cursor = drawText("Check", at: brandY, font: titleFont(size: 22), color: Theme.UI.accent, xOffset: scooterW)
         cursor += 4
         cursor = drawText(
             "Prüfbericht 2.0 · technische Dokumentation",
@@ -521,12 +521,12 @@ enum ProtocolPDF {
         var cursor = y
         let brandY = cursor
         let scooterW = measure("Scooter", font: titleFont(size: 26))
-        _ = drawText("Scooter", at: brandY, font: titleFont(size: 26), color: Theme.UI.accent)
+        _ = drawText("Scooter", at: brandY, font: titleFont(size: 26), color: Theme.UI.text)
         cursor = drawText(
             "Check",
             at: brandY,
             font: titleFont(size: 26),
-            color: Theme.UI.text,
+            color: Theme.UI.accent,
             xOffset: scooterW
         )
         cursor += 6

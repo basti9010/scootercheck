@@ -52,9 +52,7 @@ struct AuthGateView: View {
     private var authForm: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Text("ScooterCheck")
-                    .font(Theme.brandWordmark)
-                    .foregroundStyle(Theme.accent)
+                Wordmark(size: Theme.brandWordmark)
                     .padding(.top, 40)
 
                 Text("Konto für Auslesen & Forensik")
