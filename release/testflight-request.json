@@ -1,0 +1,5 @@
+{
+  "build_number": 912,
+  "changelog": "ScooterCheck 5.1, Build 912\n- Suche, Diagnoseanimation und Menüleiste überarbeitet: die Diagnose-Szene bleibt von der Suche bis zur Auslese sichtbar\n- ZT3/F3/Max G3: Pairing klappt wieder nach einem Verbindungsabbruch bei der Anmeldung\n- Erster Build über den neuen Release-Weg",
+  "internal_groups": "TE"
+}
