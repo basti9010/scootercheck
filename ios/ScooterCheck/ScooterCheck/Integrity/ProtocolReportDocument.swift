@@ -190,7 +190,8 @@ enum ProtocolReportBuilder {
         let quality = dataQualityItems(result: result, reading: reading)
         let overall = ProtocolReportDocument.OverallAssessment(
             verdictLabel: result.verdict.label,
-            scoreNote: "Seriennähe \(result.score)/100 (hoch = unauffällig) · \(result.trackMatch.trackId.label)",
+            // Kein Werkzeugname (z. B. „SHU-Tuning“): der Bericht benennt bewusst kein Tuning-Werkzeug.
+            scoreNote: "Seriennähe \(result.score)/100 (hoch = unauffällig)",
             narrative: overallNarrative(result: result, findings: findingBlocks),
             findingIds: findingBlocks.map(\.findingId),
             disclaimer: result.disclaimer
@@ -248,20 +249,29 @@ enum ProtocolReportBuilder {
     private static func identificationRows(reading: IntegrityReading, session: CheckSession) -> [ProtocolReportDocument.KeyValue] {
         var rows: [ProtocolReportDocument.KeyValue] = []
         if let sn = reading.serialDisplay, !sn.isEmpty {
-            rows.append(.init(key: "Seriennummer", value: sn, kind: "measured"))
+            let key = ComponentSerialCheck.displaySerialFromRegister(reading)
+                ? "Seriennummer"
+                : "Seriennummer (Bluetooth-Name)"
+            rows.append(.init(key: key, value: sn, kind: "measured"))
         }
-        if let v = reading.serialVcu, !v.isEmpty {
-            rows.append(.init(key: "VCU-Seriennummer", value: v, kind: "measured"))
+        // Boards ohne lesbare SN liefern nur Hex-Bytes: als Kennung (Rohwert) gruppiert zeigen,
+        // nicht als „Seriennummer“.
+        func boardRow(_ board: String, _ value: String?) {
+            guard let v = value?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty else { return }
+            if ComponentSerialCheck.isRawHexIdentifier(v) {
+                rows.append(.init(
+                    key: "\(board)-Kennung (Rohwert)",
+                    value: ComponentSerialCheck.groupedHex(v),
+                    kind: "measured"
+                ))
+            } else {
+                rows.append(.init(key: "\(board)-Seriennummer", value: v, kind: "measured"))
+            }
         }
-        if let v = reading.serialMcu, !v.isEmpty {
-            rows.append(.init(key: "MCU-Seriennummer", value: v, kind: "measured"))
-        }
-        if let v = reading.serialBle, !v.isEmpty {
-            rows.append(.init(key: "BLE-Seriennummer", value: v, kind: "measured"))
-        }
-        if let v = reading.serialBms, !v.isEmpty {
-            rows.append(.init(key: "BMS-Seriennummer", value: v, kind: "measured"))
-        }
+        boardRow("VCU", reading.serialVcu)
+        boardRow("MCU", reading.serialMcu)
+        boardRow("BLE", reading.serialBle)
+        boardRow("BMS", reading.serialBms)
         if !session.subject.isEmpty, let line = session.subject.summaryLine {
             rows.append(.init(key: "Zuordnung (optional)", value: line, kind: "metadata"))
         }
@@ -277,11 +287,41 @@ enum ProtocolReportBuilder {
         return parts.joined(separator: " · ")
     }
 
-    private static func modelConfidence(result: IntegrityResult) -> String {
-        let c = result.trackMatch.confidence
-        if c >= 0.85 { return "hoch (\(String(format: "%.0f", c * 100)) %)" }
-        if c >= 0.5 { return "mittel (\(String(format: "%.0f", c * 100)) %)" }
-        return "niedrig / unsicher (\(String(format: "%.0f", c * 100)) %)"
+    private static func firmwareRowValue(_ fact: MeasuredFact) -> String {
+        switch fact.id {
+        case "fw.analysis":
+            return "\(fact.bewertung) · \(fact.auslesewert)"
+        case "fw.custom.diff":
+            return fact.bewertung
+        case "fw.app.custom":
+            return "\(fact.auslesewert) · \(fact.bewertung)"
+        default:
+            return fact.auslesewert == "—" ? fact.bewertung : "\(fact.auslesewert) (Soll: \(fact.sollwert))"
+        }
+    }
+
+    /// Wie sicher das Modell bestimmt ist — aus SN-Präfix und Steuergeräte-Antworten, nicht aus der
+    /// Tuning-Methoden-Zuordnung (`trackMatch`), die hier bis Build 914 fälschlich stand.
+    static func modelConfidence(result: IntegrityResult) -> String {
+        let reading = result.reading
+        let family = result.profile.family
+        let snFamily = [reading.serialDisplay, reading.serialVcu, reading.serialMcu]
+            .lazy
+            .compactMap { BleModelHint.recognize(bleName: nil, serial: $0)?.profile.family }
+            .first
+        let boardsAnswered = !reading.liveBoards.isEmpty || !reading.rawRegisters.isEmpty
+        switch (snFamily, boardsAnswered) {
+        case (let fam?, true) where fam == family:
+            return "hoch — SN-Präfix und Steuergeräte-Antworten passen zu \(family.title)"
+        case (let fam?, false) where fam == family:
+            return "mittel — nur das SN-Präfix passt, keine Steuergeräte-Antworten"
+        case (let fam?, _):
+            return "niedrig — SN-Präfix deutet auf \(fam.title), Profil ist \(family.title)"
+        case (nil, true):
+            return "mittel — Steuergeräte antworten, SN-Präfix nicht zuordenbar"
+        case (nil, false):
+            return "niedrig — weder SN noch Steuergeräte zuordenbar"
+        }
     }
 
     private static func technicalGroups(reading: IntegrityReading, result: IntegrityResult) -> [ProtocolReportDocument.TechnicalGroup] {
@@ -303,9 +343,12 @@ enum ProtocolReportBuilder {
 
         var fw: [ProtocolReportDocument.KeyValue] = []
         if let v = reading.fwVcu, !v.isEmpty { fw.append(.init(key: "VCU", value: v, kind: "measured")) }
-        if let v = reading.fwMcu, !v.isEmpty { fw.append(.init(key: "MCU", value: v, kind: "measured")) }
-        if let v = reading.fwMcuFeedback, !v.isEmpty, v != reading.fwMcu {
-            fw.append(.init(key: "MCU-Feedback (VCU 22-18)", value: v, kind: "measured"))
+        if let fb = reading.fwMcuFeedback, !fb.isEmpty, let v = reading.fwMcu, !v.isEmpty, fb != v {
+            // F3 Pro: SHU zeigt den Wert von Adresse 0x16/Reg 0x18 als MCU-Firmware (z. B. 1.5.7).
+            fw.append(.init(key: "MCU (wie SHU)", value: fb, kind: "measured"))
+            fw.append(.init(key: "MCU-Board-Register 0x19", value: "\(v) (Bedeutung nicht belegt)", kind: "measured"))
+        } else if let v = reading.fwMcu ?? reading.fwMcuFeedback, !v.isEmpty {
+            fw.append(.init(key: "MCU", value: v, kind: "measured"))
         }
         if let v = reading.fwBle, !v.isEmpty { fw.append(.init(key: "BLE", value: v, kind: "measured")) }
         if let v = reading.fwEsc, !v.isEmpty { fw.append(.init(key: "ESC", value: v, kind: "measured")) }
@@ -316,7 +359,8 @@ enum ProtocolReportBuilder {
             if t.contains("vcu") || t.contains("mcu") || t.contains("ble") || t.contains("esc") || t.contains("bms") {
                 continue
             }
-            fw.append(.init(key: fact.title, value: "\(fact.auslesewert) (Soll: \(fact.sollwert))", kind: "interpreted"))
+            // Bewertung statt Soll zeigen: „(Soll: Alle Module im Serienkatalog)“ las sich wie ein Ergebnis.
+            fw.append(.init(key: fact.title, value: firmwareRowValue(fact), kind: "interpreted"))
         }
         if !fw.isEmpty { groups.append(.init(title: "Firmwarestände", rows: fw)) }
         if let battery = BatteryHealthCheck.reportGroup(result: result) { groups.append(battery) }
@@ -330,7 +374,11 @@ enum ProtocolReportBuilder {
             kind: "interpreted"
         ))
         region.append(.init(key: "Markt-/Profilregion", value: result.profile.market.rawValue, kind: "interpreted"))
-        region.append(.init(key: "Nenn-Höchstgeschwindigkeit (Profil)", value: String(format: "%.0f km/h", result.profile.ratedMaxKmh), kind: "interpreted"))
+        region.append(.init(
+            key: "Zulässige Geschwindigkeit",
+            value: ScooterProfile.speedReference(result.profile),
+            kind: "interpreted"
+        ))
         if let lim = reading.speedLimitKmh ?? reading.speedMaxKmh {
             region.append(.init(
                 key: "Konfigurierte Geschwindigkeit",

@@ -74,7 +74,7 @@ enum CustomFirmwareDiff {
         if let marker = reading.deepStatus?.shfwMarker,
            marker.lowercased().contains("cfw.sh") {
             confirmed = true
-            fwReasons.append("ScooterHacking-Firmware-Kennung „\(marker)“ im Random-Register")
+            fwReasons.append(ShuDeepReadout.describeCfwMarker(marker))
         }
         for component in fw.components {
             guard let version = component.version else { continue }

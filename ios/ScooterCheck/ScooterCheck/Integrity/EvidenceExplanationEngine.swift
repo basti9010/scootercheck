@@ -127,7 +127,7 @@ enum EvidenceExplanationEngine {
         case "zero.start":
             return "Zero Start aktiv — nicht serienmäßig (Anfahrschwelle 0 km/h), Manipulationsindiz"
         case "speed.limit":
-            let soll = fact.expectedValue.map { " statt \($0)" } ?? ""
+            let soll = fact.expectedValue.map { "; \($0)" } ?? ""
             if result.classification == .starkerHinweis {
                 return "Geschwindigkeitslimit klar zu hoch (\(observed)\(soll)) — getunte Freigabe"
             }
@@ -230,9 +230,9 @@ enum EvidenceExplanationEngine {
                 return pack(
                     "Tempolimit klar über dem erlaubten Serienwert",
                     """
-                    Im Fahrzeug ist ein Geschwindigkeitslimit von \(fact.interpretedValue ?? fact.rawValue) gespeichert. \
-                    Liegt das aktive Limit über \(fact.expectedValue ?? "dem Serienwert") bzw. klar über der \
-                    Verdachtsschwelle, ist das eine dauerhafte Freigabe — nicht nur Eco/Normal/Sport.
+                    Im Fahrzeug ist ein Geschwindigkeitslimit von \(fact.interpretedValue ?? fact.rawValue) gespeichert, \
+                    \(fact.expectedValue ?? "zulässig ist der Serienwert"). Ein gespeichertes Limit klar darüber ist \
+                    eine dauerhafte Freigabe — nicht nur ein Fahrmodus wie Eco, Normal oder Sport.
                     """,
                     fact.expectedValue.map { "Erwartet ab Werk: \($0)" },
                     "Das zählt als technisch eindeutiger Hinweis auf eine getunte Konfiguration.",

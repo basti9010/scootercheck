@@ -575,7 +575,7 @@ enum EvidenceEngine {
                 rawValue: rawHex(forNames: ["vcu_g3_maxspd", "dis_limit", "vcu_g3_edmax"], in: reading)
                     ?? Format.kmh.format(Optional(limit)),
                 interpretedValue: Format.kmh.format(Optional(limit)),
-                expectedValue: "≤ \(Format.kmh.format(Optional(stockCeiling))) (Serie; Typ \(Format.kmh.format(Optional(profile.ratedMaxKmh))))",
+                expectedValue: ScooterProfile.speedReference(profile),
                 persistence: .persistent,
                 resetResistant: true,
                 confidence: overSuspect ? 0.95 : 0.88,
@@ -727,7 +727,14 @@ enum EvidenceEngine {
             ))
         }
 
-        if let prior = priorUnlock, prior.showsUnlock(threshold: threshold), !sessionUnlock {
+        // „Freigabe nach Ausschalten weg“ nur, wenn aktuell wirklich nichts Erhöhtes mehr sichtbar ist.
+        // `sessionUnlock` lässt das gespeicherte Limit bewusst weg (das zählt als speed.limit) —
+        // ein weiterhin erhöhtes Limit heißt aber: die Freigabe ist NICHT weg (Fehlalarm Build 914).
+        let currentlyElevated = sessionUnlock
+            || (limit ?? 0) >= threshold
+            || (limit ?? 0) > stockCeiling + 1
+            || reading.hiddenTuningDetected == true
+        if let prior = priorUnlock, prior.showsUnlock(threshold: threshold), !currentlyElevated {
             facts.append(EvidenceFact(
                 markerID: "session.reset",
                 title: "Session nach Ausschalten",
