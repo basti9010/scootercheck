@@ -157,6 +157,8 @@
 		A10000000000000000000012 /* StockFirmwareCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* StockFirmwareCatalog.swift */; };
 		A10000000000000000000021 /* StockFirmwareCatalogRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */; };
 		A10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */; };
+		8DA7A00191AA88DB82F2D3E7 /* RescanDiffAndConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2420F6E47FDF0AF8ECD36633 /* RescanDiffAndConfigTests.swift */; };
+		E715B4A6006859F521CC7D97 /* ZeroStartDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EF86A6000ECC86983D4721 /* ZeroStartDetectionTests.swift */; };
 		A10000000000000000000023 /* CompactReportFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* CompactReportFactsTests.swift */; };
 		A10000000000000000000024 /* KnownScooterAliasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* KnownScooterAliasTests.swift */; };
 		A10000000000000000000025 /* IdentifyCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000025 /* IdentifyCommandTests.swift */; };
@@ -419,6 +421,8 @@
 		B10000000000000000000013 /* StockFirmwareCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalog.swift; sourceTree = "<group>"; };
 		B10000000000000000000021 /* StockFirmwareCatalogRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalogRemote.swift; sourceTree = "<group>"; };
 		B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockFirmwareCatalogRemoteTests.swift; sourceTree = "<group>"; };
+		2420F6E47FDF0AF8ECD36633 /* RescanDiffAndConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RescanDiffAndConfigTests.swift; sourceTree = "<group>"; };
+		74EF86A6000ECC86983D4721 /* ZeroStartDetectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZeroStartDetectionTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000023 /* CompactReportFactsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactReportFactsTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000024 /* KnownScooterAliasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownScooterAliasTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000025 /* IdentifyCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentifyCommandTests.swift; sourceTree = "<group>"; };
@@ -809,6 +813,8 @@
 				B10000000000000000000020 /* SoftUnlockComboStoreTests.swift */,
 				B1000000000000000000001E /* PeakDisReportBugsTests.swift */,
 				B10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift */,
+				2420F6E47FDF0AF8ECD36633 /* RescanDiffAndConfigTests.swift */,
+				74EF86A6000ECC86983D4721 /* ZeroStartDetectionTests.swift */,
 				B10000000000000000000023 /* CompactReportFactsTests.swift */,
 				B10000000000000000000024 /* KnownScooterAliasTests.swift */,
 				B10000000000000000000032 /* ScooterVerificationTests.swift */,
@@ -1224,6 +1230,8 @@
 				A10000000000000000000020 /* SoftUnlockComboStoreTests.swift in Sources */,
 				A1000000000000000000001E /* PeakDisReportBugsTests.swift in Sources */,
 				A10000000000000000000022 /* StockFirmwareCatalogRemoteTests.swift in Sources */,
+				8DA7A00191AA88DB82F2D3E7 /* RescanDiffAndConfigTests.swift in Sources */,
+				E715B4A6006859F521CC7D97 /* ZeroStartDetectionTests.swift in Sources */,
 				A10000000000000000000023 /* CompactReportFactsTests.swift in Sources */,
 				A10000000000000000000024 /* KnownScooterAliasTests.swift in Sources */,
 				A10000000000000000000032 /* ScooterVerificationTests.swift in Sources */,

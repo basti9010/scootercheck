@@ -690,6 +690,25 @@ enum EvidenceEngine {
             ))
         }
 
+        // Zero Start: rStartSpeed == 0. DE/EU Serie typisch Kickstart (≥ 3 km/h).
+        if let start = reading.startSpeedKmh, ZeroStart.isActive(start), profile.market != .us37 {
+            facts.append(EvidenceFact(
+                markerID: "zero.start",
+                title: "Zero Start aktiv",
+                source: "VCU",
+                register: "startSpeed",
+                rawValue: rawHex(forNames: ["vcu_g3_startspd"], in: reading) ?? "0",
+                interpretedValue: "Anfahrschwelle 0 km/h (Zero Start)",
+                expectedValue: "Kickstart ≥ 3 km/h (Serie \(profile.shortLabel))",
+                persistence: .persistent,
+                resetResistant: true,
+                confidence: 0.85,
+                knowledgeSource: .referenceVehicle,
+                knownModMatchId: "zero.start.enabled",
+                knownStockMatch: false
+            ))
+        }
+
         if reading.safeLockActive == false {
             facts.append(EvidenceFact(
                 markerID: "safelock",
@@ -753,6 +772,9 @@ enum EvidenceEngine {
             } else {
                 initial = .abweichung
             }
+        case "zero.start":
+            // DE/EU: Zero Start ist nicht serienmäßig → Manipulationsindiz (Einstellungs-/SW-Eingriff).
+            initial = .indiz
         case "speed.session", "gear.max", "safelock", "fw.unknown", "session.reset":
             initial = fact.markerID == "session.reset" && fact.knownModMatchId != nil ? .indiz : .abweichung
         case let id where id.hasPrefix("serial.cross"):
@@ -1135,14 +1157,29 @@ enum EvidenceEngine {
             TrackClassifier.serialRegion(for: current.serialDisplay ?? current.serialVcu).label)
         add("fw.mcu", "MCU-FW", prior.fwMcu, current.fwMcu)
         add("fw.vcu", "VCU-FW", prior.fwVcu, current.fwVcu)
+        add("fw.ble", "BLE-FW", prior.fwBle, current.fwBle)
         add("limit", "Limit",
             prior.speedLimitKmh.map { Format.kmh.format(Optional($0)) },
             current.speedLimitKmh.map { Format.kmh.format(Optional($0)) })
+        add("max", "Max-Speed",
+            prior.speedMaxKmh.map { Format.kmh.format(Optional($0)) },
+            current.speedMaxKmh.map { Format.kmh.format(Optional($0)) })
         add("peak", "Trip-Peak",
             prior.peakSpeedKmh.map { Format.kmh.format(Optional($0)) },
             current.peakSpeedKmh.map { Format.kmh.format(Optional($0)) })
+        add("zero.start", "Zero Start",
+            Self.zeroStartLabel(prior.startSpeedKmh),
+            Self.zeroStartLabel(current.startSpeedKmh))
         add("gear", "Max-Gang", prior.gearMax.map(String.init), current.gearMax.map(String.init))
         return deltas
+    }
+
+    /// Anzeige für Zero-Start (Anfahrschwelle ≤ 1 km/h = aktiv).
+    static func zeroStartLabel(_ kmh: Double?) -> String? {
+        guard let kmh else { return nil }
+        if kmh < 0.5 { return "aktiv (0 km/h)" }
+        if ZeroStart.isActive(kmh) { return "aktiv (\(Format.kmh.format(Optional(kmh))))" }
+        return Format.kmh.format(Optional(kmh))
     }
 
     static func baselineFingerprint(reading: IntegrityReading, profile: ScooterProfile) -> BaselineFingerprint {
@@ -1267,5 +1304,16 @@ enum PowerCycleAnalyzer {
         let fleetingCount = rows.filter { $0.observedPersistence == .fleeting }.count
         let summary = "Power-Cycle: \(persistCount) persistent, \(fleetingCount) flüchtig beobachtet (Katalog v\(EvidenceCatalog.version))"
         return PowerCycleReport(rows: rows, summary: summary)
+    }
+}
+
+/// Zero Start: Anfahrschwelle (VCU 0x42) bei höchstens 1 km/h.
+/// Werte knapp über 0 (Rundung, 0.5–1 km/h) fahren praktisch wie Zero Start an.
+enum ZeroStart {
+    static let thresholdKmh = 1.0
+
+    static func isActive(_ kmh: Double?) -> Bool {
+        guard let kmh else { return false }
+        return kmh <= thresholdKmh + 0.0001
     }
 }

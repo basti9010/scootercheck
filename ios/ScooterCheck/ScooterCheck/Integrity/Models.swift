@@ -778,6 +778,8 @@ struct IntegrityReading: Codable, Hashable, Sendable {
     var speedRatedKmh: Double?
     var speedLimitKmh: Double?
     var peakSpeedKmh: Double?
+    /// Anfahr-/Kickstart-Schwelle (VCU rStartSpeed). 0 = Zero Start aktiv.
+    var startSpeedKmh: Double?
 
     // Kilometerstände / Fahrzeiten
     var odometerKm: Double?
@@ -826,6 +828,16 @@ struct IntegrityReading: Codable, Hashable, Sendable {
     var physicalMarks: [String]
     var gearMode: Int?
     var gearMax: Int?
+    /// S-/E-/D-Gang-Limits (VCU 0x6E / 0x79 / 0x7A) — nur Dokumentation.
+    var gearLimitS: Int?
+    var gearLimitE: Int?
+    var gearLimitD: Int?
+    /// Config-Flags als Hex (Bool/Fun/Enc) — nur Lesen, nie Schreiben.
+    var configBoolHex: String?
+    var configFunHex: String?
+    var configFun2Hex: String?
+    var configFun3Hex: String?
+    var configEncFlagHex: String?
     var protocolGen: Int?
     /// Erkanntes BLE-Protokoll: `ninebotEnc2` | `xiaomiPlain` | `xiaomiEncrypted`
     var bleStack: String?
@@ -847,6 +859,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         speedRatedKmh: Double? = nil,
         speedLimitKmh: Double? = nil,
         peakSpeedKmh: Double? = nil,
+        startSpeedKmh: Double? = nil,
         odometerKm: Double? = nil,
         tripKm: Double? = nil,
         remainKm: Double? = nil,
@@ -878,6 +891,14 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         physicalMarks: [String] = [],
         gearMode: Int? = nil,
         gearMax: Int? = nil,
+        gearLimitS: Int? = nil,
+        gearLimitE: Int? = nil,
+        gearLimitD: Int? = nil,
+        configBoolHex: String? = nil,
+        configFunHex: String? = nil,
+        configFun2Hex: String? = nil,
+        configFun3Hex: String? = nil,
+        configEncFlagHex: String? = nil,
         protocolGen: Int? = nil,
         bleStack: String? = nil,
         evidenceSha256: String? = nil,
@@ -896,6 +917,7 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         self.speedRatedKmh = speedRatedKmh
         self.speedLimitKmh = speedLimitKmh
         self.peakSpeedKmh = peakSpeedKmh
+        self.startSpeedKmh = startSpeedKmh
         self.odometerKm = odometerKm
         self.tripKm = tripKm
         self.remainKm = remainKm
@@ -927,6 +949,14 @@ struct IntegrityReading: Codable, Hashable, Sendable {
         self.physicalMarks = physicalMarks
         self.gearMode = gearMode
         self.gearMax = gearMax
+        self.gearLimitS = gearLimitS
+        self.gearLimitE = gearLimitE
+        self.gearLimitD = gearLimitD
+        self.configBoolHex = configBoolHex
+        self.configFunHex = configFunHex
+        self.configFun2Hex = configFun2Hex
+        self.configFun3Hex = configFun3Hex
+        self.configEncFlagHex = configEncFlagHex
         self.protocolGen = protocolGen
         self.bleStack = bleStack
         self.evidenceSha256 = evidenceSha256
@@ -976,6 +1006,7 @@ enum FactGroup: String, Codable, CaseIterable, Sendable {
     case serial = "Seriennummern"
     case speed = "Geschwindigkeit"
     case firmware = "Firmware"
+    case config = "Konfiguration"
     case odometer = "Kilometerstand"
     case battery = "Batterie"
     case temperature = "Temperatur"
