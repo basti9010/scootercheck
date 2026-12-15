@@ -631,7 +631,7 @@ struct ResultLiveView: View {
                     Text(done.map { StandTestCheck.sentence(for: $0) }
                          ?? "30 s Vollgas bei frei drehendem Rad, Spitze kommt in den Bericht")
                         .font(Theme.caption)
-                        .foregroundStyle(done?.exceedsAllowed == true ? Theme.danger : Theme.textSecondary)
+                        .foregroundStyle(done?.exceedsAllowed == true ? Theme.warn : Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)

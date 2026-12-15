@@ -28,13 +28,39 @@ struct StandTestReport: Codable, Hashable, Sendable {
 
     var speedSampleCount: Int { samples.filter { $0.speedKmh != nil }.count }
 
-    /// Ab dieser gemessenen Spitze gilt das Tempo als über dem zulässigen Wert.
-    /// Ein halber km/h Puffer fängt Rundung und Anzeige-Schwankung ab (22,4 → 22).
-    var exceedThresholdKmh: Double { allowedKmh + 0.5 }
+    /// So lange muss ein Tempo mindestens gehalten werden, damit es zählt (Sekunden).
+    static let holdSeconds: Double = 3
+    /// Toleranz über dem zulässigen Wert: Ein unbelastetes Rad dreht schneller als im Fahrbetrieb.
+    static let toleranceKmh: Double = 2
+
+    /// Höchstes Tempo, das über mindestens `holdSeconds` ununterbrochen gehalten wurde.
+    /// Kurze Spitzen beim Hochbeschleunigen (Überschwinger) fallen dadurch heraus.
+    var sustainedSpeedKmh: Double? {
+        Self.sustainedSpeed(samples: samples, holdSeconds: Self.holdSeconds)
+    }
+
+    /// Ab diesem gehaltenen Tempo gilt der Test als Indiz für ein höheres Tempo.
+    var exceedThresholdKmh: Double { allowedKmh + Self.toleranceKmh }
 
     var exceedsAllowed: Bool {
-        guard let peak = peakSpeedKmh else { return false }
-        return peak >= exceedThresholdKmh
+        guard let held = sustainedSpeedKmh else { return false }
+        return held >= exceedThresholdKmh
+    }
+
+    /// Gleitendes Fenster: für jeden Startpunkt das niedrigste Tempo der nächsten `holdSeconds`,
+    /// davon das Maximum. Ein Fenster zählt nur mit mindestens drei Messpunkten, die es abdecken.
+    static func sustainedSpeed(samples: [Sample], holdSeconds: Double) -> Double? {
+        let points = samples.compactMap { s in s.speedKmh.map { (t: s.t, v: $0) } }.sorted { $0.t < $1.t }
+        guard points.count >= 3 else { return nil }
+        var best: Double?
+        for i in points.indices {
+            let end = points[i].t + holdSeconds
+            guard let last = points.last, last.t >= end - 0.05 else { break }
+            let window = points[i...].prefix { $0.t <= end + 0.05 }
+            guard window.count >= 3, let low = window.map({ $0.v }).min() else { continue }
+            best = max(best ?? low, low)
+        }
+        return best
     }
 }
 
@@ -159,32 +185,37 @@ enum StandTestCheck {
     }
 
     static func sentence(for report: StandTestReport) -> String {
-        guard let peak = report.peakSpeedKmh else {
+        guard report.peakSpeedKmh != nil else {
             return "Keine Geschwindigkeit empfangen, Test nicht auswertbar."
         }
-        let peakText = String(format: "%.1f km/h", peak)
         let allowedText = String(format: "%.0f km/h", report.allowedKmh)
+        guard let held = report.sustainedSpeedKmh else {
+            return "Kein Tempo lange genug gehalten (mind. \(Int(StandTestReport.holdSeconds)) s), Test nicht auswertbar."
+        }
+        let heldText = String(format: "%.1f km/h", held)
         if report.exceedsAllowed {
-            return "Gemessene Spitze \(peakText) liegt über den zulässigen \(allowedText). Das belegt eine höhere Höchstgeschwindigkeit als zulässig."
+            return "Gehaltenes Tempo \(heldText) liegt deutlich über den zulässigen \(allowedText). Indiz für eine höhere Höchstgeschwindigkeit."
         }
         if !report.completed {
-            return "Test vorzeitig beendet. Gemessene Spitze \(peakText), zulässig \(allowedText)."
+            return "Test vorzeitig beendet. Gehaltenes Tempo \(heldText), zulässig \(allowedText)."
         }
-        return "Gemessene Spitze \(peakText), zulässig sind \(allowedText). Im Test keine Überschreitung."
+        return "Gehaltenes Tempo \(heldText), zulässig sind \(allowedText). Im Test keine Überschreitung."
     }
 
     static func buildFacts(reading: IntegrityReading, profile: ScooterProfile) -> [MeasuredFact] {
         guard let report = reading.standTest else { return [] }
         let status: FactStatus
-        if report.peakSpeedKmh == nil {
+        if report.sustainedSpeedKmh == nil {
             status = .nichtFeststellbar
         } else if report.exceedsAllowed {
-            status = .erheblichAbweichend
+            // Nur Indiz: Leerlauf am aufgebockten Rad ist nicht der Fahrbetrieb. Urteil bleibt unberührt.
+            status = .abweichend
         } else {
             // Unauffälliger Test ist kein Nachweis des Serienzustands (z. B. falscher Fahrmodus).
             status = report.completed ? .regelkonform : .nichtFeststellbar
         }
         var details: [String] = []
+        if let p = report.peakSpeedKmh { details.append(String(format: "kurze Spitze %.1f km/h (nur Zusatzwert)", p)) }
         if let a = report.peakCurrentA { details.append(String(format: "Spitzenstrom %.1f A", a)) }
         if let w = report.peakPowerW { details.append(String(format: "Spitzenleistung %.0f W", w)) }
         details.append(String(format: "%.0f s von %.0f s", report.durationSeconds, report.plannedSeconds))
@@ -193,18 +224,21 @@ enum StandTestCheck {
             id: factId,
             group: .speed,
             title: "Aufbock-Test (Vollgas, Rad frei)",
-            auslesewert: report.peakSpeedKmh.map { String(format: "%.1f km/h Spitze", $0) } ?? "keine Messwerte",
-            sollwert: String(format: "bis %.0f km/h", report.allowedKmh),
+            auslesewert: report.sustainedSpeedKmh.map { String(format: "%.1f km/h gehalten", $0) } ?? "keine auswertbaren Messwerte",
+            sollwert: String(format: "gehalten unter %.0f km/h (zulässig %.0f km/h + %.0f km/h Toleranz)",
+                             report.exceedThresholdKmh, report.allowedKmh, StandTestReport.toleranceKmh),
             status: status,
             bewertung: sentence(for: report),
             erlaeuterung: """
             Geführter Test: Roller aufgebockt, Antriebsrad frei, \(Int(report.plannedSeconds)) s Vollgas in der \
             höchsten Fahrstufe. Gemessen wurde das vom Roller selbst gemeldete Tempo. \(details.joined(separator: ", ")). \
-            Eine Spitze ab \(String(format: "%.1f", report.exceedThresholdKmh)) km/h gilt als Überschreitung. Ein \
+            Gewertet wird das höchste Tempo, das mindestens \(Int(StandTestReport.holdSeconds)) s gehalten wurde; kurze \
+            Spitzen beim Hochbeschleunigen zählen nicht. Weil ein unbelastetes Rad schneller dreht als im Fahrbetrieb, \
+            gilt erst ein gehaltenes Tempo ab \(String(format: "%.0f", report.exceedThresholdKmh)) km/h als Indiz. Ein \
             unauffälliger Test bestätigt keinen Serienzustand, etwa wenn nicht die schnellste Fahrstufe gewählt war \
             oder die Firmware das Tempo nur unter Last freigibt.
             """,
-            raw: report.peakSpeedKmh.map { String($0) },
+            raw: report.sustainedSpeedKmh.map { String($0) },
             volatility: nil,
             evidenceClass: nil,
             sourceBoard: "Livedaten",
@@ -223,10 +257,21 @@ enum StandTestCheck {
             value: String(format: "%.0f s von %.0f s%@", report.durationSeconds, report.plannedSeconds, report.completed ? "" : " (vorzeitig beendet)"),
             kind: "metadata"
         ))
-        if let peak = report.peakSpeedKmh {
-            rows.append(.init(key: "Gemessene Spitze", value: String(format: "%.1f km/h", peak), kind: "measured"))
+        if let held = report.sustainedSpeedKmh {
+            rows.append(.init(
+                key: "Gehaltenes Tempo (≥ \(Int(StandTestReport.holdSeconds)) s)",
+                value: String(format: "%.1f km/h", held),
+                kind: "measured"
+            ))
         }
-        rows.append(.init(key: "Zulässig", value: String(format: "bis %.0f km/h", report.allowedKmh), kind: "interpreted"))
+        if let peak = report.peakSpeedKmh {
+            rows.append(.init(key: "Kurze Spitze (Zusatzwert)", value: String(format: "%.1f km/h", peak), kind: "measured"))
+        }
+        rows.append(.init(
+            key: "Zulässig",
+            value: String(format: "bis %.0f km/h, Indiz ab %.0f km/h gehalten", report.allowedKmh, report.exceedThresholdKmh),
+            kind: "interpreted"
+        ))
         if let a = report.peakCurrentA {
             rows.append(.init(key: "Spitzenstrom", value: String(format: "%.1f A", a), kind: "measured"))
         }
@@ -243,17 +288,8 @@ enum StandTestCheck {
         reading.standTest = report
         var facts = result.facts.filter { $0.id != factId }
         facts += buildFacts(reading: reading, profile: result.profile)
-        var findings = result.findings.filter { $0.id != "finding.\(factId)" }
-        if let fact = facts.last, fact.id == factId, fact.status == .erheblichAbweichend {
-            findings.append(Finding(
-                id: "finding.\(factId)",
-                severity: .erheblichAbweichend,
-                title: fact.title,
-                detail: fact.bewertung,
-                relatedFactIds: [factId],
-                trackHint: result.trackMatch.trackId
-            ))
-        }
+        // Indiz, kein Befund: Findings und Urteil bleiben unverändert.
+        let findings = result.findings.filter { $0.id != "finding.\(factId)" }
         return IntegrityResult(
             sessionId: result.sessionId,
             profile: result.profile,

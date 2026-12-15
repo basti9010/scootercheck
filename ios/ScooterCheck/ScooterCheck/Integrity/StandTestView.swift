@@ -62,7 +62,7 @@ struct StandTestView: View {
                 step(3, "Hände, Kleidung und Kabel weg vom Rad. Niemand steht daneben.")
                 step(4, "Start tippen und \(Int(recorder.plannedSeconds)) Sekunden Vollgas geben.")
             }
-            Text(String(format: "Zulässig sind bis %.0f km/h. Gemessen wird das Tempo, das der Roller selbst meldet.", recorder.allowedKmh))
+            Text(String(format: "Zulässig sind bis %.0f km/h. Gewertet wird das Tempo, das der Roller mindestens %.0f s hält, nicht die kurze Spitze beim Hochbeschleunigen.", recorder.allowedKmh, StandTestReport.holdSeconds))
                 .font(Theme.caption)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +147,7 @@ struct StandTestView: View {
 
     private func speedColor(_ kmh: Double?) -> Color {
         guard let kmh else { return Theme.textMuted }
-        return kmh >= recorder.allowedKmh + 0.5 ? Theme.danger : Theme.textPrimary
+        return kmh >= recorder.allowedKmh + StandTestReport.toleranceKmh ? Theme.warn : Theme.textPrimary
     }
 
     // MARK: Ergebnis
@@ -156,7 +156,7 @@ struct StandTestView: View {
     private var resultBlock: some View {
         if let report = recorder.report {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                Text(report.exceedsAllowed ? "Schneller als zulässig" : "Ergebnis")
+                Text(report.exceedsAllowed ? "Indiz: schneller als zulässig" : "Ergebnis")
                     .font(Theme.verdictHeadline)
                     .foregroundStyle(report.exceedsAllowed ? Theme.danger : Theme.textPrimary)
                 Text(StandTestCheck.sentence(for: report))
@@ -164,7 +164,7 @@ struct StandTestView: View {
                     .foregroundStyle(Theme.textBody)
                     .fixedSize(horizontal: false, vertical: true)
                 peaksRow
-                primaryButton("In den Bericht übernehmen", enabled: report.peakSpeedKmh != nil) {
+                primaryButton("In den Bericht übernehmen", enabled: report.speedSampleCount > 0) {
                     onSave(report)
                     close()
                 }
