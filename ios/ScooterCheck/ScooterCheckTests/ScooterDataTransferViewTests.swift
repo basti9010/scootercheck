@@ -195,13 +195,13 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertTrue(src.contains("scaleEffect"))
         XCTAssertTrue(src.contains("cardHeight: CGFloat = size.height * 0.175"))
         XCTAssertTrue(src.contains("wordmarkWidthFactor: CGFloat = 0.94"))
-        XCTAssertTrue(src.contains("symbolRenderingMode(.monochrome)"))
         XCTAssertTrue(src.contains("plusLighter"))
         XCTAssertTrue(src.contains(".shadow("))
         XCTAssertFalse(src.contains("ellipseIn"))
-        XCTAssertTrue(src.contains("\"cpu\""))
-        XCTAssertTrue(src.contains("cylinder.split.1x2"))
-        XCTAssertTrue(src.contains("battery.100"))
+        // 5.2: Drei Symbol-Balken im Handy ersetzt durch eine große Prozentzahl.
+        XCTAssertTrue(src.contains("design: .rounded"))
+        XCTAssertTrue(src.contains("monospacedDigit()"))
+        XCTAssertFalse(src.contains("cylinder.split.1x2"))
         XCTAssertFalse(src.contains("studioAmbient"))
         XCTAssertFalse(src.contains("0.132"))
     }
