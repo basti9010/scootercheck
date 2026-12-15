@@ -139,6 +139,15 @@ final class ScooterDataTransferViewTests: XCTestCase {
         XCTAssertFalse(src.contains("homePlainProgressBar"))
     }
 
+    func testWordmarkIsWhiteScooterMintCheckEverywhere() throws {
+        let pdf = try contents("Integrity/ProtocolPDF.swift")
+        XCTAssertTrue(pdf.contains("drawText(\"Scooter\", at: brandY, font: titleFont(size: 22), color: Theme.UI.text)"))
+        XCTAssertTrue(pdf.contains("drawText(\"Check\", at: brandY, font: titleFont(size: 22), color: Theme.UI.accent"))
+        XCTAssertFalse(pdf.contains("drawText(\"Scooter\", at: brandY, font: titleFont(size: 26), color: Theme.UI.accent)"))
+        XCTAssertTrue(try contents("Auth/AuthGateView.swift").contains("Wordmark(size: Theme.brandWordmark)"))
+        XCTAssertTrue(try contents("SettingsView.swift").contains("Wordmark(size: Theme.cardTitle)"))
+    }
+
     func testSceneSpaceAspectFitCentersContent() {
         let space = DiagnosticSceneSpace(container: CGSize(width: 400, height: 200), aspect: 2.0)
         // 400x200 matches 2:1 exactly

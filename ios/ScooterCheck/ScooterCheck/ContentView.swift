@@ -1300,7 +1300,7 @@ struct ContentView: View {
                 Section {
                     Text("Zuordnung für dieses Protokoll. Alle Angaben freiwillig und nicht bewertungsrelevant.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .listRowBackground(Color.clear)
                 }
                 Section("Fahrzeug / Person") {
@@ -1927,7 +1927,7 @@ struct ContentView: View {
                         } else {
                             Text("Modell nicht eindeutig aus dem Bluetooth-Namen erkannt — bitte Profil prüfen.")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                         if let badge = device.modelBadge {
                             LabeledContent("Kurz") { Text(badge) }
@@ -1950,7 +1950,7 @@ struct ContentView: View {
 
                     Text(profile.family.supportNote)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } header: {
                     Text("Vergleichsprofil")
@@ -1971,7 +1971,7 @@ struct ContentView: View {
                             Spacer(minLength: 0)
                             Text("Piepton")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.textSecondary)
                         }
                     }
                     .disabled(pendingDevice == nil || busy || identifyBusy || isBusyPhase)
@@ -1979,7 +1979,7 @@ struct ContentView: View {
                     if let identifyNote, !identifyNote.isEmpty {
                         Text(identifyNote)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 

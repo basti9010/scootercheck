@@ -481,9 +481,7 @@ struct SettingsView: View {
             sectionLabel("Über die App")
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("ScooterCheck")
-                    .font(Theme.cardTitle)
-                    .foregroundStyle(Theme.textPrimary)
+                Wordmark(size: Theme.cardTitle)
                 Text(settings.appVersionLabel)
                     .font(Theme.meta)
                     .foregroundStyle(Theme.textMuted)

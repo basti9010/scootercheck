@@ -18,7 +18,8 @@ enum Theme {
     static let textTitle = Color(red: 0.941, green: 0.949, blue: 0.953)
     static let textBody = Color(red: 0.788, green: 0.808, blue: 0.820)
     static let textSecondary = Color(red: 0.561, green: 0.588, blue: 0.612)
-    static let textMuted = Color(red: 0.561, green: 0.588, blue: 0.612).opacity(0.85)
+    /// Gedämpft, aber auf Karten noch ≥ 4,5:1 Kontrast (WCAG AA).
+    static let textMuted = Color(red: 0.561, green: 0.588, blue: 0.612)
 
     static let line = Color.white.opacity(0.09)
     static let border = line
@@ -244,7 +245,7 @@ enum Theme {
         static let bg = UIColor(red: 0.071, green: 0.090, blue: 0.110, alpha: 1)
         static let card = UIColor(red: 0.115, green: 0.138, blue: 0.165, alpha: 1)
         static let accent = UIColor(red: 0.42, green: 0.86, blue: 0.76, alpha: 1)
-        static let muted = UIColor(red: 0.561, green: 0.588, blue: 0.612, alpha: 0.85)
+        static let muted = UIColor(red: 0.561, green: 0.588, blue: 0.612, alpha: 1)
         static let line = UIColor.white.withAlphaComponent(0.10)
         static let text = UIColor(red: 0.961, green: 0.965, blue: 0.969, alpha: 1)
         static let danger = UIColor(red: 0.95, green: 0.42, blue: 0.40, alpha: 1)
