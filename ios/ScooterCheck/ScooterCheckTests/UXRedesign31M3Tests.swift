@@ -104,18 +104,30 @@ final class UXRedesign31M3Tests: XCTestCase {
     func testRaisedSpeedLimitLeadsHeadlineAndKeyFact() {
         let profile = ScooterProfile.zt3ProD
         var reading = IntegrityAnalyzer.fillDemo(.stock, profile: profile)
-        reading.speedLimitKmh = profile.ratedMaxKmh + 12
-        reading.speedMaxKmh = profile.ratedMaxKmh + 12
+        reading.speedLimitKmh = 32
+        reading.speedMaxKmh = 32
         let result = IntegrityAnalyzer.analyze(reading: reading, profile: profile)
 
         XCTAssertTrue(ReportKeyFactsBuilder.speedExceedsRated(result))
         XCTAssertEqual(ReportKeyFactsBuilder.headline(result: result), "Höchstgeschwindigkeit wurde verändert")
         let sentence = try? XCTUnwrap(ReportKeyFactsBuilder.speedSentence(result: result))
-        XCTAssertTrue(sentence?.contains(String(format: "%.0f km/h", profile.ratedMaxKmh + 12)) ?? false)
+        XCTAssertTrue(sentence?.contains("32 km/h") ?? false)
         let speed = ReportKeyFactsBuilder.make(result: result)[0]
         XCTAssertEqual(speed.tone, .alert)
-        XCTAssertEqual(speed.value, String(format: "%.0f km/h", profile.ratedMaxKmh + 12))
-        XCTAssertEqual(speed.reference, String(format: "Serie: %.0f km/h", profile.ratedMaxKmh))
+        XCTAssertEqual(speed.value, "32 km/h")
+        XCTAssertEqual(speed.reference, "Zulässig: bis 22 km/h")
+    }
+
+    func testTwentyTwoKmhIsAllowedOnGermanScooters() {
+        let profile = ScooterProfile.zt3ProD
+        XCTAssertEqual(ReportKeyFactsBuilder.allowedSpeedKmh(profile), 22)
+        var reading = IntegrityAnalyzer.fillDemo(.stock, profile: profile)
+        reading.speedLimitKmh = 22
+        reading.speedMaxKmh = 22
+        let result = IntegrityAnalyzer.analyze(reading: reading, profile: profile)
+        XCTAssertFalse(ReportKeyFactsBuilder.speedExceedsRated(result))
+        XCTAssertNil(ReportKeyFactsBuilder.speedSentence(result: result))
+        XCTAssertNotEqual(ReportKeyFactsBuilder.make(result: result)[0].tone, .alert)
     }
 
     func testMissingValuesAreMarkedNotReadable() {

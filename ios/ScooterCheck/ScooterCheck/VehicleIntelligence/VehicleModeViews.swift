@@ -373,7 +373,8 @@ struct ResultLiveView: View {
     var deepStatusLines: [String] = []
     var onOpenReport: () -> Void = {}
 
-    private var ratedKmh: Double? { result?.profile.ratedMaxKmh }
+    /// Zulässiges Limit (DE: 22 km/h), nicht die Typschild-Zahl.
+    private var ratedKmh: Double? { result.map { ReportKeyFactsBuilder.allowedSpeedKmh($0.profile) } }
     private var configuredKmh: Double? {
         result.flatMap { ReportKeyFactsBuilder.configuredSpeedKmh($0.reading) }
     }
@@ -506,7 +507,7 @@ struct ResultLiveView: View {
             .accessibilityHidden(true)
             HStack {
                 if let rated = ratedKmh {
-                    Text(String(format: "Serie %.0f km/h", rated))
+                    Text(String(format: "Zulässig %.0f km/h", rated))
                         .foregroundStyle(Theme.textPrimary)
                 }
                 Spacer(minLength: Theme.Space.sm)

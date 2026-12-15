@@ -58,10 +58,16 @@ enum ReportKeyFactsBuilder {
         reading.speedLimitKmh ?? reading.speedMaxKmh
     }
 
-    /// Eingestelltes Tempo liegt spürbar über dem Serienwert des Profils.
+    /// Zulässige eingestellte Höchstgeschwindigkeit: werkseitiges Internlimit des Markts
+    /// (DE: 22 km/h — Typschild 20 km/h, intern und rechtlich bis 22 km/h unauffällig).
+    static func allowedSpeedKmh(_ profile: ScooterProfile) -> Double {
+        profile.stockInternalLimitKmh
+    }
+
+    /// Eingestelltes Tempo liegt über dem zulässigen Wert des Profils.
     static func speedExceedsRated(_ result: IntegrityResult) -> Bool {
         guard let configured = configuredSpeedKmh(result.reading) else { return false }
-        return configured > result.profile.ratedMaxKmh + 0.5
+        return configured > allowedSpeedKmh(result.profile) + 0.5
     }
 
     /// Ein Satz als Überschrift der Urteilskarte.
@@ -85,9 +91,9 @@ enum ReportKeyFactsBuilder {
     static func speedSentence(result: IntegrityResult) -> String? {
         guard speedExceedsRated(result), let configured = configuredSpeedKmh(result.reading) else { return nil }
         return String(
-            format: "Eingestellt sind %.0f km/h statt %.0f km/h laut Serienprofil.",
+            format: "Eingestellt sind %.0f km/h, zulässig sind bis %.0f km/h.",
             configured,
-            result.profile.ratedMaxKmh
+            allowedSpeedKmh(result.profile)
         )
     }
 
@@ -109,8 +115,8 @@ enum ReportKeyFactsBuilder {
     }
 
     private static func speed(_ result: IntegrityResult) -> ReportKeyFact {
-        let rated = result.profile.ratedMaxKmh
-        let reference = String(format: "Serie: %.0f km/h", rated)
+        let rated = allowedSpeedKmh(result.profile)
+        let reference = String(format: "Zulässig: bis %.0f km/h", rated)
         guard let configured = configuredSpeedKmh(result.reading) else {
             return ReportKeyFact(id: "speed", title: "Höchstgeschwindigkeit", value: notReadable, reference: reference, tone: .unknown)
         }
