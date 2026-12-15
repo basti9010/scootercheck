@@ -294,7 +294,9 @@ struct ContentView: View {
     private var ui50BottomChrome: some View {
         if AppFeatureFlags.ui50AdaptiveNavigation {
             VStack(spacing: 0) {
-                if !ui50Nav.isVehicleChrome, screen == .home, !showsStartLanding {
+                // Ergebnis-Aktionsleiste (Speichern/Teilen) muss auf `.result` sichtbar sein —
+                // vorher nur `.home`, dadurch gab es keinen Weg zum PDF/JSON-Export.
+                if !ui50Nav.presentsVehicleHost, screen == .home || screen == .result, !showsStartLanding {
                     bottomBar
                 }
                 GeneralChromeTabBar(

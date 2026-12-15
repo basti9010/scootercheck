@@ -275,8 +275,8 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textPrimary)
                 Text(
                     pairingPasswordCount == 0
-                        ? "Kein gespeichertes Passwort — nächstes Pairing braucht die Power-Taste."
-                        : "\(pairingPasswordCount) gespeicherte\(pairingPasswordCount == 1 ? "s" : "") Passwort\(pairingPasswordCount == 1 ? "" : "e"). Löschen erzwingt wieder die Power-Taste."
+                        ? "Passwörter gelten nur bis zum Beenden der App — nächstes Pairing braucht die Power-Taste."
+                        : "\(pairingPasswordCount) Passwort\(pairingPasswordCount == 1 ? "" : "e") in dieser App-Sitzung. Löschen erzwingt wieder die Power-Taste."
                 )
                 .font(Theme.meta)
                 .foregroundStyle(Theme.textMuted)
@@ -285,7 +285,7 @@ struct SettingsView: View {
                 Button {
                     showClearPairingConfirm = true
                 } label: {
-                    Text("Gespeicherte Passwörter löschen")
+                    Text("Pairing-Passwörter löschen")
                         .font(Theme.secondary.weight(.semibold))
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)

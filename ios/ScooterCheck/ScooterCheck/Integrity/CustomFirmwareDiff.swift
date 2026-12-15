@@ -69,6 +69,13 @@ enum CustomFirmwareDiff {
             confirmed = true
             fwReasons.append("Custom-App-Firmware-Flag gesetzt")
         }
+        // SHFW-Kennung im Random-Register (wie SHU „Random register: cfw.sh“).
+        // Nur die ASCII-Kennung gilt als Nachweis; 0x31-Antwort oder FF-Muster allein nicht.
+        if let marker = reading.deepStatus?.shfwMarker,
+           marker.lowercased().contains("cfw.sh") {
+            confirmed = true
+            fwReasons.append("ScooterHacking-Firmware-Kennung „\(marker)“ im Random-Register")
+        }
         for component in fw.components {
             guard let version = component.version else { continue }
             switch component.match {

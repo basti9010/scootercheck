@@ -15,8 +15,9 @@ struct ProtocolHistoryOverviewView: View {
     var onNewCheck: () -> Void
     var onOpen: (ProtocolHistoryStore.Entry) -> Void
 
-    @State private var shareItems: [Any] = []
-    @State private var showShare = false
+    /// `sheet(item:)`: Inhalt und Anzeige kommen aus einem State, sonst ist das
+    /// Share-Sheet beim ersten Öffnen leer (alter, leerer Wert eingefangen).
+    @State private var sharePayload: SharePayload?
     @State private var toast: String?
 
     private var visibleEntries: [ProtocolHistoryStore.Entry] {
@@ -43,13 +44,8 @@ struct ProtocolHistoryOverviewView: View {
                         .background(.ultraThinMaterial)
                 }
             }
-            .sheet(isPresented: $showShare, onDismiss: { shareItems = [] }) {
-                ActivityShare(
-                    items: shareItems,
-                    subject: shareItems.count > 3
-                        ? "ScooterCheck Prüfberichte"
-                        : "ScooterCheck Prüfbericht"
-                )
+            .sheet(item: $sharePayload) { payload in
+                ActivityShare(items: payload.items, subject: payload.subject)
             }
             .overlay(alignment: .bottom) {
                 if let toast {
@@ -432,8 +428,10 @@ struct ProtocolHistoryOverviewView: View {
     private func share(ids: Set<UUID>) {
         let items = history.shareItems(for: ids)
         guard !items.isEmpty else { return }
-        shareItems = items
-        showShare = true
+        sharePayload = SharePayload(
+            items: items,
+            subject: items.count > 3 ? "ScooterCheck Prüfberichte" : "ScooterCheck Prüfbericht"
+        )
     }
 
     private func archive(ids: Set<UUID>) {

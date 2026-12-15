@@ -97,4 +97,24 @@ final class AktenArchiveViewerTests: XCTestCase {
         XCTAssertTrue(ext.contains("AktenReportVersionLog"))
         XCTAssertTrue(ext.contains("regenerated: true"))
     }
+
+    // MARK: - Bericht-Export (Teilen/Herunterladen)
+
+    func testResultActionBarIsReachableOnResultScreen() {
+        let content = source("ContentView.swift")
+        XCTAssertTrue(
+            content.contains("screen == .home || screen == .result, !showsStartLanding"),
+            "Ergebnis-Aktionsleiste (Speichern/Teilen) muss auf dem Ergebnis-Bildschirm erscheinen"
+        )
+        XCTAssertFalse(content.contains("!ui50Nav.isVehicleChrome, screen == .home, !showsStartLanding"))
+    }
+
+    func testShareSheetsUseItemBinding() {
+        for file in ["History/AktenDetailView.swift", "History/ProtocolHistoryOverviewView.swift"] {
+            let text = source(file)
+            XCTAssertTrue(text.contains(".sheet(item: $sharePayload)"), file)
+            XCTAssertFalse(text.contains(".sheet(isPresented: $showShare"), file)
+        }
+        XCTAssertTrue(source("Integrity/ProtocolPDF.swift").contains("struct SharePayload: Identifiable"))
+    }
 }

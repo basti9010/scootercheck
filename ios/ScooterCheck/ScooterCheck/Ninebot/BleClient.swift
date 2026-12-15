@@ -406,10 +406,17 @@ final class BleClient: NSObject, ObservableObject {
     private var liveTelemetryTask: Task<Void, Never>?
     private var liveTelemetryLengthMode: Nb.ReadLengthMode = .u16LE
 
-    private static let passwordKeyPrefix = "ninebot_password_"
+    /// Präfix der früher dauerhaft gespeicherten Enc2-Passwörter (UserDefaults). Nur noch zum Aufräumen.
+    static let legacyPasswordKeyPrefix = "ninebot_password_"
+
+    /// Enc2-Pairing-Passwörter nur für die laufende App-Sitzung (Schlüssel: Peripheral-UUID).
+    /// Bewusst nicht persistiert: veraltete Passwörter (Scooter neu gekoppelt, Fehlversuch)
+    /// ließen AUTH scheitern und den Scooter die Verbindung trennen.
+    private static var sessionPairingPasswords: [String: Data] = [:]
 
     override init() {
         super.init()
+        Self.purgeLegacyStoredPairingPasswords()
         central = CBCentralManager(
             delegate: self,
             queue: nil,
@@ -946,6 +953,9 @@ final class BleClient: NSObject, ObservableObject {
                         try await finishAfterAuth(afterAuth)
                         return
                     } catch {
+                        // Fehlgeschlagener Handshake: Sitzungs-Passwort verwerfen, damit der nächste
+                        // Versuch sauber neu paart (Power-Taste) statt erneut am alten Key zu scheitern.
+                        clearPassword()
                         // Disconnect während Enc2: didDisconnect hat fail() gesetzt — nicht überschreiben.
                         if phase == .failed { return }
                         lastFailure = "\(label): \(error.localizedDescription)"
@@ -953,7 +963,7 @@ final class BleClient: NSObject, ObservableObject {
                         if case BleError.notConnected = error {
                             fail(
                                 "Verbindung zum Scooter während Enc2 verloren. Scooter an lassen, nah bleiben; "
-                                    + "bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
+                                    + "bei Pairing Power-Taste drücken und erneut verbinden."
                             )
                             return
                         }
@@ -985,8 +995,7 @@ final class BleClient: NSObject, ObservableObject {
             fail(
                 "Verbindung zum Scooter während der Protokoll-Erkennung verloren"
                     + (lastFailure.map { " (\($0))" } ?? "")
-                    + ". Scooter an lassen; bei Pairing Power-Taste drücken. "
-                    + "Ggf. Enc2-Passwort in Einstellungen löschen."
+                    + ". Scooter an lassen, erneut verbinden; bei Pairing Power-Taste drücken."
             )
             return
         }
@@ -1236,7 +1245,7 @@ final class BleClient: NSObject, ObservableObject {
 
     private static func maxG3Enc2FailMessage(_ error: Error) -> String {
         if case BleError.notConnected = error {
-            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken. Ggf. Enc2-Passwort in Einstellungen löschen."
+            return "Verbindung zum Scooter verloren. Scooter an lassen, nah bleiben und erneut verbinden; bei Pairing Power-Taste drücken."
         }
         let detail = error.localizedDescription
         if detail.localizedCaseInsensitiveContains("handshake failed:") {
@@ -1854,6 +1863,27 @@ final class BleClient: NSObject, ObservableObject {
             appendRaw(name: "mcu_cpuid", board: mcuBoard, register: mcuReg, data: data)
         }
 
+        // 3b) x3 (G3/F3/ZT3): Register-Suche auf MCU und VCU (nur Lesen).
+        // SHFW setzt das Random-Register „cfw.sh“ teils nur auf der MCU (SHU: x3_MCU_AT32),
+        // während die VCU einen Zufallswert zeigt. Die Blöcke landen im JSON-Export,
+        // damit weitere Felder (z. B. aktive Region) mit echten Messdaten belegt werden können.
+        if let mcuBoard = layout.mcuUidBoard {
+            for (scanBoard, prefix) in [(mcuBoard, "mcu_scan"), (board, "vcu_scan")] {
+                let blocks = await scanBoardRegisters(
+                    board: scanBoard,
+                    namePrefix: prefix,
+                    crypto: crypto,
+                    mode: lengthMode
+                )
+                if let reg = ShuDeepReadout.findCfwMarker(in: blocks) {
+                    let label = scanBoard == mcuBoard ? "MCU" : "VCU"
+                    deep.shfwDetected = true
+                    deep.shfwMarker = String(format: "cfw.sh (%@ 0x%02X)", label, reg)
+                    deep.notes.append(String(format: "SHFW-Kennung „cfw.sh“ im %@-Register 0x%02X", label, reg))
+                }
+            }
+        }
+
         // 4) FunBool / EncryptionFlag
         var flagProbes: [(String, UInt8, WritableKeyPath<DeepStatusSnapshot, UInt16?>)] = []
         if let reg = layout.funBoolRegister { flagProbes.append(("ctrl_fun", reg, \.funBool)) }
@@ -1952,6 +1982,36 @@ final class BleClient: NSObject, ObservableObject {
         } catch {
             return nil
         }
+    }
+
+    /// Read-only Register-Suche: 16 Blöcke à 16 Register. Bricht nach 4 Fehlschlägen in Folge
+    /// oder nach ~10 s ab, damit die Prüfung nicht hängt.
+    private func scanBoardRegisters(
+        board: Nb.Board,
+        namePrefix: String,
+        crypto: NbCrypto,
+        mode: Nb.ReadLengthMode
+    ) async -> [(start: UInt8, data: Data)] {
+        var blocks: [(start: UInt8, data: Data)] = []
+        var misses = 0
+        let deadline = Date().addingTimeInterval(10)
+        for start in ShuDeepReadout.scanStartRegisters {
+            if misses >= 4 || Date() > deadline { break }
+            guard let data = await readRawRegister(
+                board: board,
+                register: start,
+                length: ShuDeepReadout.scanChunkRegisters * 2,
+                crypto: crypto,
+                mode: mode
+            ), !data.isEmpty else {
+                misses += 1
+                continue
+            }
+            misses = 0
+            blocks.append((start: start, data: data))
+            appendRaw(name: String(format: "%@_%02X", namePrefix, start), board: board, register: start, data: data)
+        }
+        return blocks
     }
 
     private func appendRaw(name: String, board: Nb.Board, register: UInt8, data: Data) {
@@ -2564,47 +2624,62 @@ final class BleClient: NSObject, ObservableObject {
         }
     }
 
-    // MARK: - Password persistence
+    // MARK: - Pairing password (nur App-Sitzung)
 
-    private var passwordDefaultsKey: String {
-        let id = peripheral?.identifier.uuidString
+    private var passwordSessionKey: String {
+        peripheral?.identifier.uuidString
             ?? lastConnectDevice?.peripheral.identifier.uuidString
             ?? "unknown"
-        return Self.passwordKeyPrefix + id
     }
 
     private func loadPassword() -> Data? {
-        guard let stored = UserDefaults.standard.data(forKey: passwordDefaultsKey), stored.count == 16 else {
-            return nil
-        }
-        return stored
+        Self.sessionPairingPassword(for: passwordSessionKey)
     }
 
     private func savePassword(_ password: Data) {
-        UserDefaults.standard.set(password, forKey: passwordDefaultsKey)
+        Self.storeSessionPairingPassword(password, for: passwordSessionKey)
     }
 
     private func clearPassword() {
-        UserDefaults.standard.removeObject(forKey: passwordDefaultsKey)
+        Self.sessionPairingPasswords.removeValue(forKey: passwordSessionKey)
     }
 
-    /// Löscht alle lokal gespeicherten Enc2-Pairing-Passwörter (nächstes Pairing braucht wieder Power-Taste).
-    /// Betrifft nur App-UserDefaults — nicht den iOS-Bluetooth-Bond und nicht den Bond im Scooter.
+    static func sessionPairingPassword(for deviceId: String) -> Data? {
+        guard let stored = sessionPairingPasswords[deviceId], stored.count == 16 else { return nil }
+        return stored
+    }
+
+    static func storeSessionPairingPassword(_ password: Data, for deviceId: String) {
+        guard password.count == 16 else { return }
+        sessionPairingPasswords[deviceId] = password
+    }
+
+    /// Entfernt dauerhaft gespeicherte Enc2-Passwörter älterer App-Versionen aus UserDefaults.
     @discardableResult
-    static func clearAllStoredPairingPasswords() -> Int {
+    static func purgeLegacyStoredPairingPasswords() -> Int {
         let defaults = UserDefaults.standard
-        let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(passwordKeyPrefix) }
+        let keys = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(legacyPasswordKeyPrefix) }
         for key in keys {
             defaults.removeObject(forKey: key)
         }
         return keys.count
     }
 
-    /// Anzahl gespeicherter Enc2-Passwörter (für Einstellungen / Diagnose).
+    /// Löscht alle Enc2-Pairing-Passwörter dieser App-Sitzung (und Altbestände aus UserDefaults).
+    /// Nächstes Pairing braucht wieder die Power-Taste. Kein Einfluss auf iOS- oder Scooter-Bond.
+    @discardableResult
+    static func clearAllStoredPairingPasswords() -> Int {
+        let sessionCount = sessionPairingPasswords.count
+        sessionPairingPasswords.removeAll()
+        return sessionCount + purgeLegacyStoredPairingPasswords()
+    }
+
+    /// Anzahl Enc2-Passwörter dieser App-Sitzung (inkl. evtl. Altbestände, für Einstellungen).
     static func storedPairingPasswordCount() -> Int {
-        UserDefaults.standard.dictionaryRepresentation().keys
-            .filter { $0.hasPrefix(passwordKeyPrefix) }
-            .count
+        sessionPairingPasswords.count
+            + UserDefaults.standard.dictionaryRepresentation().keys
+                .filter { $0.hasPrefix(legacyPasswordKeyPrefix) }
+                .count
     }
 
     // MARK: - Helpers
@@ -2615,11 +2690,11 @@ final class BleClient: NSObject, ObservableObject {
         case .ble: return "BLE"
         case .bleLegacy: return "BLE(0x21)"
         case .vcu: return "VCU"
-        case .vcuG3: return "VCU(G3)"
+        case .vcuG3: return "VCU(x3)"
         case .mcu: return "MCU"
-        case .mcuG3: return "MCU(G3)"
+        case .mcuG3: return "MCU(x3)"
         case .bms: return "BMS"
-        case .bmsG3: return "BMS(G3)"
+        case .bmsG3: return "BMS(x3)"
         case .tft: return "TFT"
         }
     }
