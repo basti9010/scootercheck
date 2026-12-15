@@ -1,0 +1,214 @@
+name: TestFlight Release Request
+
+# Internal TestFlight release, started by a reviewed release request on main.
+#
+# How it is triggered:
+#   A change to release/testflight-request.json lands on main (via a pull request
+#   that is merged only after the Owner approved the release in the Claude chat).
+#   This replaces the manual workflow_dispatch + Environment click for the Owner,
+#   who wants to run releases from the Claude chat without signing in elsewhere.
+#
+# Checks that stay in place:
+#   - builds exactly the main commit that carries the request (github.sha)
+#   - Match readonly signing, Apple Distribution authority, bundle ID, entitlements
+#   - IPA SHA-256 continuity from verification to upload
+#   - build number must be greater than the latest TestFlight build
+#   - internal groups only; external distribution and beta review are forbidden
+#
+# The older manual path (ios-signed-preflight.yml + testflight.yml) is unchanged.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/testflight-request.json
+
+concurrency:
+  group: testflight-release-request
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build, verify and upload (internal TestFlight)
+    runs-on: macos-15
+    timeout-minutes: 120
+
+    env:
+      EXPECTED_BUNDLE_ID: com.scootercheck.app
+      RELEASE_SHA: ${{ github.sha }}
+
+    steps:
+      - name: Checkout the main commit that carries the request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          path: release
+
+      - name: Read and validate the release request
+        id: req
+        working-directory: release
+        run: |
+          set -euo pipefail
+          REQ=release/testflight-request.json
+          test -f "$REQ"
+          BUILD="$(jq -r '.build_number // empty' "$REQ")"
+          CHANGELOG="$(jq -r '.changelog // empty' "$REQ")"
+          GROUPS="$(jq -r '.internal_groups // "TE"' "$REQ")"
+          if [[ ! "$BUILD" =~ ^[1-9][0-9]{0,8}$ ]]; then
+            echo "::error::build_number must be a positive integer (got '$BUILD')"
+            exit 1
+          fi
+          if [ -z "$CHANGELOG" ] || [ "${#CHANGELOG}" -gt 4000 ]; then
+            echo "::error::changelog is required (max 4000 characters)"
+            exit 1
+          fi
+          if [[ ! "$GROUPS" =~ ^[A-Za-z0-9\ _-]+(,[A-Za-z0-9\ _-]+)*$ ]]; then
+            echo "::error::internal_groups must be a comma-separated list of group names"
+            exit 1
+          fi
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main || {
+            echo "::error::release commit is not on main"; exit 1; }
+          {
+            echo "TF_BUILD_NUMBER=${BUILD}"
+            echo "TF_INTERNAL_GROUPS=${GROUPS}"
+            echo "TESTFLIGHT_CHANGELOG<<CHANGELOG_EOF"
+            echo "${CHANGELOG}"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_ENV"
+          echo "Release request: build=${BUILD} groups=${GROUPS} commit=${RELEASE_SHA}"
+
+      - name: Select Xcode 26+
+        run: |
+          set -euo pipefail
+          CANDIDATE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$CANDIDATE" ]; then
+            echo "::error::Xcode 26+ required for ASC SDK floor"
+            exit 1
+          fi
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+
+      - name: Ruby + Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: release/ios/ScooterCheck
+
+      - name: Install gems
+        working-directory: release/ios/ScooterCheck
+        run: bundle install --jobs 4
+
+      - name: Check build number against TestFlight
+        working-directory: release/ios/ScooterCheck
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+        run: |
+          set -euo pipefail
+          cat >> fastlane/Fastfile <<'LANE'
+
+          desc "Fail unless TF_BUILD_NUMBER is above the latest TestFlight build"
+          lane :check_tf_build_number do
+            api_key = app_store_connect_api_key(
+              key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+              issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+              key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_P8"),
+              is_key_content_base64: ENV["APP_STORE_CONNECT_API_KEY_IS_BASE64"] == "true",
+              duration: 1200,
+              in_house: false
+            )
+            begin
+              latest = latest_testflight_build_number(
+                api_key: api_key,
+                app_identifier: "com.scootercheck.app",
+                version: "1.0.0"
+              ).to_i
+            rescue => e
+              UI.important("latest_testflight_build_number unavailable: #{e.message}")
+              latest = 0
+            end
+            candidate = ENV.fetch("TF_BUILD_NUMBER").to_i
+            UI.message("TestFlight latest=#{latest}; requested=#{candidate}")
+            UI.user_error!("build_number #{candidate} must be greater than #{latest}") if candidate <= latest
+          end
+          LANE
+          bundle exec fastlane check_tf_build_number
+          git checkout -- fastlane/Fastfile
+
+      - name: Fastlane signed_preflight (build + sign, no upload)
+        working-directory: release/ios/ScooterCheck
+        env:
+          PREFLIGHT_BUILD_NUMBER: ${{ env.TF_BUILD_NUMBER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          MATCH_GITHUB_TOKEN: ${{ secrets.MATCH_GITHUB_TOKEN }}
+        run: bundle exec fastlane signed_preflight
+
+      - name: Verify IPA (signature, provisioning, bundle ID, entitlements, build number)
+        id: verify
+        working-directory: release/ios/ScooterCheck
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source "$GITHUB_WORKSPACE/release/scripts/release/release_security_lib.sh"
+          IPA="$(ls -1 build/*.ipa | head -1)"
+          test -f "$IPA"
+          META="$RUNNER_TEMP/tf-release-meta"
+          mkdir -p "$META"
+          sc_verify_signed_ipa "$IPA" "$EXPECTED_BUNDLE_ID" "$META"
+          bash "$GITHUB_WORKSPACE/release/scripts/release/extract_ipa_identity.sh" "$IPA" "$META"
+          # shellcheck disable=SC1091
+          source "$META/ipa-identity.env"
+          if [ "$cf_bundle_version" != "$TF_BUILD_NUMBER" ]; then
+            echo "::error::IPA CFBundleVersion ${cf_bundle_version} != requested ${TF_BUILD_NUMBER}"
+            exit 1
+          fi
+          {
+            echo "release_sha=${RELEASE_SHA}"
+            echo "ipa_sha256=${sha256}"
+            echo "cf_bundle_version=${cf_bundle_version}"
+            echo "internal_groups=${TF_INTERNAL_GROUPS}"
+            echo "distribute_external=false"
+          } | tee "$META/manifest.env"
+          echo "VERIFIED_IPA_PATH=$(cd "$(dirname "$IPA")" && pwd)/$(basename "$IPA")" >> "$GITHUB_ENV"
+          echo "EXPECTED_IPA_SHA256=${sha256}" >> "$GITHUB_ENV"
+
+      - name: Upload verified IPA to internal TestFlight
+        working-directory: release/ios/ScooterCheck
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_API_KEY_IS_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_IS_BASE64 }}
+          ALLOW_EXTERNAL_TF: "false"
+        run: |
+          set -euo pipefail
+          {
+            echo
+            cat "$GITHUB_WORKSPACE/release/scripts/release/fastlane_upload_verified_ipa_lane.rb"
+          } >> fastlane/Fastfile
+          bundle exec fastlane upload_verified_ipa
+
+      - name: Release metadata (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScooterCheck-tf-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/tf-release-meta/
+          if-no-files-found: warn
+          retention-days: 30

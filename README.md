@@ -19,12 +19,9 @@ Keine Limit-Änderungen, kein Firmware-Flash, keine Unlock-Kombos.
 
 ## Internal TestFlight
 
-Siehe `docs/TESTFLIGHT.md` und
-`docs/release/SCOOTERCHECK_INTERNAL_TESTFLIGHT_UPLOAD_RUNBOOK.md`.
+Releases laufen über eine Release-Anfrage auf `main`, siehe `release/README.md`.
+Freigegeben wird im Claude-Chat; danach baut, prüft und lädt der Workflow
+`TestFlight Release Request` den Build automatisch an die internen Tester.
 
-Kurz (GitHub Actions only — **kein** Push-Upload, **kein** Codemagic):
-
-1. Secrets setzen (`APPLE_TEAM_ID`, ASC API-Key, Match)
-2. **Signed Preflight** auf `main` mit exaktem `release_sha`
-3. **TestFlight** workflow mit Preflight-Inputs + `confirm_upload=UPLOAD`
-4. Environment **`testflight-release`** freigeben (falls Required Reviewers)
+Der ältere manuelle Weg (Signed Preflight + TestFlight-Workflow) bleibt erhalten,
+siehe `docs/TESTFLIGHT.md`.
