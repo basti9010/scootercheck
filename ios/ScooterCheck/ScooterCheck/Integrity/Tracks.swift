@@ -309,7 +309,7 @@ enum TrackClassifier {
             description: "Zero Start — nicht serienmäßig (Manipulationsindiz)"
         ) { reading, profile in
             guard profile.market != .us37 else { return false }
-            return (reading.startSpeedKmh ?? -1) < 0.5 && reading.startSpeedKmh != nil
+            return ZeroStart.isActive(reading.startSpeedKmh)
         },
         TrackPattern(
             id: "shu.fw.catalog.miss",

@@ -1162,13 +1162,13 @@ enum IntegrityAnalyzer {
         ]
 
         let start = reading.startSpeedKmh
-        let zeroStart = (start ?? -1) < 0.5 && start != nil
+        let zeroStart = ZeroStart.isActive(start)
         let flagZeroStart = zeroStart && profile.market != .us37
         facts.append(MeasuredFact(
             id: "zero.start",
             group: .speed,
             title: "Zero Start",
-            auslesewert: start.map { $0 < 0.5 ? "aktiv (0 km/h)" : Format.kmh.format(Optional($0)) } ?? "—",
+            auslesewert: EvidenceEngine.zeroStartLabel(start) ?? "—",
             sollwert: profile.market == .us37 ? "modellabhängig" : "Kickstart ≥ 3 km/h (Serie)",
             status: start == nil
                 ? .nichtFeststellbar

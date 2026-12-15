@@ -690,7 +690,7 @@ enum EvidenceEngine {
         }
 
         // Zero Start: rStartSpeed == 0. DE/EU Serie typisch Kickstart (≥ 3 km/h).
-        if let start = reading.startSpeedKmh, start < 0.5, profile.market != .us37 {
+        if let start = reading.startSpeedKmh, ZeroStart.isActive(start), profile.market != .us37 {
             facts.append(EvidenceFact(
                 markerID: "zero.start",
                 title: "Zero Start aktiv",
@@ -1173,10 +1173,11 @@ enum EvidenceEngine {
         return deltas
     }
 
-    /// Anzeige für Zero-Start-Vergleich (0 km/h = aktiv).
+    /// Anzeige für Zero-Start (Anfahrschwelle ≤ 1 km/h = aktiv).
     static func zeroStartLabel(_ kmh: Double?) -> String? {
         guard let kmh else { return nil }
         if kmh < 0.5 { return "aktiv (0 km/h)" }
+        if ZeroStart.isActive(kmh) { return "aktiv (\(Format.kmh.format(Optional(kmh))))" }
         return Format.kmh.format(Optional(kmh))
     }
 
@@ -1302,5 +1303,16 @@ enum PowerCycleAnalyzer {
         let fleetingCount = rows.filter { $0.observedPersistence == .fleeting }.count
         let summary = "Power-Cycle: \(persistCount) persistent, \(fleetingCount) flüchtig beobachtet (Katalog v\(EvidenceCatalog.version))"
         return PowerCycleReport(rows: rows, summary: summary)
+    }
+}
+
+/// Zero Start: Anfahrschwelle (VCU 0x42) bei höchstens 1 km/h.
+/// Werte knapp über 0 (Rundung, 0.5–1 km/h) fahren praktisch wie Zero Start an.
+enum ZeroStart {
+    static let thresholdKmh = 1.0
+
+    static func isActive(_ kmh: Double?) -> Bool {
+        guard let kmh else { return false }
+        return kmh <= thresholdKmh + 0.0001
     }
 }

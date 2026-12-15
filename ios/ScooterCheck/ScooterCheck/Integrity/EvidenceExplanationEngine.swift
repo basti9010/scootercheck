@@ -319,10 +319,13 @@ enum EvidenceExplanationEngine {
             return pack(
                 "Zero Start — nicht serienmäßig",
                 """
-                Die Anfahrschwelle steht auf 0 km/h: Zero Start (Gas aus dem Stand). \
+                Die Anfahrschwelle steht auf höchstens 1 km/h: Zero Start (Gas aus dem Stand). \
                 Bei DE-/EU-Serienmodellen ist das nicht vorgesehen — dort gilt Kickstart \
                 (Anfahrschwelle ≥ ca. 3 km/h). Das ist ein Indiz für einen Einstellungs- \
-                oder Softwareeingriff, auch ohne erhöhtes Tempolimit.
+                oder Softwareeingriff, auch ohne erhöhtes Tempolimit. \
+                Umgekehrt gilt: Custom-Firmware (z. B. SHFW) kann Zero Start direkt im \
+                Motorcontroller umsetzen, ohne diesen VCU-Wert zu ändern. Ein normaler \
+                Wert hier ist also kein Beweis, dass der Roller serienmäßig anfährt.
                 """,
                 "Erwartet ab Werk: Kickstart / Anfahrschwelle ≥ 3 km/h (kein Zero Start).",
                 "Persistente VCU-Einstellung — bleibt nach Aus- und Einschalten.",

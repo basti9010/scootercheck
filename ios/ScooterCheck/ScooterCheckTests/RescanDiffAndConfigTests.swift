@@ -40,6 +40,10 @@ final class RescanDiffAndConfigTests: XCTestCase {
         XCTAssertEqual(EvidenceEngine.zeroStartLabel(0), "aktiv (0 km/h)")
         XCTAssertEqual(EvidenceEngine.zeroStartLabel(3), "3.0 km/h")
         XCTAssertNil(EvidenceEngine.zeroStartLabel(nil))
+        XCTAssertEqual(EvidenceEngine.zeroStartLabel(1), "aktiv (1.0 km/h)")
+        XCTAssertTrue(ZeroStart.isActive(1.0))
+        XCTAssertFalse(ZeroStart.isActive(1.5))
+        XCTAssertFalse(ZeroStart.isActive(nil))
     }
 
     func testConfigFactsFromTypedFields() {
